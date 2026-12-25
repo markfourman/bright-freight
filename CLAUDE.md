@@ -9,6 +9,7 @@
 - `src/rules.js` never touches the screen, the clock or `Math.random`. The same seed and moves must always give the same score, or saved games, challenge codes and leaderboard checks break. After release, changing a rule changes old codes.
 - Every word lives in `src/lang/en.js`, `fr.js` and `ru.js`, with the same keys. Leave 40% extra room for French and Russian.
 - Nothing may cover the board while placing. Messages take the place of the hint line, or of the heading in a sheet.
+- The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html` and `sw.js` are built files. Edit `src/`, then run `npm run build`, and commit both.
@@ -20,6 +21,7 @@
 | `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
+| `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; the three places; fireworks |
 | `src/sound.js` | Music and notes, made in code |

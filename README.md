@@ -15,6 +15,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 ## What it does
 
+- A guided tutorial before your first run, one tap at a time, then a practice order with a Show me button
 - 12 kinds of glass, 12 permits, 6 inspections and three places: a loading dock, a night yard and a harbour
 - Works in portrait and landscape, left or right handed: tap to place, or slide your thumb from a piece
 - Plays with a keyboard or a TV remote's arrows, too

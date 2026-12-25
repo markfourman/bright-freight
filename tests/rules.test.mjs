@@ -1,3 +1,4 @@
+import { startState } from "../src/tutorial.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../src/rules.js";
@@ -133,3 +134,9 @@ test("the shop: buying, selling, new stock and removing a piece", () => {
 });
 test("the lesson board: one mirror ships the first order in one shot", () => { const s = R.newRun("BCBQSM"), b = bestStep(s); let n = s; for (const m of b.move) n = R.act(n, m); assert.equal(s.hand[b.move[0][1]], "mirror"); assert.equal(R.act(n, ["f"]).phase, "won"); });
 test("name filter", () => { assert.ok(nameOk("Mark")); assert.ok(nameOk("Оля")); assert.ok(!nameOk("")); assert.ok(!nameOk("x".repeat(15))); assert.ok(!nameOk("sh1t")); });
+
+test("the tutorial's sums are the ones it tells the player", () => {
+  let s = startState(); const go = (...m) => { for (const x of m) { s = R.act(s, x); assert.ok(s); } return s; };
+  assert.equal(go(["f"]).last.score, 20); go(["p", 0, 9]); assert.equal(R.simulate(s).cargo, 20, "the mirror first points the wrong way"); go(["t", 9], ["f"]); assert.deepEqual(s.last, { score: 80, cargo: 40, chain: 2 });
+  assert.equal(s.hand[0], "red"); assert.equal(s.phase, "play"); go(["p", 0, 7], ["f"]); assert.equal(s.last.score, 180); assert.equal(s.phase, "won");
+});

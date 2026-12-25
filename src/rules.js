@@ -249,7 +249,7 @@ export function newRun(seed) {
   return startOrder(s);
 }
 export const inspectionOf = s => (isBoss(s.order) ? s.inspections[zoneOf(s.order)] : null);
-export const targetOf = s => TARGETS[s.order];
+export const targetOf = s => s.goal || TARGETS[s.order];   // goal: only the tutorial sets its own
 
 function startOrder(s) {
   const insp = inspectionOf(s);

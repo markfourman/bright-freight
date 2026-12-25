@@ -8,15 +8,17 @@ import { store } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
+import { STEPS, PRACTICE, startState } from "./tutorial.js";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
-const LESSON = "BCBQSM", EMAIL = "markfourman@proton.me";
+const EMAIL = "markfourman@proton.me";
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "dark", hand: "right", taught: false };
+const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "dark", hand: "right", learned: false };
 let set = { ...DEF, ...store.get("set", {}) };
 const view = new View($("cv")), snd = new Sound();
 view.level = store.get("level", "high"); view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
 let run = null;                                  // { seed, mode, day, toBeat, practice, moves, s, done }
+let tut = null;                                  // the tutorial, while it runs
 let ui = { sel: -1, any: null, busy: false, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
 
 const ICON = { menu: "M4 7h16M4 12h16M4 17h16", x: "M6 6l12 12M18 6L6 18", undo: "M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12", swap: "M4 9h14l-4-4M20 15H6l4 4" };
@@ -24,7 +26,7 @@ const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]
 const coin = '<i class="coin"></i>', price = n => `<span class="price">${coin}${n}</span>`;
 const pic = (kind, id, extra = "") => `<canvas width="128" height="128" data-pic="${kind}" data-id="${id}" ${extra}></canvas>`;
 function paintPics(root) { for (const c of root.querySelectorAll("canvas[data-pic]")) { const x = c.getContext("2d"), { pic: kind, id } = c.dataset; x.clearRect(0, 0, 128, 128); if (kind === "glass") D.glass(x, id, 64, 62, 146, { signs: set.signs }); else D.badge(x, id, 64, 64, 132, kind === "bad"); } }
-const saveRun = () => run ? store.set("run", run) : store.del("run");
+const saveRun = () => tut ? 0 : run ? store.set("run", run) : store.del("run");
 const buzz = p => { if (!set.vib) return; try { if (window.BFNative?.vibrate) window.BFNative.vibrate([].concat(p).join(",")); else navigator.vibrate?.(p); } catch { } };
 let toastT; const hushed = () => [$("info"), $("sh")]; function toastOff() { clearTimeout(toastT); $("toast").classList.remove("on"); hushed().forEach(e => e.classList.remove("hush")); }
 function toast(s) { // takes the place of the hint line or the sheet's heading, so it never covers the board, text or a button
@@ -39,7 +41,7 @@ function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where
 
 /* ---------- Title ---------- */
 function title() {
-  B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; snd.setPlace(0, false); snd.music(true); nav();
+  leaveTutorial();  B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; snd.setPlace(0, false); snd.music(true); nav();
 }
 function nav() {
   const live = run && !run.done, d = store.get("daily", null), done = d?.day === dayNumber();
@@ -50,12 +52,12 @@ function nav() {
 
 /* ---------- Starting and saving a run ---------- */
 const freshSeed = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return R.seedFrom(a[0]); };
-function begin(o) { store.set("taughtRun", 1); run = { mode: "free", moves: [], ...o, s: R.newRun(o.seed), done: false }; saveRun(); enter(); }
-function startWith(o) { if (run && !run.done && run.moves.length) ask(t("replaceRun"), t("start"), () => begin(o)); else begin(o); }
-const startFree = () => startWith({ seed: set.taught ? freshSeed() : LESSON });
+function begin(o) { run = { mode: "free", moves: [], ...o, s: R.newRun(o.seed), done: false }; saveRun(); enter(); }
+function startWith(o) { if (!set.learned) return tutorial(o); if (run && !run.done && run.moves.length) ask(t("replaceRun"), t("start"), () => begin(o)); else begin(o); }
+const startFree = () => startWith({ seed: freshSeed() });
 function startDaily() { const day = dayNumber(), done = store.get("daily", null)?.day === day; if (run && !run.done && run.mode === "daily" && run.day === day) return enter(); startWith({ mode: "daily", day, seed: R.dailySeed(dayText(day)), practice: done }); }
 function enter() {
-  closeSheet(); snd.start(); B.dataset.screen = "game"; $("title").hidden = true; $("game").hidden = false; view.reset(); view.on = true; clearSel(); ui.busy = false; ui.lesson = null; ui.tip = ""; ui.cur = 12;
+  closeSheet(); snd.start(); B.dataset.screen = "game"; $("title").hidden = true; $("game").hidden = false; view.reset(); view.on = true; clearSel(); ui.busy = false; ui.lesson = null; ui.tip = ""; ui.cur = 12; if (tut) tut.focused = -1;
   place(); paint(); snd.music(true); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand();
 }
 function act(m) { const n = R.act(run.s, m); if (!n) return false; run.s = n; run.moves.push(m); saveRun(); return true; }
@@ -70,40 +72,73 @@ const zone = () => R.zoneOf(run.s.order), insp = () => R.inspectionOf(run.s);
 const shown = s => ({ ...s, hideColours: R.inspectionOf(s) === "hidden" });
 function paint() {
   const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = insp();
-  $("hud").innerHTML = `<div class="top"><button class="ic" data-a="menu" aria-label="${t("menu")}">${svg("menu")}</button><div class="where"><b>${t("zone" + zone())}</b><span>${t("orderOf", s.order + 1, R.ORDERS)}${run.mode === "daily" ? " · " + t(run.practice ? "practice" : "daily") : ""}</span></div><div class="purse" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</div></div>
+  if (tut) B.dataset.tut = tut.practice ? "free" : tut.i < 3 ? "a" : tut.i < 5 ? "b" : "c"; else delete B.dataset.tut;   // shows each part of the screen when it is explained
+  $("hud").innerHTML = `<div class="top"><button class="ic" data-a="menu" aria-label="${t("menu")}">${svg("menu")}</button><div class="where"><b>${t(tut ? "tutorial" : "zone" + zone())}</b><span>${tut ? tut.practice ? t("practice") : `${tut.i + 1} / ${STEPS.length}` : t("orderOf", s.order + 1, R.ORDERS)}${run.mode === "daily" ? " · " + t(run.practice ? "practice" : "daily") : ""}</span></div>${tut ? `<button class="btn skipt" data-a="skiptut">${t("tutSkip")}</button>` : `<div class="purse" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</div>`}</div>
     <div class="score"><b id="sc">${num(s.score)}</b><span>/ ${num(tg)}</span><div class="pips" aria-label="${t("shots")}: ${shots - s.shot}">${Array.from({ length: shots }, (_, i) => `<i class="${i >= s.shot ? "on" : ""}"></i>`).join("")}</div></div><div class="bar ${s.score >= tg ? "done" : ""}"><i id="bar" style="width:${Math.min(100, 100 * s.score / tg)}%"></i></div>
     ${boss || s.permits.length ? `<div class="chips">${boss ? `<button data-a="about" data-id="${boss}" data-k="bad" aria-label="${t(boss)}">${pic("bad", boss)}${s.permits.length < 4 ? `<span>${t(boss)}</span>` : ""}</button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" aria-label="${t(p)}">${pic("permit", p)}</button>`).join("")}</div>` : ""}`;
   $("hand").setAttribute("aria-label", t("hand")); $("board").setAttribute("aria-label", t("board"));
   $("hand").innerHTML = s.hand.map((g, i) => `<button class="card" data-i="${i}" aria-label="${t(g)}. ${t(g + "_d")}">${pic("glass", g)}</button>`).join("");
   $("acts").innerHTML = `<button class="btn undo" data-a="undo" aria-label="${t("undo")}">${svg("undo")}</button><button class="btn swap" data-a="swap">${t("swap")} ${s.swaps}</button><button class="btn go fire" data-a="fire">${t("fire")}</button>`;
-  paintPics($("hud")); paintPics($("hand")); if (stageMoved()) place(); refresh(); fit($("hud")); fit($("acts"));
+  paintPics($("hud")); paintPics($("hand")); if (stageMoved()) place(); refresh(); fit($("hud")); fit($("acts")); point();
 }
 function refresh() { // the light parts: selection, buttons, path of the beam
-  const s = run.s, off = ui.busy || s.phase !== "play"; lesson();
-  document.querySelectorAll("#hand .card").forEach((c, i) => { c.classList.toggle("sel", i === ui.sel); c.setAttribute("aria-pressed", i === ui.sel); c.classList.toggle("glow", !off && ui.lesson?.step === 1 && ui.lesson.card === i); });
-  const q = k => $("acts").querySelector(k); q(".undo").disabled = off || !R.canUndo(s); q(".swap").disabled = off || !s.swaps || !s.pile.length; q(".fire").disabled = off; q(".fire").classList.toggle("glow", !off && ui.lesson?.step === 4);
-  if (off) return; view.show(shown(s), zone(), R.simulate(s)); view.hint = ui.lesson?.cell !== undefined ? { i: ui.lesson.cell, ok: ui.lesson.ok } : null; info();
+  const s = run.s, off = ui.busy || s.phase !== "play", Q = step(); lesson();
+  document.querySelectorAll("#hand .card").forEach((c, i) => { c.classList.toggle("sel", i === ui.sel); c.setAttribute("aria-pressed", i === ui.sel); c.classList.toggle("glow", !off && ((ui.lesson?.step === 1 && ui.lesson.card === i) || (Q?.want === "pick" && Q.card === i))); });
+  const q = k => $("acts").querySelector(k); q(".undo").disabled = off || !!Q || !R.canUndo(s); q(".swap").disabled = off || !!Q || !s.swaps || !s.pile.length; q(".fire").disabled = off || (!!Q && Q.want !== "fire"); q(".fire").classList.toggle("glow", !off && (ui.lesson?.step === 4 || Q?.want === "fire"));
+  if (off) return point(); view.show(shown(s), zone(), R.simulate(s)); view.hint = ui.lesson?.cell !== undefined ? { i: ui.lesson.cell, ok: ui.lesson.ok } : Q?.cell !== undefined ? { i: Q.cell, ok: false } : null; info(); point();
+  if (tut && ui.kbd && !dlg.open && tut.focused !== tut.i) { tut.focused = tut.i; focusHand(); }
 }
 function info(html) {
   const s = run.s, g = ui.sel >= 0 ? (s.hand[ui.sel] === "any" && ui.any || s.hand[ui.sel]) : null, L = ui.lesson;
-  $("info").innerHTML = `<div>${html || (L ? t("teach" + L.step) : g ? `<b>${t(g)}.</b> ${t(g + "_d")}` : ui.tip || (s.placed >= R.PLACE_MAX ? t("hintFull") : !s.hand.length ? "" : (s.order === 0 && s.shot === 1) || (s.order === 1 && !s.shot) ? t("teach5") : t("hintPick")))}</div>`;
+  if (tut) { const q = step(), txt = q ? t("tut" + (tut.i + 1)) : L ? t("teach" + L.step) : g ? `<b>${t(g)}.</b> ${t(g + "_d")}` : s.shot || s.placed ? t("tutTip2") : t("tutTip1"); $("info").innerHTML = `<div class="coach"><p>${txt}</p>${q?.want === "next" ? `<button class="btn go" data-a="next">${t("tutNext")}</button>` : !q && !L ? `<button class="btn" data-a="showme">${t("tutHelp")}</button>` : ""}</div>`; }
+  else $("info").innerHTML = `<div>${html || (L ? t("teach" + L.step) : g ? `<b>${t(g)}.</b> ${t(g + "_d")}` : ui.tip || (s.placed >= R.PLACE_MAX ? t("hintFull") : !s.hand.length ? "" : (s.order === 0 && s.shot === 1) || (s.order === 1 && !s.shot) ? t("teach5") : t("hintPick")))}</div>`;
   const b = $("info"), d = b.firstChild; let f = parseFloat(getComputedStyle(b).fontSize); for (let n = 0; n < 10 && d.offsetHeight > b.clientHeight; n++) { f *= 0.95; d.style.fontSize = f + "px"; }
 }
-// The first order teaches by doing: pick this, put it there, turn it, fire.
+// "Show me" in the practice order: pick this, put it there, turn it, fire.
 function lesson() {
-  const s = run.s; ui.lesson = null; if (set.taught || s.order || s.shot || s.phase !== "play" || ui.busy) return;
-  if (!ui.plan || ui.planSeed !== run.seed) { const b = bestStep({ ...s, hand: s.hand.slice() }), m = b?.move[0]; ui.plan = m?.[0] === "p" ? { card: m[1], glass: s.hand[m[1]], cell: m[2], rot: b.move.length - 1 } : null; ui.planSeed = run.seed; }
-  const p = ui.plan; if (!p) return; const c = s.board.cells[p.cell];
-  if (c?.glass === p.glass) ui.lesson = c.rot === p.rot ? { step: 4, cell: p.cell, ok: true } : { step: 3, cell: p.cell, ok: false };
-  else if (s.placed || c) ui.lesson = { step: 4 };
+  const s = run.s, p = ui.plan; ui.lesson = null; if (!tut || !tut.practice || !p || s.phase !== "play" || ui.busy) return;
+  const c = s.board.cells[p.cell];
+  if (p.fire) ui.lesson = { step: 4 };
+  else if (c?.glass === p.glass) ui.lesson = c.rot === p.rot ? { step: 4, cell: p.cell, ok: true } : { step: 3, cell: p.cell, ok: false };
+  else if (c || !s.hand.includes(p.glass) || s.placed >= R.PLACE_MAX) ui.lesson = { step: 4 };
   else if (ui.sel >= 0 && s.hand[ui.sel] === p.glass) ui.lesson = { step: 2, cell: p.cell, ok: false };
   else ui.lesson = { step: 1, card: s.hand.indexOf(p.glass) };
+}
+function showMe() {
+  const s = run.s, b = bestStep({ ...s, hand: s.hand.slice() }), m = b?.move?.[0]; clearSel();
+  if (m?.[0] === "p") ui.plan = { glass: s.hand[m[1]], cell: m[2], rot: b.move.length - 1 };
+  else if (m?.[0] === "t") { const c = s.board.cells[m[1]]; ui.plan = { glass: c.glass, cell: m[1], rot: (c.rot + b.move.length) % R.GLASS[c.glass].rot }; }
+  else ui.plan = { fire: 1 };
+  snd.play("tap"); refresh();
+}
+
+/* ---------- Tutorial ---------- */
+// While it runs, `run` is a stand-in that is never saved. The player's own run waits in tut.kept.
+function tutorial(then) { tut = { i: 0, kept: run, then, practice: false, focused: -1 }; run = { mode: "tut", seed: PRACTICE, moves: [], base: startState(), done: false }; run.s = run.base; ui.plan = null; enter(); }
+const step = () => tut && !tut.practice ? STEPS[tut.i] : null;
+const allow = (want, what) => { const q = step(); if (!q || (q.want === want && (what === undefined || what === (q.card ?? q.cell)))) return true; snd.play("no"); const e = $("point"); e.classList.remove("nudge"); void e.offsetWidth; e.classList.add("nudge"); return false; };
+const advance = () => { if (step()) tut.i++; };
+function practice() { tut.practice = true; ui.plan = null; run = { mode: "tut", seed: PRACTICE, moves: [], s: R.newRun(PRACTICE), done: false }; enter(); }
+function leaveTutorial() { if (tut) { run = tut.kept; tut = null; } delete B.dataset.tut; $("point").hidden = true; }
+function endTutorial() { const then = tut.then; set.learned = true; saveSet(); view.reset(); ui.busy = false; clearTimeout(ui.after); ui.after = null; leaveTutorial(); title(); if (then) startWith(then); }
+function tutorialAfter() {
+  const item = (k, id, head, text) => `<div class="item">${pic(k, id)}<div style="grid-column:2/4"><b>${t(head)}</b><span>${t(text)}</span></div></div>`;
+  if (!tut.practice) return sheet(t("tutShop"), `<p>${t("tutShop1")}</p>${item("glass", "splitter", "glass", "tutShop2")}${item("permit", "light", "permits", "tutShop3")}<p>${t("tutShop4")}</p><button class="btn go" data-do="go">${t("tutTry")}</button>`, { do: practice }, { locked: true });
+  if (run.s.phase === "lost") return sheet(t("tutAgain"), `<p>${t("tutAgain1")}</p><button class="btn go" data-do="go">${t("tutRetry")}</button>`, { do: practice }, { locked: true });
+  sheet(t("tutDone"), `<p>${t("tutDone1")}</p><p>${t("tutDone2")}</p><button class="btn go" data-do="go">${t(tut.then ? "tutStart" : "home")}</button>`, { do: endTutorial }, { locked: true });
+}
+// The arrow that shows what to tap or look at.
+function point() {
+  const e = $("point"), q = step(), L = ui.lesson, S = view.S; e.hidden = true; if (!tut || ui.busy || dlg.open || run.s.phase !== "play") return;
+  let at = q ? q.at ?? (q.want === "fire" ? ".fire" : q.want === "pick" ? `.card[data-i="${q.card}"]` : q.cell) : L ? L.step === 4 ? ".fire" : L.step === 1 ? `.card[data-i="${L.card}"]` : L.cell : null; if (at === null || at === undefined) return;
+  let x, y, h; if (typeof at === "string" && at !== "train") { const r = document.querySelector(at).getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; h = r.height; } else { [x, y] = view.cell(at === "train" ? 5 : at); if (at === "train") x = Math.max(24, x - S * 0.85); y -= S * 0.46; h = S * 0.92; }
+  const under = y < 70 || (!!q && q.card !== undefined); e.hidden = false; e.classList.toggle("under", under); e.style.left = x + "px"; e.style.top = (under ? y + h : y) + "px";
 }
 
 /* ---------- Playing ---------- */
 function clearSel() { ui.sel = -1; ui.any = null; view.mark(null); }
 function choose(i, quiet) {
-  if (ui.busy || !run.s.hand[i]) return; snd.start(); ui.tip = "";
+  if (ui.busy || !run.s.hand[i] || !allow("pick", i)) return; snd.start(); advance(); ui.tip = "";
   if (ui.sel === i && !quiet) { clearSel(); refresh(); return; }
   if (run.s.placed >= R.PLACE_MAX) { snd.play("no"); toast(t("noPlace")); return; }
   ui.sel = i; ui.any = null; snd.play("tap"); buzz(8); refresh();
@@ -111,25 +146,25 @@ function choose(i, quiet) {
 }
 function pickAny(then) { if (!ui.kbd) guard = performance.now() + 300; sheet(t("chooseGlass"), `<div>${R.GLASS_IDS.filter(g => !(g === "mirror" && insp() === "nomirror")).map(g => `<button class="btn" style="justify-content:flex-start;text-align:left;margin-bottom:.4rem" data-any="${g}">${pic("glass", g, 'style="width:2.6rem;height:2.6rem;flex:none"')}<span><b>${t(g)}.</b> <span class="note">${t(g + "_d")}</span></span></button>`).join("")}</div>`, { any: g => { ui.any = g; closeSheet(); refresh(); then ? then() : ui.kbd && toBoard(); } }); }
 function put(i) {
-  const s = run.s, card = s.hand[ui.sel]; if (ui.sel < 0) return false;
+  const s = run.s, card = s.hand[ui.sel]; if (ui.sel < 0 || !allow("place", i)) return false;
   if (card === "any" && !ui.any) { pickAny(() => put(i)); return false; }
   if (s.board.cells[i]) { snd.play("no"); buzz(30); toast(t("noSquare")); return false; }
   const g = ui.any || card; if (!act(card === "any" ? ["p", ui.sel, i, ui.any] : ["p", ui.sel, i])) { snd.play("no"); toast(t("noPlace")); return false; }
-  clearSel(); ui.tip = R.GLASS[g].rot > 1 ? `<b>${t(g)}.</b> ${t("hintTurn")}` : ""; snd.play("place"); buzz(12); paint(); return true;
+  advance(); clearSel(); ui.tip = R.GLASS[g].rot > 1 ? `<b>${t(g)}.</b> ${t("hintTurn")}` : ""; snd.play("place"); buzz(12); paint(); return true;
 }
 function tapCell(i) {
-  if (ui.busy || i < 0) return; snd.start(); const s = run.s, c = s.board.cells[i]; ui.cur = i;
+  if (ui.busy || i < 0) return; snd.start(); const s = run.s, c = s.board.cells[i]; if (step() && !(ui.sel >= 0 && !c) && !allow("turn", i)) return; ui.cur = i;
   if (ui.sel >= 0 && !c) return put(i);
-  if (c?.glass) { if (ui.sel >= 0) clearSel(); if (act(["t", i])) { snd.play("turn"); buzz(8); ui.tip = `<b>${t(c.glass)}.</b> ${t(c.glass + "_d")}`; paint(); } else { ui.tip = `<b>${t(c.glass)}.</b> ${t(c.glass + "_d")} ${t("noTurn")}`; refresh(); } return; }
+  if (c?.glass) { if (ui.sel >= 0) clearSel(); if (act(["t", i])) { advance(); snd.play("turn"); buzz(8); ui.tip = `<b>${t(c.glass)}.</b> ${t(c.glass + "_d")}`; paint(); } else { ui.tip = `<b>${t(c.glass)}.</b> ${t(c.glass + "_d")} ${t("noTurn")}`; refresh(); } return; }
   if (c) { if (ui.sel >= 0) { snd.play("no"); toast(t("noSquare")); } else { ui.tip = cellName(i, 1); refresh(); } return; }
   ui.tip = t("hintPick"); refresh();
 }
 function cellName(i, short) { const s = run.s, c = s.board.cells[i], hid = insp() === "hidden" && !s.seen.includes(i), what = !c ? t("cellEmpty") : c.wall ? t("cellWall") : c.glass ? t(c.glass) : hid ? t("cellUnknown") : t("cellCrate", t("c_" + c.crate), c.v); return short ? what : t("cell", Math.floor(i / 5) + 1, i % 5 + 1) + ". " + what; }
-function undo() { const s = run.s; if (ui.busy || !R.canUndo(s)) return; run.moves.pop(); run.s = R.replay(run.seed, run.moves); saveRun(); clearSel(); ui.tip = ""; snd.play("tap"); paint(); }
-function swap() { if (ui.busy) return; clearSel(); if (!act(["s"])) return toast(t("noSwap")); ui.tip = ""; snd.play("swap"); buzz(15); paint(); if (ui.kbd) focusHand(); }
+const rebuild = moves => moves.reduce((s, m) => R.act(s, m), run.base || R.newRun(run.seed));
+function undo() { const s = run.s; if (ui.busy || step() || !R.canUndo(s)) return; run.moves.pop(); ui.plan = null; run.s = rebuild(run.moves); saveRun(); clearSel(); ui.tip = ""; snd.play("tap"); paint(); }
+function swap() { if (ui.busy || step()) return; ui.plan = null; clearSel(); if (!act(["s"])) return toast(t("noSwap")); ui.tip = ""; snd.play("swap"); buzz(15); paint(); if (ui.kbd) focusHand(); }
 function fire() {
-  if (ui.busy || run.s.phase !== "play") return; snd.start(); clearSel(); ui.tip = ""; const pre = run.s, sim = R.simulate(pre), tg = R.targetOf(pre); if (!act(["f"])) return;
-  if (!set.taught) { set.taught = true; saveSet(); }
+  if (ui.busy || run.s.phase !== "play" || !allow("fire")) return; snd.start(); ui.plan = null; clearSel(); ui.tip = ""; const pre = run.s, sim = R.simulate(pre), tg = R.targetOf(pre); if (!act(["f"])) return;
   const post = run.s; ui.busy = true; ui.lesson = null; run.s = pre; refresh(); run.s = post; view.show(shown(pre), R.zoneOf(pre.order), null); $("skip").hidden = false; $("skip").innerHTML = ""; $("skip").setAttribute("aria-label", t("skip"));
   let cargo = sim.bonus.reduce((n, b) => n + (b.cargo || 0), 0), chain = 1 + sim.bonus.reduce((n, b) => n + (b.chain || 0), 0), hits = 0;
   const calc = end => { $("info").innerHTML = `<div class="calc"><small>${t("cargo")}</small>${num(cargo)}<em>×</em><small>${t("chain")}</small>${num(end ? sim.chain : chain)}${end ? `<em>= ${num(sim.score)}</em>` : ""}</div>`; fit($("info")); };
@@ -137,7 +172,7 @@ function fire() {
   view.fire(sim, R.zoneOf(pre.order), (e, q) => { cargo += (e.v || 0) + (e.pay || 0); chain += e.add || 0; if (e.k !== "wall") { snd.note(hits++, e.k); snd.heat = chain >= 14 ? 3 : chain >= 8 ? 2 : chain >= 4 ? 1 : 0; if (e.k === "crate") buzz(12); } if (q.fast === 1 || q.k === q.hits.length) calc(); }, () => {
     calc(true); $("sc").textContent = num(post.score); $("bar").style.width = Math.min(100, 100 * post.score / tg) + "%"; if (post.score >= tg) $("bar").parentNode.classList.add("done");
     say(t("saidShot", num(sim.cargo), num(sim.chain), num(sim.score), num(post.score)));
-    const stats = store.get("stats", {}); if (sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
+    const stats = store.get("stats", {}); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
     ui.after = setTimeout(() => settle(pre, post, sim), view.shotFast ? 250 : 750);
   });
 }
@@ -149,9 +184,9 @@ function settle(pre, post) {
     view.sendOff({ ...pre, seen: post.seen }, lit, 0, () => { B.classList.remove("away"); finishShot(); }, s.phase === "champion");
   } else finishShot();
 }
-function finishShot() { $("skip").hidden = true; ui.busy = false; snd.heat = 0; paint(); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); }
-function skip() { if (ui.after) { clearTimeout(ui.after); ui.after = null; const s = run.s, pre = R.replay(run.seed, run.moves.slice(0, -1)); settle(pre, s); return; } view.shotFast = 1; view.skip(); }
-function after() { const p = run.s.phase; if (p === "won") { act(["o"]); snd.play("coin"); shop(true); } else if (p === "shop") shop(false); else ended(); }
+function finishShot() { $("skip").hidden = true; ui.busy = false; snd.heat = 0; if (run.s.phase === "play") advance(); paint(); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); }
+function skip() { if (ui.after) { clearTimeout(ui.after); ui.after = null; const s = run.s, pre = rebuild(run.moves.slice(0, -1)); settle(pre, s); return; } view.shotFast = 1; view.skip(); }
+function after() { point(); if (tut) return tutorialAfter(); const p = run.s.phase; if (p === "won") { act(["o"]); snd.play("coin"); shop(true); } else if (p === "shop") shop(false); else ended(); }
 
 /* ---------- Shop ---------- */
 function shop(fresh) {
@@ -202,10 +237,10 @@ let on = {}, locked = false, guard = 0;
 function sheet(head, html, handlers = {}, o = {}) {
   if (!dlg.open) toastOff();
   $("sh").textContent = head; $("sb").innerHTML = html; on = handlers; locked = !!o.locked; $("sx").hidden = locked; $("sx").innerHTML = svg("x"); $("sx").setAttribute("aria-label", t("close"));
-  if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit($("sb"));
+  $("point").hidden = true; if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit($("sb"));
   const first = o.keep ? null : $("sb").querySelector("button:not(:disabled),input,a"); if (ui.kbd && first) first.focus({ preventScroll: true }); else if (!ui.kbd) { document.activeElement?.blur?.(); }
 }
-function closeSheet() { if (dlg.open) { toastOff(); dlg.close(); } on = {}; locked = false; if (B.dataset.screen === "title") nav(); }
+function closeSheet() { if (dlg.open) { toastOff(); dlg.close(); } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
 function ask(text, yes, fn) { sheet(yes, `<p>${text}</p><div class="row"><button class="btn" data-do="no">${t("cancel")}</button><button class="btn go" data-do="yes">${yes}</button></div>`, { do: k => { closeSheet(); if (k === "yes") fn(); } }); }
 dlg.addEventListener("cancel", e => { e.preventDefault(); if (!locked) closeSheet(); });
 dlg.addEventListener("click", e => {
@@ -214,9 +249,10 @@ dlg.addEventListener("click", e => {
   for (const k in b.dataset) if (on[k]) { snd.start(); return on[k](b.dataset[k], b); } if (b.dataset.a) click(b.dataset.a, b);
 });
 function about(id, k) { sheet(t(id), `<div class="item">${pic(k, id)}<div style="grid-column:2/4"><b>${t(k === "bad" ? "inspection" : "permit")}</b><span>${t(id + "_d")}</span></div></div>`); }
-function menu() { sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="how">${t("how")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="end">${t("abandon")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: k => { if (k === "x") closeSheet(); if (k === "home") title(); if (k === "end") ask(t("abandonAsk"), t("abandon"), () => { view.reset(); ui.busy = false; $("skip").hidden = true; ended(); }); } }); }
+function menu() { if (tut) return sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="skip">${t("tutSkip")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: k => { if (k === "x") closeSheet(); if (k === "home") title(); if (k === "skip") endTutorial(); } });
+  sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="how">${t("how")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="end">${t("abandon")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: k => { if (k === "x") closeSheet(); if (k === "home") title(); if (k === "end") ask(t("abandonAsk"), t("abandon"), () => { view.reset(); ui.busy = false; $("skip").hidden = true; ended(); }); } }); }
 function how() {
-  sheet(t("how"), `<div class="how">${[1, 2, 3, 4, 5, 6].map(i => `<div><canvas width="280" height="176" data-how="${i}"></canvas><p>${t("how" + i)}</p></div>`).join("")}</div><p class="note">${t("howKeys")}</p><h3>${t("glass")}</h3>${R.GLASS_IDS.map(g => `<div class="item">${pic("glass", g)}<div style="grid-column:2/4"><b>${t(g)}</b><span>${t(g + "_d")}</span></div></div>`).join("")}<button class="btn" data-do="lesson">${t("replayLesson")}</button>`, { do: () => { set.taught = false; saveSet(); ui.plan = null; closeSheet(); startWith({ seed: LESSON }); } });
+  sheet(t("how"), `<button class="btn go" data-do="lesson">${t("replayLesson")}</button><div class="how">${[1, 2, 3, 4, 5, 6].map(i => `<div><canvas width="280" height="176" data-how="${i}"></canvas><p>${t("how" + i)}</p></div>`).join("")}</div><p class="note">${t("howKeys")}</p><h3>${t("glass")}</h3>${R.GLASS_IDS.map(g => `<div class="item">${pic("glass", g)}<div style="grid-column:2/4"><b>${t(g)}</b><span>${t(g + "_d")}</span></div></div>`).join("")}`, { do: () => { closeSheet(); tutorial(null); } });
   for (const c of $("sb").querySelectorAll("canvas[data-how]")) drawHow(c.getContext("2d"), +c.dataset.how);
 }
 function drawHow(x, i) { // picture rules
@@ -258,7 +294,7 @@ function refreshAll() { if (B.dataset.screen === "game") { place(); if (!ui.busy
 /* ---------- Taps ---------- */
 function click(a, b) {
   snd.start(); if (["menu", "how", "settings", "code", "scores", "about"].includes(a)) snd.play("tap");
-  ({ continue: enter, new: startFree, daily: () => { const live = run && !run.done && run.mode === "daily" && run.day === dayNumber(); if (live) return enter(); sheet(t("daily"), `<p>${t("dailyHelp")}</p>${store.get("daily", null)?.day === dayNumber() ? `<p><b>${t("dailyDone")}${C()}${num(store.get("daily").score)}</b></p>` : ""}<button class="btn go" data-do="go">${t(store.get("daily", null)?.day === dayNumber() ? "practice" : "start")}</button>`, { do: startDaily }); }, code: codeSheet, scores, how, settings, menu: () => { if (!ui.busy) menu(); }, about: () => about(b.dataset.id, b.dataset.k), undo, swap, fire })[a]?.();
+  ({ continue: enter, new: startFree, daily: () => { const live = run && !run.done && run.mode === "daily" && run.day === dayNumber(); if (live) return enter(); sheet(t("daily"), `<p>${t("dailyHelp")}</p>${store.get("daily", null)?.day === dayNumber() ? `<p><b>${t("dailyDone")}${C()}${num(store.get("daily").score)}</b></p>` : ""}<button class="btn go" data-do="go">${t(store.get("daily", null)?.day === dayNumber() ? "practice" : "start")}</button>`, { do: startDaily }); }, code: codeSheet, scores, how, settings, menu: () => { if (!ui.busy) menu(); }, about: () => about(b.dataset.id, b.dataset.k), undo, swap, fire, next: () => { if (step()?.want === "next" && !ui.busy) { snd.play("tap"); advance(); paint(); } }, showme: () => { if (!ui.busy) showMe(); }, skiptut: () => { if (!ui.busy) endTutorial(); } })[a]?.();
 }
 document.addEventListener("click", e => { if (dlg.contains(e.target)) return; const b = e.target.closest("[data-a]"); if (b && !b.disabled) click(b.dataset.a, b); });
 $("skip").addEventListener("click", skip);
@@ -297,7 +333,10 @@ $("board").addEventListener("pointercancel", () => { press = null; view.mark(nul
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input,.code")) e.preventDefault(); });
 
 /* ---------- Keyboard, D-pad and TV remote ---------- */
-const focusHand = () => ($("hand").querySelector(".card") && run.s.placed < R.PLACE_MAX ? $("hand").querySelector(".card") : $("acts").querySelector(".fire")).focus();
+const focusHand = () => { // in the tutorial, goes to whatever comes next
+  const q = step(); if (q?.want === "next") return $("info").querySelector("button")?.focus(); if (q?.want === "fire") return $("acts").querySelector(".fire").focus(); if (q?.cell !== undefined) { ui.cur = q.cell; return toBoard(); }
+  ($("hand").querySelector(".card") && run.s.placed < R.PLACE_MAX ? $("hand").querySelector(".card") : $("acts").querySelector(".fire")).focus();
+};
 function toBoard() { $("board").focus(); showCursor(); }
 function showCursor() { if (ui.sel >= 0) steer(ui.cur); else view.mark({ i: ui.cur, ok: true }); say(cellName(ui.cur)); }
 $("board").addEventListener("blur", () => { if (ui.kbd && run && !ui.busy) { view.mark(null); if (B.dataset.screen === "game") view.show(shown(run.s), zone(), R.simulate(run.s)); } });
@@ -316,7 +355,7 @@ document.addEventListener("keydown", e => {
     if (document.activeElement === $("board") && !dlg.open) { const x = ui.cur % 5 + R.DX[d], y = Math.floor(ui.cur / 5) + R.DY[d]; if (R.inside(x, y)) { ui.cur = R.at(x, y); showCursor(); return; } }
     return moveFocus(d);
   }
-  if ((k === "Enter" || k === " ") && document.activeElement === $("board") && !dlg.open) { e.preventDefault(); ui.kbd = true; const had = ui.sel >= 0; tapCell(ui.cur); if (had && ui.sel < 0 && !dlg.open) focusHand(); else if (!dlg.open) toBoard(); return; }
+  if ((k === "Enter" || k === " ") && document.activeElement === $("board") && !dlg.open) { e.preventDefault(); ui.kbd = true; const had = ui.sel >= 0; tapCell(ui.cur); if ((step() || (had && ui.sel < 0)) && !dlg.open) focusHand(); else if (!dlg.open) toBoard(); return; }
   if ((k === "Enter" || k === " ") && e.target.closest?.(".card")) { e.preventDefault(); ui.kbd = true; choose(+e.target.closest(".card").dataset.i); if (ui.sel >= 0 && !dlg.open) toBoard(); return; }
   if (k === "Escape" || k === "GoBack" || k === "BrowserBack") { if (dlg.open) { if (!locked) closeSheet(); } else if (B.dataset.screen === "game") { if (ui.sel >= 0) { clearSel(); refresh(); } else menu(); } e.preventDefault(); return; }
   if (dlg.open || B.dataset.screen !== "game" || ui.busy) return; const l = k.toLowerCase();
@@ -334,4 +373,4 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && B.
 applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); } else fit($("nav")); }); title();
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { });
-window.BF = { get run() { return run; }, view, R, ui, snd, t };   // for the browser tests
+window.BF = { get run() { return run; }, get tut() { return tut; }, step, view, R, ui, snd, t };   // for the browser tests
