@@ -122,6 +122,10 @@ export function wall(x, X, Y, S, brick) {
   x.restore();
 }
 // Marks of the bosses' moves. Each one is a clear sign on the square itself.
+export function cracks(x, X, Y, S) {   // this wall will break when the light hits it
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; x.lineCap = "round"; for (const [w, c] of [[13, INK], [6, "#ffe59a"]]) { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); for (const p of [[-34, -30, -12, -12, -16, 4, 4, 14, 2, 36], [-12, -12, 14, -20, 34, -34], [4, 14, 22, 8, 38, 18], [-16, 4, -38, 16]]) for (let i = 0; i < p.length; i += 2) i ? x.lineTo(p[i] * u, p[i + 1] * u) : x.moveTo(p[i] * u, p[i + 1] * u); x.stroke(); }
+  x.restore();
+}
 export function planks(x, X, Y, S) {   // boarded up for this shot
   const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round";
   for (const [a, y, c] of [[-0.05, -27, "#c08a4c"], [0.04, 0, "#a87438"], [-0.03, 27, "#b98246"]]) { x.save(); x.translate(0, y * u); x.rotate(a); rr(x, -50 * u, -13 * u, 100 * u, 25 * u, 4 * u); x.fillStyle = c; x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fill(); x.strokeStyle = "rgba(60,32,12,.55)"; x.lineWidth = 2 * u; x.beginPath(); x.moveTo(-44 * u, -4 * u); x.lineTo(20 * u, -3 * u); x.moveTo(-10 * u, 6 * u); x.lineTo(42 * u, 5 * u); x.stroke(); x.fillStyle = "#ece4d4"; for (const k of [-40, 40]) { x.beginPath(); x.arc(k * u, 0, 4 * u, 0, TAU); x.lineWidth = 3 * u; x.strokeStyle = INK; x.stroke(); x.fill(); } x.restore(); }

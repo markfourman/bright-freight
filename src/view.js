@@ -1,5 +1,5 @@
 // Draws the board, the beam and the send-off. It is told what happened; it never decides anything.
-import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded } from "./rules.js";
+import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded, facing } from "./rules.js";
 import * as D from "./draw.js";
 import { Fx } from "./fx.js";
 import { paintScene, ambient, mossOf } from "./scene.js"; import { onPic } from "./pics.js";
@@ -27,9 +27,9 @@ export class View {
   }
   cell(i) { return [this.bx + (i % SIZE + 0.5) * this.S, this.by + (Math.floor(i / SIZE) + 0.5) * this.S]; }
   hit(px, py, slack = 0) { const x = (px - this.bx) / this.S, y = (py - this.by) / this.S; return x < -slack || y < -slack || x >= SIZE + slack || y >= SIZE + slack ? -1 : at(clamp(Math.floor(x), 0, 4), clamp(Math.floor(y), 0, 4)); }
-  show(s, area, preview) { if (area !== this.area) { this.area = area; this.bg = null; } this.s = s; if (preview) this.aim(preview); else this.preview = null; this.pieces = null; this.dirty = true; }
+  show(s, area, preview) { if (area !== this.area) { this.area = area; this.bg = null; } this.s = s; if (preview) this.aim(preview); else { this.preview = null; this.crack = undefined; this.mist = []; } this.pieces = null; this.dirty = true; }
   // Shows where the light will go, and turns each piece to face the light that reaches it first.
-  aim(sim) { this.doomed = new Set(this.s?.permits?.includes("fragile") ? sim.glassHit : []); this.preview = this.path(sim); const cut = this.s?.plan?.short; if (cut) { const end = sim.ticks - cut; this.preview = this.preview.filter(q => q.t0 < end); this.lost = sim.events.filter(e => e.t === Math.max(0, end - 1) && e.k !== "out" && e.k !== "wall").map(e => e.i); } else this.lost = null; this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
+  aim(sim) { this.crack = sim.events.find(e => e.k === "smash")?.i; this.mist = sim.events.filter(e => e.k === "fog").map(e => e.i); this.doomed = new Set(this.s?.permits?.includes("fragile") ? sim.glassHit : []); this.preview = this.path(sim); const cut = this.s?.plan?.short; if (cut) { const end = sim.ticks - cut; this.preview = this.preview.filter(q => q.t0 < end); this.lost = sim.events.filter(e => e.t === Math.max(0, end - 1) && e.k !== "out" && e.k !== "wall").map(e => e.i); } else this.lost = null; this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
   // The boss's move lands on the board: its marks drop in, in under half a second.
   land() { if (this.opt.still) return; this.landing = { t: 0 }; this.pieces = null; this.dirty = true; }
   // Glass that stays after a shot glows once. Glass that breaks (Fragile) leaves the board in pieces.
@@ -39,7 +39,7 @@ export class View {
     this.s = { ...this.s, board: { ...this.s.board, cells: this.s.board.cells.map((c, i) => cells.includes(i) ? null : c) } }; this.pieces = null; this.dirty = true;
   }
   mark(m) { this.marker = m; this.dirty = true; }
-  reset() { this.landing = null; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.marker = null; this.hint = null; this.preview = null; this.charge = 0; this.dirty = true; }
+  reset() { this.landing = null; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.marker = null; this.hint = null; this.preview = null; this.crack = undefined; this.mist = []; this.charge = 0; this.dirty = true; }
 
   // Turns the list of events into line pieces with a start and an end time.
   path(sim) {
@@ -161,7 +161,7 @@ export class View {
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx + this.bw + S * 0.2, this.by - S * 0.2, -this.bw - S * 0.4, this.bw + S * 0.4); x.clip("evenodd"); if (this.level !== "low" && this.fx.p.length) this.fx.draw(x, this.area === "yard" ? 0.18 : 0.42, this.hz, /harbour|pass/.test(this.area) ? S * 0.12 : S * 0.03); x.restore();
     // the train and its headlight
     const d = this.s.board.dock, [cx, cy] = dockCell(d), [px, py] = this.cell(at(cx, cy)), ex = px - DX[d.side] * S * 0.54, ey = py - DY[d.side] * S * 0.54;
-    if (!z) { D.locoTop(x, ex, ey, S, d.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2)), this.short); x.globalCompositeOperation = "lighter"; this.spot(x, "w", ex - DX[d.side] * S * 0.2, ey - DY[d.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }
+    if (!z) for (const e of this.s.twin ? [d, facing(d)] : [d]) { const [a, b] = this.cell(at(...dockCell(e))), X = a - DX[e.side] * S * 0.54, Y = b - DY[e.side] * S * 0.54; D.locoTop(x, X, Y, S, e.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2)), this.short && DY[e.side] > 0); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X - DX[e.side] * S * 0.2, Y - DY[e.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }
     if (this.preview && !q && !z) { x.globalAlpha = 0.5; this.strokeSegs(x, this.preview, null, S * 0.1, 0.35); this.strokeSegs(x, this.preview, null, S * 0.045, 0.85, true); x.globalAlpha = 1; }
     const hint = this.hint; if (hint && !q && !z) { const [X, Y] = this.cell(hint.i), a = 0.55 + 0.45 * Math.sin(this.t * 5); x.strokeStyle = hint.ok ? `rgba(90,255,150,${a})` : `rgba(255,201,92,${a})`; x.lineWidth = S * 0.07; D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); x.globalCompositeOperation = "lighter"; this.spot(x, hint.ok ? "g" : "w", X, Y, S * 0.9, 0.3 * a); x.globalCompositeOperation = "source-over"; }
     if (q) { const f = Math.max(0, q.fade); x.globalCompositeOperation = "lighter"; for (const e of q.segs) if (q.t > e.t0 && e.t1 - e.t0 === 0.5) this.spot(x, e.c, (e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2, S * 0.95, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.32, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.17, 0.4 * f); this.strokeSegs(x, q.segs, q.t, S * 0.06, f, true); x.globalCompositeOperation = "source-over"; }
@@ -170,6 +170,7 @@ export class View {
     x.drawImage(this.pieces, this.bx - S, this.by - S, this.bw + S * 2, this.bw + S * 2); x.globalAlpha = 1;
     if (q) { x.globalCompositeOperation = "lighter"; const f = Math.max(0, q.fade); for (const [i, when] of q.lit) { const [X, Y] = this.cell(i), age = this.t - when, c = this.s.board.cells[i]; if (!c || c.wall) continue; this.spot(x, c.crate || "w", X, Y, S * (0.62 + 0.4 * Math.exp(-age * 7)), (0.3 + 0.6 * Math.exp(-age * 6)) * f); } if ((this.s.hideColours || this.s.board.cells.some(c => c?.ice)) && q.lit.size !== this.litN) { this.litN = q.lit.size; this.pieces = null; } x.globalCompositeOperation = "source-over"; }
     if (this.landing && !z) this.over(x, this.s.plan, ease(Math.min(1, this.landing.t / 0.34)));
+    if (this.preview && !q && !z) { if (this.crack !== undefined) D.cracks(x, ...this.cell(this.crack), S); for (const i of this.mist) { const [X, Y] = this.cell(i); x.strokeStyle = "rgba(207,233,255,.85)"; x.lineWidth = S * 0.045; x.setLineDash([S * 0.09, S * 0.09]); D.rr(x, X - S * 0.43, Y - S * 0.43, S * 0.86, S * 0.86, S * 0.13); x.stroke(); x.setLineDash([]); } }
     if (this.lost && this.preview && !q && !z) for (const i of this.lost) { const [X, Y] = this.cell(i); x.globalAlpha = 0.85; D.num(x, "?", X, Y, S * 0.42, "#6effbe"); x.globalAlpha = 1; }
     const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); if (m.glass && m.ok) { x.globalAlpha = 0.8; D.glass(x, m.glass, X, Y, S, { dir: this.dirs[m.i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, crack: this.doomed.has(m.i) ? 1 : 0 }); x.globalAlpha = 1; } x.strokeStyle = m.ok ? "#8ff7ff" : "#ff9a72"; x.lineWidth = Math.max(3, S * 0.06); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
     if (this.keep && !z && !q) { const a = this.opt.still ? 0.85 : Math.sin(Math.min(1, this.keep.t / 1.4) * Math.PI); for (const i of this.keep.cells) { const [X, Y] = this.cell(i); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X, Y, S * 0.8, 0.5 * a); x.globalCompositeOperation = "source-over"; x.strokeStyle = `rgba(255,211,92,${a})`; x.lineWidth = S * 0.06; D.rr(x, X - S * 0.47, Y - S * 0.47, S * 0.94, S * 0.96, S * 0.16); x.stroke(); } }

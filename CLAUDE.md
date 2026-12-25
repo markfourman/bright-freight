@@ -14,6 +14,8 @@
 - A run is ten orders: three areas of three, then the Director. `AREAS` in `rules.js` says who guards each area, what opens it and where it leads. `s.area` is the area, `s.boss` who is met there. After an area's boss comes the shop, then the phase `map`. With the Clock Tower sealed, the run is won at the third boss.
 - A run starts from a short text (`startText`): the powers owned, a colon, the powers taken. `*` means every area is open (daily runs and challenge codes). It is saved as `run.start` and must be passed to `newRun` and `replay`, or the replay goes wrong.
 - Each area has one danger (`board.points`, `hot`, `tide`, `turn`, or ice on crates), drawn by `marks` in `view.js` and explained once, in the hint line (`meetArea`). Guests only come once the area's own boss has given up his power.
+- Five lamp powers (`POWERS`): Ram Beam, Switch Key, Fog Lamp, Heat Beam, Twin Headlight. Two (`CARRY`) are chosen before a run (`pickLamps` in `main.js`) and shown beside the hint line (`#lamps`). The key (move `["k",side]`) and the twin (`["w"]`) are used by hand, once an order, and can be undone. The preview must show what a power will do: cracks on the wall that breaks, dashed frames on crates Fog reaches.
+- Daily runs and challenge codes give everyone the same two powers (`dailyStart`, or the pair inside the code). Codes have 15 characters; 14 means an old version.
 - Beating an area's boss gives its power for good, even in a daily run. It is saved the moment the shot is fired (`relight` in `main.js`), before any animation.
 - Bosses act. `makePlan` in `rules.js` works out the boss's move at the start of each shot (`s.plan`), and a second one at half health (`plan.mad`). The plan is always announced in the hint line (`moveLine`) and marked on the board (`under` and `over` in `view.js`) before any glass is placed. Whatever is shown must be true: never let a move surprise the player.
 - Glass a boss has turned is jammed for that shot (`cell.jam`), or turning would be pointless. Use `canPlace` and `canTurn`, never `cells[i]` alone.
@@ -83,6 +85,7 @@ Changed because of the auto-player's results or Mark's later message:
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
 - Targets are in `TARGETS` in `rules.js` (90 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
+- Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
 - Night shift also adds 8 chain for each wall passed. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
 - Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
 

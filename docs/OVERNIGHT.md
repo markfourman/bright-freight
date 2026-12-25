@@ -8,7 +8,7 @@ The version before this work is commit `3d4a572` (`3d4a5727` on `main`). The tag
 
 - [x] Stage 1: bosses that act
 - [x] Stage 2: six areas and the map
-- [ ] Stage 3: lamp powers
+- [x] Stage 3: lamp powers
 - [ ] Stage 4: story and drama
 - [ ] Stage 5: test and balance
 
@@ -113,3 +113,12 @@ choices you made, win rates, and two things I should try first.
 - The Director halves the multiplier on shots 1 and 3, not on all of them. Under half health he copies the bosses you beat on that run.
 - Targets are lower than before, because the areas are harder: 90, 150, 240, 420, 650, 1,000, 1,600, 2,500, 4,000 and 5,000.
 - Saved runs from the last version are dropped, because the rules changed. Best scores and settings are kept.
+
+**Stage 3**
+
+- With one or two lamp parts, they all ride along. From the third, you choose two before each run, and your last choice is remembered.
+- Switch Key and Twin Headlight are buttons beside the hint line. The other three work by themselves, and tapping them explains what they do. Undo gives a used one back until you fire.
+- A part won during a run joins that run if there is room for it. In a daily run or a challenge you keep it, but it waits for your next run.
+- The daily pair changes from day to day. A challenge code carries the two parts its maker had. Codes are now 15 characters, and older codes get a clear message.
+- Balance: the Twin Headlight won far too often at first (53% with Heat Beam), so its light adds cargo but no multiplier. Colour customs still counts Heat Beam light as white. The Ram Beam was weakest, so a broken wall also gives multiplier +3.
+- Every pair now wins between 16% and 27% of runs with the "careful" computer player, against 9% with no parts.

@@ -14,7 +14,7 @@ function pos(cells, { row = 2, permits = [], shot = 0, hand = ["mirror", "mirror
   for (const k in cells) { const [x, y] = k.split(",").map(Number); b[R.at(x, y)] = cells[k]; }
   return { board: { cells: b, dock: { side, i: row }, ...danger }, powers, ...more, permits, shot, extra: 0, hand, handSize, placed, order: 0, swaps: 2 };
 }
-const run = (cells, o) => R.simulate(pos(cells, o));
+const run = (cells, o) => R.simulate(pos(cells, o)), wall = () => ({ wall: 1 });
 
 test("the 400-point example in the PRD", () => {
   const r = run({ "1,2": crate(), "2,2": g("splitter"), "2,1": g("express"), "2,0": g("mirror", 0), "3,0": crate(), "2,3": crate(), "2,4": g("mirror", 1), "3,4": g("red"), "4,4": crate("r") });
@@ -178,13 +178,46 @@ test("no permit or piece breaks the engine", () => {
     assert.ok(Number.isFinite(o.score) && o.ticks < 500);
   }
 });
-test("challenge codes survive typing mistakes", () => {
-  const code = R.challengeCode("7K3QPM", 48210);
-  assert.deepEqual(R.readCode(code), { seed: "7K3QPM", score: 48210 });
-  assert.deepEqual(R.readCode(" " + code.toLowerCase().replace(/-/g, " ")), { seed: "7K3QPM", score: 48210 });
+test("challenge codes survive typing mistakes, and carry the maker's two powers", () => {
+  const code = R.challengeCode("7K3QPM", 48210, ["ram", "twin"]), want = { seed: "7K3QPM", score: 48210, start: "*:rt" };
+  assert.deepEqual(R.readCode(code), want);
+  assert.deepEqual(R.readCode(" " + code.toLowerCase().replace(/-/g, " ")), want);
   assert.equal(R.readCode(code.slice(0, -1) + (code.endsWith("0") ? "1" : "0")), null);
-  assert.equal(R.readCode("hello"), null);
+  assert.equal(R.readCode("hello"), null); assert.deepEqual(R.readCode("K8K461-000VRE-N5"), { old: 1 });
+  for (const had of [[], ["fog"], ["key", "heat"]]) { const s = R.newRun("7K3QPM", R.readCode(R.challengeCode("7K3QPM", 5, had)).start); assert.equal(s.powers.length, 2); assert.ok(had.every(p => s.powers.includes(p)) && s.fair); }
 });
+test("daily runs: two powers for everyone, not always the same two", () => {
+  const all = new Set(); for (let d = 1; d < 90; d++) { const start = R.dailyStart(R.dailySeed("day" + d)), q = R.readStart(start); assert.equal(q.powers.length, 2); assert.ok(q.fair); all.add(start); } assert.equal(all.size, 10, "every pair comes up");
+});
+test("Ram Beam: the first wall each shot breaks for good, multiplier +3", () => {
+  const cells = { "1,2": wall(), "2,2": wall(), "3,2": crate() }, r = run(cells, { powers: ["ram"] }); assert.equal(r.chain, 4); assert.deepEqual(r.broken, [R.at(1, 2)]); assert.equal(r.cargo, 0);
+  assert.equal(run({ "1,2": wall(), "3,2": crate() }, { powers: ["ram"] }).score, 40); assert.equal(run({ "1,2": wall(), "3,2": crate() }).score, 0);
+  const s = at({ order: 1, start: "r:r" }); s.board.cells.fill(null); s.board.dock = { side: 0, i: 2 }; s.board.cells[R.at(1, 2)] = wall(); s.board.cells[R.at(3, 2)] = crate("w", 1); const n = R.act(s, ["f"]); assert.equal(n.board.cells[R.at(1, 2)], null); assert.ok(n.board.cells[R.at(3, 2)]);
+});
+test("Fog Lamp: crates beside the light pay half, once each, and lit ones pay in full only", () => {
+  const r = run({ "2,1": crate("w", 20), "2,3": crate("r", 10), "2,0": crate(), "3,2": crate() }, { powers: ["fog"] }); assert.equal(r.cargo, 10 + 5 + 10); assert.equal(r.events.filter(e => e.k === "fog").length, 2);
+});
+test("Heat Beam: white light counts as red and thaws ice at once; Customs is not fooled", () => {
+  assert.equal(run({ "2,2": crate("r") }, { powers: ["heat"] }).cargo, 20); assert.equal(run({ "2,2": crate("b") }, { powers: ["heat"] }).cargo, 10); assert.equal(run({ "2,2": crate("w") }, { powers: ["heat"] }).cargo, 10);
+  assert.equal(run({ "2,2": { ...crate("b"), ice: 1 } }, { powers: ["heat"] }).cargo, 10); assert.equal(run({ "2,2": { ...crate("b"), ice: 1 } }).cargo, 0);
+  assert.equal(run({ "2,2": crate("r") }, { powers: ["heat"], permits: ["customs"] }).cargo, 0);
+});
+test("Switch Key: once an order, any open side, and undo gives it back", () => {
+  for (const seed of ["7K3QPM", "AREA22", "BOSS01"]) { const s = R.newRun(seed, "k:k"), here = s.board.dock.side; assert.equal(R.act(s, ["k", here]), null); assert.equal(R.act(s, ["k", 7]), null);
+    for (let d = 0; d < 4; d++) { if (d === here) continue; const n = R.act(s, ["k", d]); assert.equal(n.board.dock.side, d); assert.ok(!n.board.cells[R.at(...R.dockCell(n.board.dock))]?.wall); assert.ok(R.canUndo(n)); assert.equal(R.act(n, ["k", (d + 1) % 4]), null, "only once"); n.goal = 1e9; const m = R.act(n, ["f"]); assert.equal(m.board.dock.side, d, "the train stays there"); assert.equal(R.act(m, ["k", here]), null, "still only once"); } }
+  assert.equal(R.act(R.newRun("7K3QPM"), ["k", 1]), null, "not without the power");
+});
+test("Twin Headlight: one shot an order, from the other side, cargo but no multiplier", () => {
+  const cells = { "0,2": g("green"), "1,2": wall(), "3,2": g("express"), "2,2": crate() }; assert.equal(run(cells).score, 0);
+  const r = run(cells, { more: { twin: 1 } }); assert.equal(r.cargo, 10); assert.equal(r.chain, 2, "only the first light's glass counts");
+  const s = { ...R.newRun("7K3QPM", "t:t"), goal: 1e9 }, n = R.act(s, ["w"]); assert.equal(n.twin, 1); assert.ok(R.canUndo(n)); assert.equal(R.act(n, ["w"]), null); const m = R.act(n, ["f"]); assert.equal(m.twin, 0); assert.equal(R.act(m, ["w"]), null, "once an order"); assert.equal(R.act(R.newRun("7K3QPM"), ["w"]), null);
+});
+test("a power won on the way joins the run if there is room, and opens the way at once", () => {
+  const win = start => { const s = at({ boss: "pallet", start }); s.score = 1e6; return R.act(s, ["f"]); };
+  let n = win(""); assert.deepEqual([n.own, n.powers], [["ram"], ["ram"]]); assert.ok(R.opened(n, "harbour")); n = win("kf:kf"); assert.deepEqual(n.powers, ["key", "fog"]); assert.ok(n.own.includes("ram"));
+  n = win("*:kf"); assert.deepEqual([n.own, n.powers], [[], ["key", "fog"]]); assert.equal(R.readStart("rkf:rkf"), null, "no more than two");
+});
+test("whole runs with powers replay to the same score", () => { for (const start of ["rk:rk", "*:ft", "rkfht:ht", "*:kt"]) for (let i = 0; i < 6; i++) { const seed = R.seedFrom(R.hash("pw" + start + i)), r = playRun(seed, { skill: 0.6, start }), again = R.replay(seed, r.moves, start); assert.equal(again.total, r.state.total); assert.equal(again.phase, r.state.phase); } });
 test("daily seed is fixed for a day and changes the next", () => {
   assert.equal(R.dailySeed("2027-01-01"), R.dailySeed("2027-01-01"));
   assert.notEqual(R.dailySeed("2027-01-01"), R.dailySeed("2027-01-02"));

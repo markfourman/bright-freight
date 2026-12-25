@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 3;
+export const RULES_VERSION = 4;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -56,8 +56,7 @@ export const BOSSES = ["pallet", "spike", "pinch", "cerberus", "ymir", "director
 // Lamp powers, won from bosses and kept for good. The letters are used in saved scores.
 export const POWERS = ["ram", "key", "fog", "heat", "twin"];
 const LETTER = { ram: "r", key: "k", fog: "f", heat: "h", twin: "t" };
-export let CARRY = 0;                  // powers that can be taken on a run
-export const carry = n => { CARRY = n; };
+export const CARRY = 2;                // powers that can be taken on a run
 // The six areas. needs: the power that opens it. guests: other bosses that sometimes stand in. next: where the line goes from here.
 export const AREAS = {
   warehouse: { boss: "pallet", guests: ["swipes", "brick"], power: "ram", next: ["yard", "harbour"] },
@@ -79,6 +78,7 @@ export const SHOT_BONUS = 2;           // each unused shot
 export const REROLL_COST = 1;
 export const SCRAP_COST = 2;
 export const SAFETY_STEP = 10;
+export const RAM_CHAIN = 3;            // Ram Beam: the wall it breaks
 export const WALL_CHAIN = 8;           // night shift: each wall the light goes through
 
 /* ---------- Seeded numbers ---------- */
@@ -191,7 +191,7 @@ export function simulate(s) {
 
   const [sx, sy] = dockCell(dock);
   let beams = [{ x: sx, y: sy, d: dock.side, c: "w", m: 1 }], t = 0;
-  if (s.twin) { const back = facing(dock), [x, y] = dockCell(back); beams.push({ x, y, d: back.side, c: "w", m: 1 }); }
+  if (s.twin) { const back = facing(dock), [x, y] = dockCell(back); beams.push({ x, y, d: back.side, c: "w", m: 1, two: 1 }); }
   while (beams.length && t < 500) {
     const next = [];
     for (const b of beams) {
@@ -199,7 +199,7 @@ export function simulate(s) {
       if (seen.has(key)) continue;
       seen.add(key);
       const cell = cells[i], outs = []; let wall = (!!cell?.wall || shut.has(i)) && !gone.has(i);
-      if (wall && ram) { ram = false; wall = false; gone.add(i); events.push({ t, k: "smash", i, d: b.d, c: b.c }); }
+      if (wall && ram) { ram = false; wall = false; gone.add(i); chain += RAM_CHAIN; events.push({ t, k: "smash", i, d: b.d, c: b.c, add: RAM_CHAIN }); }
       if (wall && !has("night")) { events.push({ t, k: "wall", i, d: b.d, c: b.c }); continue; }
       if (wall) { chain += WALL_CHAIN; events.push({ t, k: "through", i, d: b.d, c: b.c, add: WALL_CHAIN }); }
       let c = b.c, m = b.m; const hue = c === "w" && can("heat") ? "r" : c;   // Heat Beam: white light counts as red
@@ -208,7 +208,7 @@ export function simulate(s) {
       } else if (cell?.crate) {
         let v = cell.v * m;
         if (cell.crate === hue && hue !== "w") v *= 2;
-        if (has("customs")) v = hue === "w" ? 0 : v * 2;
+        if (has("customs")) v = c === "w" ? 0 : v * 2;
         v = Math.ceil(worth(i, v)); m = 1; thawed.add(i);
         cargo += v; litCrates.add(i);
         events.push({ t, k: "crate", i, d: b.d, c, v, match: cell.crate === hue && hue !== "w" });
@@ -220,6 +220,7 @@ export function simulate(s) {
         if (g === "back" && has("backhaul")) add += 5;
         if (has("bulk")) add += count[g] - 1;
         if (has("fragile")) add += 4;
+        if (b.two) add = 0;                                  // the second headlight brings cargo, not multiplier
         first.add(i);
         if (g === "mirror") outs.push([TURN[cell.rot][b.d], c]);
         else if (g === "splitter") {
@@ -245,7 +246,7 @@ export function simulate(s) {
         if (to !== null) {
           const mx = to % SIZE, my = Math.floor(to / SIZE);
           events.push({ t, k: "out", i: to, d: b.d, c });
-          step(next, events, mx, my, b.d, c, m, t, wrap);
+          step(next, events, mx, my, b.d, c, m, t, wrap, b.two);
           continue;
         }
       } else {
@@ -254,7 +255,7 @@ export function simulate(s) {
       }
       for (const [d, col] of outs) {
         events.push({ t, k: "out", i, d, c: col });
-        step(next, events, b.x, b.y, d, col, m, t, wrap);
+        step(next, events, b.x, b.y, d, col, m, t, wrap, b.two);
       }
     }
     beams = next; t++;
@@ -271,14 +272,14 @@ export function simulate(s) {
   const total = Math.max(1, Math.ceil(chain * factor));
   return { events, cargo, rawChain: chain, chain: total, factor, score: cargo * total, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], thawed: [...thawed].filter(i => cells[i].ice), broken: [...gone], ends };
 }
-function step(next, events, x, y, d, c, m, t, wrap) {
+function step(next, events, x, y, d, c, m, t, wrap, two) {
   let nx = x + DX[d], ny = y + DY[d];
   if (!inside(nx, ny)) {
     if (!wrap.left) { events.push({ t, k: "exit", i: at(x, y), d, c }); return; }
     nx = (nx + SIZE) % SIZE; ny = (ny + SIZE) % SIZE; wrap.left--;
     events.push({ t: t + 1, k: "in", i: at(nx, ny), d, c });
   }
-  next.push({ x: nx, y: ny, d, c, m });
+  next.push({ x: nx, y: ny, d, c, m, two });
 }
 
 /* ---------- A run ---------- */
@@ -391,7 +392,7 @@ export const sellPrice = id => Math.max(1, Math.floor(PERMITS[id].cost / 2));
 const clone = s => JSON.parse(JSON.stringify(s));
 export const facing = dock => ({ side: (dock.side + 2) % 4, i: dock.i });
 // Switch Key: the train comes in on another side, at the same place or the next one with no wall in front.
-export function dockAt(s, side) { for (let k = 0; k < SIZE; k++) { const d = { side, i: (s.board.dock.i + k) % SIZE }; if (!s.board.cells[at(...dockCell(d))]?.wall) return d; } return null; }
+export function dockAt(s, side) { for (let k = 0; k < SIZE; k++) { const d = { side, i: (s.board.dock.i + k) % SIZE }, c = at(...dockCell(d)); if (!s.board.cells[c]?.wall && !s.plan?.walls?.includes(c)) return d; } return null; }
 export const canUse = (s, p) => s.phase === "play" && s.powers.includes(p) && !s.spent.includes(p);
 
 // Moves are short arrays, so a whole run is small enough to send with a score:
@@ -511,17 +512,20 @@ const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O or U, so codes are
 const enc = (n, len) => { let s = ""; for (let i = 0; i < len; i++) { s = ABC[n % 32] + s; n = Math.floor(n / 32); } return s; };
 const dec = s => { let n = 0; for (const ch of s) { const v = ABC.indexOf(ch); if (v < 0) return NaN; n = n * 32 + v; } return n; };
 export function seedFrom(n) { return enc(n % 1073741824, 6); }
-export function challengeCode(seed, score) {
-  const body = seed + enc(Math.min(score, 1073741823), 6);
-  return `${body.slice(0, 6)}-${body.slice(6)}-${enc(hash("bf" + RULES_VERSION + body) % 1024, 2)}`;
+// Daily runs and challenge codes: every area is open, and everyone has the same two powers. The day's seed picks the daily pair.
+const PAIRS = POWERS.flatMap((a, i) => POWERS.slice(i + 1).map(b => [a, b])), seedPair = seed => PAIRS[hash(seed + "/pair") % PAIRS.length];
+export const dailyStart = seed => startText({ fair: 1, powers: seedPair(seed) });
+// A code holds the boards, the score to beat, and the two powers its maker had (filled up from the seed if there were fewer).
+export function challengeCode(seed, score, powers = []) {
+  const two = [...new Set([...powers, ...seedPair(seed)])].slice(0, 2), body = seed + enc(Math.min(score, 1073741823), 6) + enc(PAIRS.findIndex(p => two.every(q => p.includes(q))), 1);
+  return `${body.slice(0, 6)}-${body.slice(6, 12)}-${body[12]}${enc(hash("bf" + RULES_VERSION + body) % 1024, 2)}`;
 }
 export function readCode(text) {
   const t = String(text).toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "");
-  if (t.length !== 14) return null;
-  const body = t.slice(0, 12);
-  if (enc(hash("bf" + RULES_VERSION + body) % 1024, 2) !== t.slice(12)) return null;
-  const score = dec(body.slice(6));
-  return Number.isNaN(score) || Number.isNaN(dec(body.slice(0, 6))) ? null : { seed: body.slice(0, 6), score };
+  if (t.length === 14 && !Number.isNaN(dec(t))) return { old: 1 };   // from a version with other rules
+  if (t.length !== 15) return null;
+  const body = t.slice(0, 13), score = dec(body.slice(6, 12)), pair = PAIRS[dec(body[12])];
+  if (enc(hash("bf" + RULES_VERSION + body) % 1024, 2) !== t.slice(13) || Number.isNaN(score) || Number.isNaN(dec(body.slice(0, 6))) || !pair) return null;
+  return { seed: body.slice(0, 6), score, start: startText({ fair: 1, powers: pair }) };
 }
-export const dailyStart = () => "*:";                     // the daily run and challenge codes: every area is open
 export const dailySeed = day => seedFrom(hash("bright-freight/daily/" + RULES_VERSION + "/" + day));
