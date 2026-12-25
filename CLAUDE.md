@@ -59,8 +59,10 @@ Changed because of the auto-player's results or Mark's later message:
 - Night shift also adds 8 chain for each wall passed. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
 - Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
 
-## Turning on leaderboards
+## Leaderboards (on)
 
-1. Mark makes a **new** Firebase project (not Crossdock's or Capcar's), with Realtime Database and anonymous sign-in.
-2. Paste `firebase-rules.json` into the database rules.
-3. Fill `online.json`: `{"databaseURL": "https://….firebaseio.com", "apiKey": "…"}`. These two values are public by design.
+- Live since December 2026 in Mark's Firebase project `bright-freight` (free plan, us-central1, anonymous sign-in, no Analytics). The two values in `online.json` are public by design; never commit a service account key.
+- To switch leaderboards off everywhere, empty both values in `online.json`. The Android app is meant to read the same file from the website, so no app update is needed.
+- If `firebase-rules.json` changes, Mark must paste it into the console again. The file alone changes nothing.
+- To ban someone, add `banned/<player ID>: true` in the console and delete their entries. To find made-up scores, export the database and run `tools/verify.mjs`.
+- The browser tests always get empty settings (`tests/helpers.mjs`), so they never write to the real boards.

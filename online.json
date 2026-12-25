@@ -1,4 +1,4 @@
 {
-  "databaseURL": "",
-  "apiKey": ""
+  "databaseURL": "https://bright-freight-default-rtdb.firebaseio.com",
+  "apiKey": "AIzaSyAnJ6eSPhlDTjG4aX69aUjLbIjmJyXlofo"
 }

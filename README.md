@@ -24,7 +24,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - Shapes and line patterns for each colour, bigger text, light menus, less flashing, less motion and a battery saver
 - Fireworks, scenery, music and sounds are all made in code. The 3D bosses are drawn with [three.js](https://threejs.org) (MIT licence)
 
-Leaderboards are built but switched off. Turning them on takes a Firebase project: see `CLAUDE.md`.
+Leaderboards (daily best and all-time best) are optional: nothing is sent until you tap **Add my scores**. They run on Firebase with the rules in `firebase-rules.json`.
 
 [Privacy page](https://markfourman.github.io/bright-freight/privacy.html)
 
