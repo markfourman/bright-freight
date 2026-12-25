@@ -1,6 +1,6 @@
 # Play Store page
 
-Ready to paste. `docs/PLAY-STORE.md` says where each thing goes, step by step.
+For **version 1.1**. Don't paste it while the store still offers 1.0, which has six areas and ten orders. `docs/PLAY-STORE.md` says where each thing goes, step by step.
 
 | What | Where |
 |---|---|

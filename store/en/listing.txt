@@ -1,10 +1,10 @@
-APP NAME (28 of 30 characters)
-Bright Freight: Light Puzzle
+APP NAME (30 of 30 characters)
+Bright Freight: Beam Roguelike
 
-SHORT DESCRIPTION (73 of 80)
-Bend a train's headlight, light up the crates and win back the Long Line.
+SHORT DESCRIPTION (78 of 80)
+A light puzzle roguelike. Bend a train's headlight and win back the Long Line.
 
-FULL DESCRIPTION (1551 of 4,000)
+FULL DESCRIPTION (1891 of 4,000)
 The Great Lamp has gone dark, and the whole Long Line with it. One train still has its headlight. Yours.
 
 Place glass on a small board. Turn it. Fire. The light bends through mirrors, lenses and prisms, and every crate it touches pays. Beat the target in three shots and your train rolls out under the fireworks.
@@ -14,13 +14,16 @@ HOW IT PLAYS
 • Lit crates ship out after every shot and new ones drop in, so every shot is a fresh puzzle.
 • Spend your coins on stranger glass and on permits that bend the rules.
 • Every third order is a boss, who tells you his next move before you place a thing.
-• Pick your own route on a painted map.
+• Pick your route on a painted map: rush orders for a permit, the workshop, or a stranger on the platform.
 
 WHAT'S INSIDE
-• Six areas, each with its own danger: turning points, rising tide, hot squares, ice and more
+• Runs of fifteen orders through five of eight areas, each with its own danger: turning points, rising tide, falling rocks, ice and more
 • Ten bosses who get angry at half health, and make friends when you beat them
-• 12 kinds of glass and 12 permits
-• Five lamp parts to win and keep for good, even after a loss
+• 16 kinds of glass to collect and polish, and 16 permits that bend the rules
+• Seven lamp parts to win from bosses: the route you choose decides which
+• Four engines, each with its own starting glass
+• Every order shipped counts towards something new, even in a run you lose
+• Six harder Timetables once you beat the Director
 • A Relaxed ride with lower targets and the same story and ending
 • A daily run that is the same for everyone, and challenge codes for friends
 • A short tutorial that shows you each step
@@ -38,10 +41,10 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 1-bend-the-light: A 5 by 5 board in the Frozen Pass. A train's light runs through a splitter and mirrors towards numbered crates, some in ice.
 2-boss: King Pallet, a crate with a crown, has boarded up one row. A line of text says so before the shot.
 3-crates-ship: Lit crates sit on the wagons below the board while new crates drop onto empty squares in the Drowned Harbour.
-4-map: The painted map of the Long Line. The Night Yard and Drowned Harbour are lit, and the Clock Tower is still sealed.
+4-map: The painted map of the Long Line with its eight areas. The next two, Ember Forge and Frozen Pass, show the lamp part each gives.
 5-shop: The Company Store: six cards with glass, permits and Remove a piece, each with its price in coins.
 6-train: The train leaves with its cargo under fireworks after an order is beaten.
 7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares.
-8-lamp-parts: Choosing a Relaxed or Normal ride, and two lamp parts such as the Ram Beam and Switch Key.
+8-before-a-run: Choosing a Relaxed or Normal ride, an engine such as the Paint Train, and a lamp part to take along.
 play-banner: The Great Lamp shining from its tower over the railway, beside the game's name.
-icon: A teal steam train with a bright headlight, its driver waving.
+icon: The front of a teal steam engine with one large, glowing headlight.

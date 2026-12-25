@@ -1,10 +1,10 @@
-APP NAME (28 of 30 characters)
-Bright Freight: Light Puzzle
+APP NAME (30 of 30 characters)
+Bright Freight: Beam Roguelike
 
 SHORT DESCRIPTION (79 of 80)
-Déviez la lumière d'un train, éclairez les caisses et rallumez la Longue Ligne.
+Un roguelike de lumière : déviez le phare d'un train, rallumez la Longue Ligne.
 
-FULL DESCRIPTION (1702 of 4,000)
+FULL DESCRIPTION (2070 of 4,000)
 La Grande Lampe s'est éteinte, et toute la Longue Ligne avec elle. Un seul train a encore son phare. Le vôtre.
 
 Posez du verre sur un petit plateau. Tournez-le. Tirez. La lumière file dans les miroirs, les lentilles et les prismes, et chaque caisse touchée rapporte. Atteignez l'objectif en trois tirs, et votre train repart sous les feux d'artifice.
@@ -14,13 +14,16 @@ COMMENT ON JOUE
 • Les caisses éclairées partent après chaque tir et d'autres arrivent : chaque tir est un nouveau casse-tête.
 • Dépensez vos pièces en verres étranges et en permis qui changent les règles.
 • Une commande sur trois est un boss, qui annonce son coup avant que vous posiez quoi que ce soit.
-• Choisissez votre route sur une carte peinte.
+• Choisissez votre route sur une carte peinte : commande urgente contre un permis, atelier, ou inconnu sur le quai.
 
 AU PROGRAMME
-• Six zones, chacune avec son danger : aiguillages, marée, cases brûlantes, glace et plus
+• Des parties de quinze commandes à travers cinq zones sur huit, chacune avec son danger : aiguillages, marée, chutes de pierres, glace et plus
 • Dix boss qui se fâchent à mi-vie, et deviennent amis une fois battus
-• 12 sortes de verre et 12 permis
-• Cinq pièces de lampe à gagner et à garder pour toujours, même après une défaite
+• 16 sortes de verre à réunir et à polir, et 16 permis qui changent les règles
+• Sept pièces de lampe à gagner contre les boss : votre route décide lesquelles
+• Quatre locomotives, chacune avec ses verres de départ
+• Chaque commande livrée débloque peu à peu du nouveau, même dans une partie perdue
+• Six Horaires plus difficiles après avoir battu le Directeur
 • Un trajet Détente : des objectifs plus bas, la même histoire et la même fin
 • Une partie du jour identique pour tous, et des codes de défi pour vos amis
 • Un court tutoriel qui montre chaque geste
@@ -38,9 +41,9 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 1-bend-the-light: Un plateau de 5 sur 5 au Col gelé. La lumière du train traverse un diviseur et des miroirs vers des caisses, dont certaines gelées.
 2-boss: Le Roi Palette, une caisse couronnée, a condamné une rangée. Une ligne de texte l'annonce avant le tir.
 3-crates-ship: Les caisses éclairées sont sur les wagons sous le plateau, et de nouvelles tombent sur les cases vides au Port englouti.
-4-map: La carte peinte de la Longue Ligne. La Cour de nuit et le Port englouti sont éclairés, la Tour de l'Horloge est scellée.
+4-map: La carte peinte de la Longue Ligne et ses huit zones. Les deux suivantes, Forge ardente et Col gelé, montrent la pièce à gagner.
 5-shop: Le magasin : six cartes avec des verres, des permis et Retirer un verre, chacune avec son prix en pièces.
 6-train: Le train part avec son fret sous les feux d'artifice après une commande réussie.
 7-angry-boss: Cerbère, une locomotive à trois têtes aux yeux brillants, au-dessus d'un plateau aux cases brûlantes.
-8-lamp-parts: Le choix d'un trajet Détente ou Normal, et de deux pièces de lampe.
+8-before-a-run: Le choix d'un trajet Détente ou Normal, d'une locomotive et d'une pièce de lampe à emporter.
 play-banner: La Grande Lampe éclaire la voie ferrée du haut de sa tour, à côté du nom du jeu.

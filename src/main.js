@@ -41,7 +41,7 @@ function toast(s) { // takes the place of the hint line or the sheet's heading, 
 const C = () => lang() === "fr" ? " : " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
 // Shrinks a label a little if a translation is too wide for its button.
-function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,.places b,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
+function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,.places b,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side,.one") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
 
 /* ---------- Title ---------- */
 function title() {
@@ -673,7 +673,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && B.
 { const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; else if (run = carryOver(r, R.RULES_VERSION)) saveRun(); }
 if (!record("told").open) picture(storyPics[0]);
 if (record("world").km === undefined) saveWorld(world());   // distance from the runs before it was counted
-B.classList.toggle("quick", quick()); applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); } else fit($("nav")); }); title();
+B.classList.toggle("quick", quick()); applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); else fit($("game")); } else fit($("nav")); }); title();
 addEventListener("load", () => setTimeout(() => savePics(ALL_PICS), 6000)); addEventListener("online", () => savePics(ALL_PICS));   // after the first screens have had the connection to themselves
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { });

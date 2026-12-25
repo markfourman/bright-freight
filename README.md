@@ -1,6 +1,6 @@
-# Bright Freight: Light Puzzle
+# Bright Freight
 
-Aim a train's headlight through glass, light up the crates and set off fireworks. A free one-thumb puzzle game with no ads and no account, in English, French and Russian.
+Aim a train's headlight through glass, light up the crates and set off fireworks. A free one-thumb light puzzle and roguelike with no ads and no account, in English, French and Russian.
 
 **Play in your browser:** https://markfourman.github.io/bright-freight/
 
@@ -13,16 +13,19 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 3. Lit crates ship out onto the waiting wagons, and as many new ones drop in elsewhere. Your glass stays, so move it for the next shot.
 4. Beat the target within 3 shots and the train leaves under the fireworks.
 5. Spend your coins on stranger glass and permits that bend the rules. Every third order is a boss.
-6. Pick your route on the map, win the five lamp parts and reach the Clock Tower. A full run is 10 orders, with Director Clockwork at the end.
+6. Pick your route. Each area ends with a boss who gives up his lamp part, so the way you go decides what your train becomes. A full run is 15 orders through five of the eight areas, with Director Clockwork at the end.
+7. Win or lose, every order you ship moves you along the Long Line and opens something new: glass, permits, engines.
 
 ## What it does
 
 - A short tutorial, one tap at a time, with a practice order if you want one
 - Two rides: **Normal**, and **Relaxed** with lower targets and the same story and ending
 - A short, skippable story: the Great Lamp has gone dark, and yours is the last headlight on the Long Line
-- Six painted areas, each with its own danger, and ten bosses who announce every move and get angry at half health
-- Five lamp parts that you keep for good, even after a loss. Two ride along on each run
-- 12 kinds of glass and 12 permits
+- Eight areas, each with its own danger, and ten bosses who announce every move and get angry at half health
+- Forks in the line: a rush order for a permit, the workshop to polish your glass, or someone on the platform with an offer
+- Seven lamp parts to win from bosses. One you have won before can ride along from the start
+- Four engines with their own starting glass, 16 kinds of glass and 16 permits
+- Six harder Timetables for players who have beaten the Director
 - After a loss: how close you were, and a tip worked out from that run
 - Works in portrait and landscape, left or right handed: tap to place, or drag a piece that floats clear of your thumb
 - Plays with a keyboard or a TV remote's arrows, too
@@ -40,8 +43,9 @@ The Android app is the same game with every file inside it. It is being tested b
 ## How it was tested
 
 - Automatic rule tests cover every piece of glass, permit and boss rule.
-- A computer player plays thousands of runs at six levels of skill to set the targets and prices. The results, and what they can't tell you, are in [docs/balance.md](docs/balance.md).
+- A computer player plays thousands of runs at five levels of skill to set the targets and prices. The results, and what they can't tell you, are in [docs/balance.md](docs/balance.md).
 - Full runs are played in a real browser at three screen sizes, both ways up, in all three languages.
+- The boss's entrance is filmed frame by frame to check that nothing flashes.
 
 ## More from my portfolio
 

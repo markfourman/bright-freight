@@ -1,6 +1,6 @@
 # Putting Bright Freight on Google Play
 
-Every step in order, with the text to paste. Nothing has been sent to Google yet.
+Every step in order, with the text to paste. These are the steps for version 1.0, which is in closed testing. For version 1.1, see "Later updates" near the end.
 
 **⚠ marks an answer to check**, because Google's wording or rules leave room for doubt. Button names can differ a little from what you see, as Google changes the Play Console often.
 
@@ -220,6 +220,24 @@ Tick these three types, and nothing else:
 1. The version code must go up by one each time (`versionCode` in `android/app/build.gradle`).
 2. Build it with your upload key: see `docs/ANDROID.md`.
 3. Upload it to internal testing first, then promote it.
+
+**For version 1.1** (version code 2), also change the store page, under **Grow users** > **Store presence** > **Store listings**:
+
+- **App name:** `Bright Freight: Beam Roguelike` (30 of 30 characters). ⚠ Your choice. "Light Puzzle" is shared by many near-identical games; see `docs/V1.1.md`
+- **Descriptions, icon and screenshots:** from `store/`
+- **Release notes:**
+
+```
+<en-CA>
+A longer line: runs of fifteen orders through five of eight areas, all open from the start. Win lamp parts from bosses, choose your way at every fork, polish your glass, and open new engines, glass and permits as you travel. Smoother boss entrances.
+</en-CA>
+<fr-CA>
+Une ligne plus longue : des parties de quinze commandes à travers cinq zones sur huit, toutes ouvertes dès le début. Gagnez les pièces des boss, choisissez votre voie, polissez vos verres et débloquez locomotives, verres et permis en roulant.
+</fr-CA>
+<ru-RU>
+Линия стала длиннее: поездки по пятнадцать заказов через пять мест из восьми, и все открыты с самого начала. Забирайте детали лампы у боссов, выбирайте путь на развилках, полируйте стёкла и открывайте новые паровозы, стёкла и допуски.
+</ru-RU>
+```
 
 ## Sources
 

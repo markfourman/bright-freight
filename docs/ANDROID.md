@@ -1,6 +1,6 @@
 # The Android app
 
-Version 1.0.0 is built and signed, and nothing has been sent to Google. `docs/PLAY-STORE.md` has every step from here.
+Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.1.0 (version code 2) is being prepared on a branch and has not been sent anywhere. `docs/PLAY-STORE.md` has every step.
 
 ## In short
 
@@ -13,7 +13,7 @@ Version 1.0.0 is built and signed, and nothing has been sent to Google. `docs/PL
 | Question | Answer |
 |---|---|
 | App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
-| Version | 1.0.0, version code 1 |
+| Version | 1.0.0, version code 1. The next is 1.1.0, version code 2 |
 | Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
 | Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
 | Permissions | Internet and vibration only |
@@ -34,6 +34,14 @@ Everything is in `android/`, and the code is one file, `MainActivity.java`.
 - **Links.** The privacy page opens in the app, email in the mail app, and anything else in the browser.
 - **Old phones.** The page needs Android System WebView 105 or newer. With an older one, the app says so and offers the update.
 
+## Releasing 1.1
+
+The rules change from version 10 to 11, so the website and the app must change together, or players land on separate leaderboards.
+
+1. Finish the 14-day closed test on 1.0 first, or send 1.1 to the same closed test. Google's page on testing doesn't say that an update restarts the 14 days, but it doesn't rule it out either.
+2. Merge the branch into `main` on the day Google approves the update.
+3. Unfinished 1.0 runs carry over with their own targets, and stay off the leaderboards. Lamp parts and bests are kept. Old challenge codes stop working.
+
 ## Building it
 
 You need Java 17 or newer and the Android SDK (platform 36). Android Studio has both. In the `android` folder:
@@ -49,6 +57,12 @@ BF_KEY_PROPS=/path/to/key.properties ./gradlew bundleRelease assembleRelease
 ```
 
 The `.aab` is in `app/build/outputs/bundle/release`, and the `.apk` in `app/build/outputs/apk/release`. For an update, raise `versionCode` by one and `versionName` as you like, in `android/app/build.gradle`.
+
+For a test app that installs beside the real one, with its own saves and no leaderboards:
+
+```bash
+./gradlew -Ppreview assembleDebug
+```
 
 ## Signing key
 

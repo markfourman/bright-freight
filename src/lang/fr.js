@@ -21,7 +21,7 @@ export default {
   express: "Express", express_d: "Multiplicateur +3 quand la lumière le touche. La plupart des verres donnent +1.",
   double: "Double pile", double_d: "La prochaine caisse touchée par la lumière paie double.",
   back: "Voie de retour", back_d: "Renvoie la lumière d’où elle vient.",
-  cross: "Transbordement", cross_d: "Une pose pour deux : placez-en un, l’autre vient en main. La lumière entre par l’un et sort par l’autre. Multiplicateur +2.", crossNew: "Posez maintenant l’autre là où la lumière doit sortir. Cette pose est gratuite.",
+  cross: "Transbor­dement", cross_d: "Une pose pour deux : placez-en un, l’autre vient en main. La lumière entre par l’un et sort par l’autre. Multiplicateur +2.", crossNew: "Posez maintenant l’autre là où la lumière doit sortir. Cette pose est gratuite.",
   safety: "Stock de sécurité", safety_d: "Gagne 10 de fret par tir. Paie tout si la lumière le touche au dernier tir.",
   convoy: "Convoi", convoy_d: "Multiplicateur +1, et encore +1 pour chaque verre juste à côté.",
   any: "Colis mystère", any_d: "Devient le verre de votre choix.",

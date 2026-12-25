@@ -42,6 +42,7 @@ export const WORTH = { wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, 
 export const PLAYERS = { newcomer: { skill: 0.03, taste: 0 }, beginner: { skill: 0.06, taste: 0.25 }, casual: { skill: 0.12, taste: 0.5 }, careful: { skill: 0.5, taste: 0.75 }, sharp: { skill: 1, taste: 1 } };
 // skill: share of the options the player notices at each step (1 = all of them)
 export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random", gift = null, once = false, fork = "random", polish = "random", taste = 0 } = {}) {
+  let took = [];   // the way chosen at the last fork, for the report
   const rand = rng(seed + "/bot/" + skill), moves = [], log = { orders: [], permits: new Set(), glass: {} };
   let s = newRun(seed, start);
   const go = m => { const n = act(s, m); if (!n) throw new Error("illegal " + JSON.stringify(m)); s = n; moves.push(m); };
@@ -65,11 +66,11 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
         if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length) { go(["s"]); continue; }
         go(["f"]);
       }
-      if (s.phase !== "play") log.orders.push({ order: s.order, area: s.area, boss: bossOf(s), bonus: s.bonus, way: s.way?.id, score: s.score, shot: s.shot, won: s.phase !== "lost" && s.phase !== "missed" });
+      if (s.phase !== "play") log.orders.push({ order: s.order, area: s.area, boss: bossOf(s), bonus: s.bonus, way: took[0] === s.order ? took[1] : null, score: s.score, shot: s.shot, won: s.phase !== "lost" && s.phase !== "missed" });
     } else if (s.phase === "won" || s.phase === "missed") go(["o"]);
     else if (s.phase === "map") { const ways = nextAreas(s); go(["g", typeof route === "function" ? route(ways, s) : ways[Math.floor(rand() * ways.length)]]); }
     // The fork: a rush order for the bold or the lucky, else the quiet way. fork: always "rush" or always "calm" for balance tests.
-    else if (s.phase === "fork") go(["y", fork === "rush" ? 0 : fork === "calm" ? 1 : rand() < 0.4 ? 0 : 1]);
+    else if (s.phase === "fork") { const w = fork === "rush" ? 0 : fork === "calm" ? 1 : rand() < 0.4 ? 0 : 1; took = [s.order + 1, s.fork[w].id]; go(["y", w]); }
     else if (s.phase === "work") { const k = s.deck.flatMap((g, i) => (shiny(g) || (polish !== "random" && g !== polish) ? [] : [i])), all = k.length ? k : s.deck.flatMap((g, i) => (shiny(g) ? [] : [i])); go(["u", s.deck.indexOf(s.deck[all[Math.floor(rand() * all.length)]])]); }   // the first of its kind, as the workshop does
     else if (s.phase === "event") { const q = s.fork[0], first = rand() < 0.6 ? 0 : 1; go(["e", act(s, ["e", first]) ? first : 1 - first]); }
     else {
