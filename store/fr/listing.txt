@@ -4,13 +4,14 @@ Bright Freight: Light Puzzle
 SHORT DESCRIPTION (79 of 80)
 Déviez la lumière d'un train, éclairez les caisses et rallumez la Longue Ligne.
 
-FULL DESCRIPTION (1592 of 4,000)
+FULL DESCRIPTION (1702 of 4,000)
 La Grande Lampe s'est éteinte, et toute la Longue Ligne avec elle. Un seul train a encore son phare. Le vôtre.
 
 Posez du verre sur un petit plateau. Tournez-le. Tirez. La lumière file dans les miroirs, les lentilles et les prismes, et chaque caisse touchée rapporte. Atteignez l'objectif en trois tirs, et votre train repart sous les feux d'artifice.
 
 COMMENT ON JOUE
 • Posez jusqu'à trois verres, puis tirez. Votre score : le fret multiplié par le multiplicateur.
+• Les caisses éclairées partent après chaque tir et d'autres arrivent : chaque tir est un nouveau casse-tête.
 • Dépensez vos pièces en verres étranges et en permis qui changent les règles.
 • Une commande sur trois est un boss, qui annonce son coup avant que vous posiez quoi que ce soit.
 • Choisissez votre route sur une carte peinte.

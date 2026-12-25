@@ -68,8 +68,8 @@ export const AREAS = {
 };
 export const AREA_IDS = Object.keys(AREAS);
 
-export const TARGETS = [70, 110, 160, 350, 580, 900, 1450, 2350, 3900, 5600];
-export const EASY = [50, 80, 110, 240, 385, 600, 950, 1500, 2350, 3200];   // the Relaxed ride
+export const TARGETS = [80, 130, 140, 320, 450, 650, 1050, 1800, 3200, 3900];
+export const EASY = [70, 110, 120, 250, 330, 450, 700, 1000, 1450, 2100];   // the Relaxed ride
 
 export const START_DECK = ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "green", "blue", "express", "double"];
 export const START_COINS = 3;
@@ -326,7 +326,8 @@ function startOrder(s) {
   s.twin = 0; s.spent = [];                              // spent: powers already used in this order
   s.board = makeBoard(s.seed, s.order, s.bonus ? "ray" : s.area);
   if (s.permits.includes("night")) { const r = rng(`${s.seed}/night/${tag}`), keep = lineOf(s.board.dock)[0]; for (let k = 0; k < NIGHT_WALLS; k++) s.board.cells[pick(r, cellsWhere(s, (c, i) => !c && i !== keep && !s.board.points?.includes(i) && !s.board.hot?.includes(i)))] = { wall: 1 }; }
-  s.seen = [];                                           // crates lit so far, for the boss that hides colours
+  s.seen = [];                                           // squares whose crate's colour is known, for the boss that hides colours
+  s.cargo = []; s.moved = null;                          // cargo: what waits on the wagons, such as "r20". moved: what left and what came after the last shot
   s.handSize = HAND; s.held = [];                        // held: pieces a boss has taken from the hand until the next shot
   s.pile = shuffle(rng(`${s.seed}/deck/${tag}`), s.deck);
   // Mystery load: one of the first twelve pieces in the pile becomes any glass you like.
@@ -350,10 +351,13 @@ export const covers = (c, g) => !!c?.glass && !!c.old && !c.jam && c.glass !== g
 export const canPlace = (s, i, g) => i >= 0 && i < SIZE * SIZE && (!s.board.cells[i] || covers(s.board.cells[i], g)) && !s.plan?.walls?.includes(i) && !s.plan?.locks?.includes(i);
 export const canTurn = (s, i) => { const c = s.board.cells[i]; return !!c?.glass && GLASS[c.glass].rot > 1 && !c.jam; };
 const noMirror = s => !!s.plan?.nomirror;
-function makePlan(s) {
-  const id = bossOf(s), was = s.plan; s.plan = null; if (!id) return;
-  const mad = s.score >= targetOf(s) / 2, p = { id, mad: mad ? 1 : 0 }; s.plan = p; MOVES[id](s, p, mad, rng(`${s.seed}/move/${id}/${s.order}/${s.shot}`), was);
+// stock: brings in the new crates. It comes first, except when a row is boarded up: then the crates must keep off the boards.
+function makePlan(s, stock = () => {}) {
+  const id = bossOf(s), was = s.plan; s.plan = null; if (!id) return stock();
+  const mad = s.score >= targetOf(s) / 2, p = { id, mad: mad ? 1 : 0 }; s.plan = p; const boards = (id === "director" ? mad && borrowed(s) : id) === "pallet"; if (!boards) stock();
+  MOVES[id](s, p, mad, rng(`${s.seed}/move/${id}/${s.order}/${s.shot}`), was); if (boards) stock();
 }
+const borrowed = s => { const from = s.beaten.filter(b => b !== "ray"); return from[s.shot % from.length]; };   // the boss the Director copies on this shot
 const cellsWhere = (s, f) => s.board.cells.flatMap((c, i) => (f(c, i) ? [i] : []));
 const hold = (s, p, list) => { p.took = list.map(k => s.hand[k]); s.held.push(...p.took); s.hand = s.hand.filter((_, k) => !list.includes(k)); };
 const MOVES = {
@@ -391,7 +395,7 @@ const MOVES = {
     p.ice.sort((a, b) => a - b); for (const i of p.ice) s.board.cells[i].ice = 1;
   },
   // Every other shot counts for half. From half health he also borrows a move from a boss beaten on this run.
-  director(s, p, mad, r, was) { if (s.shot % 2 === 0) p.half = 1; const from = s.beaten.filter(b => b !== "ray"); if (mad && from.length) { p.as = from[s.shot % from.length]; MOVES[p.as](s, p, false, r, was); } },
+  director(s, p, mad, r, was) { if (s.shot % 2 === 0) p.half = 1; const as = borrowed(s); if (mad && as) { p.as = as; MOVES[p.as](s, p, false, r, was); } },
   // The train rolls along its side after this shot, past any walls.
   ray(s, p, mad) { rollOn(s, p, mad); },
 };
@@ -499,6 +503,21 @@ export function act(state, move) {
   return null;
 }
 
+// Crates that were lit leave for the train, and as many arrive with the same colours and values. They keep off glass, walls, boards,
+// the squares just lit and marked squares, unless there is no other room, and leave ways to build: KEEP empty squares stay open on the light's path.
+export const KEEP = 3;
+function arrive(s, goods, lit) {
+  const { cells } = s.board, r = rng(`${s.seed}/cargo/${s.order}${s.bonus ? "ray" : ""}/${s.shot}`), shut = i => s.plan?.walls?.includes(i) || s.plan?.locks?.includes(i), marked = i => s.board.hot?.includes(i) || s.board.points?.includes(i);
+  const beam = simulate(s).events, path = new Set(beam.map(e => e.i)), near = new Set(), left = goods.slice();
+  for (const e of beam) if (e.k === "pass" && !shut(e.i)) for (const d of [e.d + 1, e.d + 3]) for (let x = e.i % SIZE + DX[d % 4], y = Math.floor(e.i / SIZE) + DY[d % 4]; inside(x, y) && !cells[at(x, y)]?.wall && !cells[at(x, y)]?.glass && !shut(at(x, y)); x += DX[d % 4], y += DY[d % 4]) near.add(at(x, y));   // squares one mirror could reach
+  if (s.due?.length) { for (const i of s.due.shift()) { const { c, v } = left.shift(); cells[i] = { crate: c, v }; s.moved.in.push(i); } }   // only the tutorial says where they go
+  let open = [...path].filter(i => !cells[i] && !shut(i)).length;
+  [i => !shut(i) && !lit.has(i) && !marked(i) && near.has(i), i => !shut(i) && !lit.has(i) && !marked(i), i => !shut(i) && !lit.has(i), i => !shut(i), () => true].forEach((fits, k) => {
+    for (const i of shuffle(r, cellsWhere(s, (c, q) => !c && fits(q)))) { if (!left.length) return; if (path.has(i)) { if (k < 4 && open <= KEEP) continue; open--; } const { c, v } = left.shift(); cells[i] = { crate: c, v }; s.moved.in.push(i); }
+  });
+  s.seen = [...s.seen.filter(i => cells[i]?.crate && !s.moved.in.includes(i)), ...s.moved.in];
+}
+
 function fire(s) {
   const res = simulate(s), { cells } = s.board, has = p => s.permits.includes(p), plan = s.plan;
   s.score += res.score; s.total += res.score; s.best = Math.max(s.best, res.score); s.fires++;
@@ -507,6 +526,8 @@ function fire(s) {
   for (const i of res.thawed) delete cells[i].ice; for (const i of res.broken) if (cells[i]?.wall) cells[i] = null;
   s.twin = 0;
   s.seen = [...new Set([...s.seen, ...res.litCrates])];
+  const lit = new Set(res.events.map(e => e.i)), fogged = new Set(res.events.filter(e => e.k === "fog").map(e => e.i)), out = [...lit].filter(i => res.litCrates.includes(i) || fogged.has(i)).map(i => ({ i, c: cells[i].crate, v: cells[i].v }));   // crates the Fog Lamp paid for go too
+  s.moved = { out, in: [] };
   s.shot++; s.placed = 0; s.turn = [];
   s.last = { score: res.score, cargo: res.cargo, chain: res.chain };
   if (s.score >= targetOf(s)) {
@@ -524,6 +545,7 @@ function fire(s) {
     if (has("overtime")) { s.permits.splice(s.permits.indexOf("overtime"), 1); s.extra = 1; s.usedOvertime = s.order + 1; }
     else { s.phase = s.bonus ? "missed" : "lost"; return s; }
   }
+  for (const { i, c, v } of out) { cells[i] = null; s.cargo.push(c + v); }
   for (const c of cells) if (c) { delete c.jam; if (c.glass) c.old = 1; }
   // The area's danger: hot squares melt glass, points and the Clock Tower turn it and jam it for one shot.
   for (const i of s.board.hot || []) if (cells[i]?.glass) cells[i] = null;
@@ -531,7 +553,7 @@ function fire(s) {
   if (plan?.dock) s.board.dock = plan.dock;
   s.hand.push(...s.held); s.held = [];
   if (plan?.nest && res.ends >= 3) { if (room(s) > 0) s.hand.push(plan.nest); else s.pile.unshift(plan.nest); }   // three beams win the stolen piece back; with a full hand it is the next one drawn
-  couple(s); refill(s); makePlan(s);
+  couple(s); refill(s); makePlan(s, () => arrive(s, out, lit));
   return s;
 }
 

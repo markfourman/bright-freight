@@ -79,6 +79,7 @@ export class Sound {
     else if (name === "chuff") for (let i = 0; i < 9; i++) this.hiss(s, at + i * (0.2 - i * 0.012), 0.11, 0.16, 700 + i * 60, 0.7);
     else if (name === "win") [0, 4, 7, 12, 16].forEach((n, i) => this.tone(s, midi(62 + n), at + i * 0.09, 0.7, 0.16, "triangle", 0.004, 0.5)); else if (name === "lose") this.horn([[58, 0, 0.32], [57, 0.38, 0.32], [56, 0.76, 0.32], [55, 1.14, 1.1]], 0.4);   // the sad trombone
     else if (name === "shatter") { this.hiss(s, at, 0.16, 0.2, 5200, 0.7); [2637, 3520, 3136, 4186, 2960].forEach((f, i) => T(f, 0.02 + i * 0.045, 0.14, 0.07 - i * 0.008)); }
+    else if (name === "thud") { const o = T(170, 0, 0.13, 0.4 * power, "triangle"); o.frequency.exponentialRampToValueAtTime(62, at + 0.1); this.hiss(s, at, 0.05, 0.1 * power, 900, 0.8); }   // a crate lands on the paving
     else if (name === "bonk") { const o = T(520, 0, 0.16, 0.42, "triangle"); o.frequency.exponentialRampToValueAtTime(190, at + 0.13); T(1240, 0, 0.05, 0.12); }
     // One short sound for each boss's move.
     else if (name === "mv_pallet" || name === "mv_brick") for (const d of name === "mv_brick" ? [0.12, 0.26] : [0.1, 0.2, 0.3]) { this.hiss(s, at + d, 0.09, 0.3, 900, 0.6); const o = T(210, d, 0.12, 0.34, "triangle"); o.frequency.exponentialRampToValueAtTime(90, at + d + 0.1); }

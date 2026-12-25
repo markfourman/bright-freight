@@ -5,12 +5,15 @@
 ## Rules that must hold
 
 - **Never commit the Android signing key or its password.** `.gitignore` blocks the usual names; check anyway.
-- No Android build until Mark has given feedback on the web version and says to start.
+- The game is by "Mark F.", contact markfourman@proton.me. His full name and Gmail never go in the app, store text, README or privacy page.
 - `src/rules.js` never touches the screen, the clock or `Math.random`. The same seed and moves must always give the same score, or saved games, challenge codes and leaderboard checks break. After release, changing a rule changes old codes.
 - Every word lives in `src/lang/en.js`, `fr.js` and `ru.js`, with the same keys. Leave 40% extra room for French and Russian.
 - Dragging: the square under the finger is the one that counts (tested on 12 phone sizes, both hands). The piece is drawn large on the board (`marker.big` in `view.js`) with its row and column lit. "Short reach" (`set.reach`, off) is the old way: small slides steer the marker.
 - New glass may go on top of glass from an earlier shot (`covers` in `rules.js`; `cell.old` is set when firing). Never on jammed, locked or boarded squares, or on the same piece. The old piece stays in the deck. Taught once, outside boss fights (`overHelps`).
 - A Cross-dock costs one placement for the pair. Placing the first half always brings the other to the hand (`partner` in `rules.js`), from the pile or new, and the second half is free (`costOf`). Swap and Captain Pinch leave the waiting half in the hand (`waiting`). `cell.pair` keeps a pair together; a half with no partner is marked "?" on the board. If one made with Mystery load (`cell.wild`) loses its partner, a new one comes in place of the next draw. The shop removes both halves together.
+- After each shot the lit crates leave (`s.moved.out`, then `s.cargo` on the wagons) and `arrive` in `rules.js` brings the same colours and values to seeded random squares: never on glass, walls or boards, on a square just lit or a marked one only when nothing else is free, and with `KEEP` empty squares left on the light's path. A crate that only thawed stays. Nothing arrives when the order is over. New crates always show their colour and have no ice. Bosses plan after the crates land, except boards, which come first. In tests, `feed` puts a crate back in the light.
+- The show for it is `view.ship`: under half a second, on wagons beside the board that never cover it. They leave with the train.
+- A casual computer player who builds once and then only fires must win order 1 no more than half the time (`docs/balance.md`). Check that table after any change to boards, targets or arrivals.
 - The hand never goes over five, counting what a boss holds (`room`). Use `canPick`, not `placed`, to ask if a card can still be placed.
 - Every sentence on a card, lamp part, boss or area is a promise with its own check in `tests/promises.test.mjs`, which fails if a sentence has none or the numbers differ between languages. Change the words and the check together.
 - New stock costs 1 more each time in the same shop: use `rerollCost`. `weakest` picks the piece the shop suggests removing.
@@ -66,7 +69,7 @@
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
 | `src/world.js` | The map of the Long Line, and what the player keeps between runs (`bf.world`): lamp powers won, areas relit, dangers met |
-| `src/tutorial.js` | The tutorial's board and its 10 steps; the words are `tut1` to `tut10` |
+| `src/tutorial.js` | The tutorial's board and its 11 steps; the words are `tut1` to `tut11`. `due` says where its new crates land |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces; backgrounds; fireworks |
 | `src/train.js` | The train, from the side and from above, in separate parts. `PAINTED` swaps a part for a painted picture |
@@ -106,7 +109,7 @@ Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cl
 Changed because of the auto-player's results or Mark's later message:
 
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
-- Targets are in `TARGETS` in `rules.js` (70 to 5,600 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
+- Targets are in `TARGETS` in `rules.js` (80 to 3,900 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
 - Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier (not from walls either) and breaks no walls, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
 - Shop numbers were set by playing the same run twice, with a permit or with its price in coins (`docs/balance.md`). Night shift no longer costs a shot: it adds two walls to each order and 7 multiplier per wall passed (10 for the first with the Ram Beam, which breaks nothing then). Mystery load is one of the first 12 pieces. Fragile adds 4. Return lanes let light through as well with Backhaul. Full truckload adds 9. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.

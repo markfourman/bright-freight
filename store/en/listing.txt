@@ -4,13 +4,14 @@ Bright Freight: Light Puzzle
 SHORT DESCRIPTION (73 of 80)
 Bend a train's headlight, light up the crates and win back the Long Line.
 
-FULL DESCRIPTION (1457 of 4,000)
+FULL DESCRIPTION (1551 of 4,000)
 The Great Lamp has gone dark, and the whole Long Line with it. One train still has its headlight. Yours.
 
 Place glass on a small board. Turn it. Fire. The light bends through mirrors, lenses and prisms, and every crate it touches pays. Beat the target in three shots and your train rolls out under the fireworks.
 
 HOW IT PLAYS
 • Place up to three pieces of glass, then fire. Your score is cargo times multiplier.
+• Lit crates ship out after every shot and new ones drop in, so every shot is a fresh puzzle.
 • Spend your coins on stranger glass and on permits that bend the rules.
 • Every third order is a boss, who tells you his next move before you place a thing.
 • Pick your own route on a painted map.

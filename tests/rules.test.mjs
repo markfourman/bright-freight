@@ -78,7 +78,7 @@ const permitTests = {
 };
 // Starts a fight. ready: changes the state after the boss has been met but before the shot. mad: puts it under half health.
 const fight = (id, seed = "BBBBBB") => { const s = at({ boss: id, seed }); assert.equal(R.bossOf(s), id); assert.equal(s.plan.id, id); assert.equal(s.plan.mad, 0); return s; };
-const next = (s, mad) => { s = structuredClone(s); s.score = mad ? Math.ceil(R.targetOf(s) / 2) : 0; s.goal = 1e9; if (mad) s.goal = 2 * s.score; const cells = s.board.cells; s.board.cells = cells.map(c => c?.crate ? { ...c, v: 0 } : c); s = R.act(s, ["f"]); s.board.cells = s.board.cells.map((c, i) => c?.crate ? { ...c, v: cells[i].v } : c); assert.equal(s.phase, "play"); assert.equal(s.plan.mad, mad ? 1 : 0); return s; };
+const next = (s, mad) => { s = structuredClone(s); s.score = mad ? Math.ceil(R.targetOf(s) / 2) : 0; s.goal = 1e9; if (mad) s.goal = 2 * s.score; const cells = s.board.cells; s.board.cells = cells.map(c => c?.crate ? { ...c, v: 0 } : c); s = R.act(s, ["f"]); s.board.cells = s.board.cells.map((c, i) => c?.crate ? { ...c, v: cells[i]?.v ?? 10 } : c); assert.equal(s.phase, "play"); assert.equal(s.plan.mad, mad ? 1 : 0); return s; };
 const many = f => { for (let k = 0; k < 40; k++) f(R.seedFrom(R.hash("boss" + k))); };
 const bossTests = {
   pallet() { many(seed => {
@@ -98,7 +98,7 @@ const bossTests = {
     // three beams win it back
     const t = structuredClone(s); t.board = { cells: Array(25).fill(null), dock: { side: 0, i: 2 } }; t.board.cells[R.at(1, 2)] = g("prism"); t.goal = 1e9; t.shot = 0; assert.equal(R.simulate(t).ends, 3); const count = q => q.filter(x => x === "prism").length, before = count([...t.hand, ...t.held, ...t.pile]), won = R.act(t, ["f"]); assert.equal(count([...won.hand, ...won.held, ...won.pile]), before + 1);
     const u = structuredClone(t); u.board.cells = Array(25).fill(null); const lost = R.act(u, ["f"]); assert.equal(count([...lost.hand, ...lost.held, ...lost.pile]), before); },
-  midnight() { let s = fight("midnight"); assert.equal(s.plan.dark, 1); assert.equal(s.plan.short, undefined); assert.equal(s.seen.length, 0); const n = R.simulate(s).litCrates; s = next(s, true); assert.deepEqual(s.seen, n); assert.ok(n.length); assert.equal(s.plan.short, 2); },
+  midnight() { let s = fight("midnight"); assert.equal(s.plan.dark, 1); assert.equal(s.plan.short, undefined); assert.equal(s.seen.length, 0); const n = R.simulate(s).litCrates; s = next(s, true); assert.deepEqual(s.seen, s.moved.in, "the new crates show their colours"); assert.equal(s.moved.in.length, n.length); assert.ok(n.length); assert.equal(s.plan.short, 2); },
   ray() { let s = fight("ray"); const b = { ...s.board.dock }; assert.deepEqual(s.plan.dock, { side: b.side, i: (b.i + 1) % 5 }); s = next(s, true); assert.deepEqual(s.board.dock, { side: b.side, i: (b.i + 1) % 5 }); assert.equal(s.plan.dock.i, (b.i + 3) % 5, "two squares"); },
   brick() { many(seed => { let s = fight("brick", seed); const a = s.plan.bricks, line = R.lineOf(s.board.dock); assert.equal(a.length, 1); assert.equal(s.board.cells[a[0]].wall, 1); assert.ok(!line.slice(0, 2).includes(a[0]), "never right in front of the train"); s = next(s, true); assert.equal(s.plan.bricks.length, 2); assert.ok(s.board.cells[a[0]].wall, "his walls stay for the order"); assert.ok(s.plan.bricks.every(i => s.board.cells[i].brick && !R.canPlace(s, i))); }); },
   cerberus() { many(seed => {
@@ -192,7 +192,7 @@ test("daily runs: two powers for everyone, not always the same two", () => {
 test("Ram Beam: the first wall each shot breaks for good, multiplier +3", () => {
   const cells = { "1,2": wall(), "2,2": wall(), "3,2": crate() }, r = run(cells, { powers: ["ram"] }); assert.equal(r.chain, 4); assert.deepEqual(r.broken, [R.at(1, 2)]); assert.equal(r.cargo, 0);
   assert.equal(run({ "1,2": wall(), "3,2": crate() }, { powers: ["ram"] }).score, 40); assert.equal(run({ "1,2": wall(), "3,2": crate() }).score, 0);
-  const s = at({ order: 1, start: "r:r" }); s.board.cells.fill(null); s.board.dock = { side: 0, i: 2 }; s.board.cells[R.at(1, 2)] = wall(); s.board.cells[R.at(3, 2)] = crate("w", 1); const n = R.act(s, ["f"]); assert.equal(n.board.cells[R.at(1, 2)], null); assert.ok(n.board.cells[R.at(3, 2)]);
+  const s = at({ order: 1, start: "r:r" }); s.board.cells.fill(null); s.board.dock = { side: 0, i: 2 }; s.board.cells[R.at(1, 2)] = wall(); s.board.cells[R.at(3, 2)] = crate("w", 1); const n = R.act(s, ["f"]); assert.ok(!n.board.cells[R.at(1, 2)]?.wall); assert.deepEqual(n.cargo, ["w1"], "and the light went through");
 });
 test("Fog Lamp: crates beside the light pay half, once each, and lit ones pay in full only", () => {
   const r = run({ "2,1": crate("w", 20), "2,3": crate("r", 10), "2,0": crate(), "3,2": crate() }, { powers: ["fog"] }); assert.equal(r.cargo, 10 + 5 + 10); assert.equal(r.events.filter(e => e.k === "fog").length, 2);
@@ -234,8 +234,8 @@ test("name filter", () => { assert.ok(nameOk("Mark")); assert.ok(nameOk("Оля"
 
 test("the tutorial's sums are the ones it tells the player", () => {
   let s = startState(); const go = (...m) => { for (const x of m) { s = R.act(s, x); assert.ok(s); } return s; };
-  assert.equal(go(["f"]).last.score, 20); go(["p", 0, 9]); assert.equal(R.simulate(s).cargo, 20, "the mirror first points the wrong way"); go(["t", 9], ["f"]); assert.deepEqual(s.last, { score: 80, cargo: 40, chain: 2 });
-  assert.equal(s.hand[0], "red"); assert.equal(s.phase, "play"); go(["p", 0, 7], ["f"]); assert.equal(s.last.score, 180); assert.equal(s.phase, "won");
+  assert.equal(go(["f"]).last.score, 20); go(["p", 0, 14]); assert.equal(R.simulate(s).cargo, 0, "the mirror first points the wrong way"); go(["t", 14]); go(["f"]); assert.deepEqual(s.last, { score: 80, cargo: 40, chain: 2 });
+  assert.equal(R.simulate(s).cargo, 0, "the red crates have shipped"); go(["t", 14]); assert.equal(R.simulate(s).cargo, 40, "and the new ones are the other way"); assert.equal(s.hand[0], "red"); assert.equal(s.phase, "play"); go(["p", 0, 12], ["f"]); assert.equal(s.last.score, 240); assert.equal(s.phase, "won");
 });
 
 test("the Relaxed ride: lower targets, the same boards, and only where it was chosen", () => {
@@ -276,4 +276,26 @@ test("placing one cross-dock brings the other to the hand", () => {
   s = R.act({ ...s0, hand: ["any", "red"], pile: [] }, ["p", 0, free[0], "cross"]); assert.equal(n(s), 1, "Mystery load gives the pair too"); s = R.act(s, ["p", s.hand.indexOf("cross"), free[1]]); assert.equal(n(s), 0);
   s = R.act({ ...s0, hand: ["cross", "cross"], pile: ["cross"] }, ["p", 0, free[0]]); assert.deepEqual([n(s), n(s, "pile")], [1, 1], "already in hand");
   s = R.act({ ...s0, hand: ["cross"], pile: [] }, ["p", 0, free[0]]); assert.equal(n(s), 1, "the pair always comes, even if the other half is gone from the pile");
+});
+
+/* ---------- Every shot matters: lit crates ship out and new ones arrive ---------- */
+const load = s => s.board.cells.filter(c => c?.crate).map(c => c.crate + c.v).sort();
+test("after a shot, lit crates ship out and as many arrive with the same colours and values", () => {
+  let shots = 0, tight = 0, few = 0; const seen = new Set();
+  for (const power of [[], ["fog"], ["ram", "twin"], ["heat"]]) wild(1500, power, s => {
+    s.goal = 1e9; s.shot = Math.min(s.shot, 1); if (s.powers.includes("twin")) s.twin = shots % 2; const res = R.simulate(s), lit = new Set(res.events.map(e => e.i)), before = structuredClone(s), n = R.act(s, ["f"]), again = R.act(before, ["f"]); assert.deepEqual(n, again, "the same for everyone"); shots++; seen.add(s.boss && s.plan?.id);
+    const gone = n.moved.out.map(q => q.i), paid = res.events.filter(e => (e.k === "crate" && res.litCrates.includes(e.i)) || e.k === "fog").map(e => e.i); assert.deepEqual([...gone].sort(), [...new Set(paid)].sort(), "all that were lit, and those the Fog Lamp paid for");
+    assert.deepEqual(load(n), load(s), "nothing is lost and nothing is added"); assert.deepEqual(n.cargo.slice(-gone.length || 99), n.moved.out.map(q => q.c + q.v)); assert.equal(n.moved.in.length, gone.length); assert.equal(new Set(n.moved.in).size, gone.length);
+    const glass = n.board.cells.filter(c => c?.glass).length + n.board.cells.filter(c => c?.wall).length; assert.ok(glass >= s.board.cells.filter((c, i) => c?.glass && !(s.permits.includes("fragile") && res.glassHit.includes(i)) && !s.board.hot?.includes(i)).length - (n.plan?.nest ? 1 : 0), "no glass is covered");
+    const shut = i => n.plan?.walls?.includes(i) || n.plan?.locks?.includes(i), empty = n.board.cells.flatMap((c, i) => c || shut(i) || lit.has(i) ? [] : [i]), onLit = n.moved.in.filter(i => lit.has(i)); if (n.moved.in.some(shut)) few++;
+    for (const i of n.moved.in) assert.ok(n.board.cells[i].crate); if (onLit.length) { tight++; const path = new Set(R.simulate({ ...n, board: { ...n.board, cells: n.board.cells.map((c, i) => n.moved.in.includes(i) ? null : c) } }).events.map(e => e.i)); assert.ok(empty.every(i => path.has(i)) || n.plan, "a lit square is used only when there is no other room"); }
+  });
+  assert.ok(shots === 6000 && tight < shots * 0.03 && few < shots * 0.002, `${shots} shots, ${tight} short of room, ${few} on boards`);
+});
+test("new crates leave room to build on the light's path", () => { let n = 0, ok = 0; for (let k = 0; k < 150; k++) { const seed = R.seedFrom(R.hash("room" + k)); let s = R.newRun(seed); for (const m of playRun(seed, { skill: 0.12 }).moves) { s = R.act(s, m); if (m[0] !== "f" || s.phase !== "play" || !s.moved) continue; n++; const path = [...new Set(R.simulate(s).events.map(e => e.i))]; if (path.filter(i => R.canPlace(s, i)).length >= 2) ok++; } } assert.ok(ok / n > 0.93, `${ok} of ${n}`); });
+test("firing again without building scores almost nothing", () => { let a = 0, b = 0; for (let k = 0; k < 200; k++) { const s = { ...R.newRun(R.seedFrom(R.hash("idle" + k))), goal: 1e9 }, step = bestStep(s); let q = step.move.reduce((x, m) => R.act(x, m), s); q = R.act(q, ["f"]); a += q.last.score; q = R.act(q, ["f"]); b += q.last.score; } assert.ok(b < a * 0.05, `${a} then ${b}`); });
+test("ice, tide, Safety stock and the last shot with shipping crates", () => {
+  const blank = (cells, more) => ({ ...R.newRun("7K3QPM"), ...pos(cells, more), goal: 1e9, plan: null, pile: [], cargo: [], held: [] }); let s = blank({ "2,2": { ...crate("r", 20), ice: 1 }, "3,2": crate() }); s = R.act(s, ["f"]); assert.deepEqual(s.cargo, ["w10"], "a crate that only thawed stays"); assert.ok(s.board.cells[12].crate && !s.board.cells[12].ice); s = R.act(s, ["f"]); assert.deepEqual(s.cargo, ["w10", "r20"]); assert.ok(s.board.cells.filter(c => c?.crate).every(c => !c.ice), "new crates come without ice");
+  s = blank({ "1,2": g("safety") }); s = R.act(R.act(s, ["f"]), ["f"]); assert.equal(R.simulate(s).cargo, 30); s = blank({ "2,4": crate("w", 20) }, { row: 4, shot: 1, danger: { tide: 1 } }); s = R.act(s, ["f"]); assert.deepEqual([s.last.cargo, s.cargo], [10, ["w20"]], "half pay, full value");
+  s = blank({ "2,2": crate() }, { shot: 2 }); s = R.act(s, ["f"]); assert.equal(s.phase, "lost"); assert.deepEqual([s.moved.in, s.board.cells[12].crate], [[], "w"], "nothing moves once the order is over");
 });

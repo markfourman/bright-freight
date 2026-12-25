@@ -11,7 +11,7 @@ export class View {
   constructor(canvas) {
     this.cv = canvas; this.x = canvas.getContext("2d", { alpha: false }); this.fx = new Fx(); this.opt = { quality: "auto", battery: false, calm: false, still: false, signs: true };
     this.level = "high"; this.s = null; this.area = "warehouse"; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
-    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; this.landing = null; onPic(() => { this.bg = null; this.dirty = true; });
+    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.haul = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; this.landing = null; onPic(() => { this.bg = null; this.dirty = true; });
     const loop = now => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
   }
   setOptions(o) { Object.assign(this.opt, o); this.level = this.opt.quality === "auto" ? (this.opt.battery ? "medium" : this.level) : this.opt.quality; this.fx.calm = this.opt.calm; this.fx.still = this.opt.still; this.resize(); }
@@ -38,8 +38,19 @@ export class View {
     const S = this.S; for (const i of cells) { const c = this.s.board.cells[i]; if (!c?.glass) continue; const [x, y] = this.cell(i), col = D.tintOf(c.glass); if (this.opt.still) continue; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + Math.random() * 0.5, v = S * (1.6 + Math.random() * 2.2); this.shards.push({ x: x + Math.cos(a) * S * 0.2, y: y + Math.sin(a) * S * 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - S * 1.6, a, w: (Math.random() - 0.5) * 12, r: S * (0.1 + Math.random() * 0.1), col, t: 0 }); } }
     this.s = { ...this.s, board: { ...this.s.board, cells: this.s.board.cells.map((c, i) => cells.includes(i) ? null : c) } }; this.pieces = null; this.dirty = true;
   }
+  // Lit crates hop onto the waiting wagons, and new ones drop in: under half a second. s: the board after both. out: what left. came: squares where a crate arrived.
+  ship(s, out, came, done) {
+    const gap = n => Math.min(0.02, 0.08 / Math.max(1, n - 1)); this.preview = null; this.s = s; this.dirs = { ...this.dirs }; this.pieces = null; this.dirty = true;
+    this.haul = { t: 0, len: this.opt.still ? 0.3 : 0.46, done, had: s.cargo.length - out.length, out: out.map((q, k) => ({ ...q, k, at: k * gap(out.length) })), came: came.map((i, k) => ({ i, at: 0.16 + k * gap(came.length), ...s.board.cells[i] })), hide: new Set(this.opt.still ? [] : came), thud: 0 };
+  }
+  // The wagons wait along the side of the board next to the train, four crates to each.
+  berth(k) { const { S } = this, flat = this.s.board.dock.side % 2 === 0, car = Math.floor(k / 4), a = this.bw / 2 + (car - 1) * S * 1.56 + (k % 4 - 1.5) * S * 0.31; return flat ? [this.bx + a, this.by + this.bw + S * 0.27] : [this.bx + this.bw + S * 0.3, this.by + a]; }
+  wagons(x) {
+    const s = this.s, flat = s.board.dock.side % 2 === 0, S = this.S, have = s.cargo || [], n = this.haul ? this.haul.had : have.length; x.fillStyle = "#aebccb"; for (const o of [-0.13, 0.13]) if (flat) x.fillRect(this.bx, this.by + this.bw + S * (0.27 + o) - 1, this.bw, 2); else x.fillRect(this.bx + this.bw + S * (0.3 + o) - 1, this.by, 2, this.bw);
+    for (let c = 0; c < 3; c++) { const a = this.berth(c * 4 + 1), b = this.berth(c * 4 + 2); T.wagonTop(x, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, S, !flat); } for (let k = 0; k < Math.min(12, n); k++) D.crate(x, have[k][0], +have[k].slice(1), ...this.berth(k), S * 0.32, { signs: this.opt.signs, blank: true });
+  }
   mark(m) { this.marker = m; this.dirty = true; }
-  reset() { this.landing = null; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.marker = null; this.hint = null; this.preview = null; this.crack = undefined; this.mist = []; this.charge = 0; this.dirty = true; }
+  reset() { this.landing = null; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.haul = null; this.marker = null; this.hint = null; this.preview = null; this.crack = undefined; this.mist = []; this.charge = 0; this.dirty = true; }
 
   // Turns the list of events into line pieces with a start and an end time.
   path(sim) {
@@ -57,10 +68,10 @@ export class View {
     const hits = sim.events.filter(e => e.k !== "out" && e.k !== "pass" && e.k !== "exit" && e.k !== "in");
     this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1 }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
   }
-  skip() { if (this.shot) this.shot.fast = 6; if (this.send) this.send.t = Math.max(this.send.t, this.send.len); }
+  skip() { if (this.shot) this.shot.fast = 6; if (this.haul) this.haul.t = this.haul.len; if (this.send) this.send.t = Math.max(this.send.t, this.send.len); }
   sendOff(s, lit, area, done, big) {
-    this.pops = []; const first = Math.max(1, Math.ceil(Math.min(8, lit.length) / 4)), packed = s.board.cells.flatMap((c, i) => c?.glass ? [i] : []).slice(0, 12);
-    this.send = { t: 0, len: this.opt.still ? 1.5 : 2.7, done, cars: lit.slice(0, 8).map((i, k) => ({ i, k, c: s.board.cells[i].crate, v: s.board.cells[i].v })), first, wagons: packed.length ? first + 1 : 2, glass: packed.map((i, k) => ({ i, k, ...s.board.cells[i], dir: this.dirs[i] || 0 })), hide: new Set([...lit.slice(0, 8), ...packed]), spin: 0, big };
+    this.pops = []; const now = lit.slice(0, 8).map(i => ({ i, c: s.board.cells[i].crate, v: s.board.cells[i].v })), on = now.length < 8 ? (s.cargo || []).slice(now.length - 8).map(q => ({ on: 1, c: q[0], v: +q.slice(1) })) : [], cars = [...on, ...now].map((q, k) => ({ ...q, k })), first = Math.max(1, Math.ceil(cars.length / 4)), packed = s.board.cells.flatMap((c, i) => c?.glass ? [i] : []).slice(0, 12);
+    this.send = { t: 0, len: this.opt.still ? 1.5 : 2.7, done, cars, first, wagons: packed.length ? first + 1 : 2, glass: packed.map((i, k) => ({ i, k, ...s.board.cells[i], dir: this.dirs[i] || 0 })), hide: new Set([...lit.slice(0, 8), ...packed]), spin: 0, big };
     this.pieces = null; const [y0, y1] = this.sky, top = Math.min(y0, 40), low = Math.max(y1, this.H * 0.42), span = Math.min(this.W * 0.8, (low - top) * 1.5);
     const kinds = { mirror: "line", splitter: "diamond", prism: "triangle", red: "ring", green: "ring", blue: "ring", back: "ring", cross: "ring", express: "cross", convoy: "cross", double: "square", safety: "square" }, col = { mirror: "c", splitter: "c", prism: "p", red: "r", green: "g", blue: "b", back: "p", cross: "p", express: "w", convoy: "b", double: "w", safety: "g" };
     // The finale is your own board, written in the sky.
@@ -71,7 +82,7 @@ export class View {
 
   tick(now) {
     if (!this.on || !this.rect || document.hidden) { this.last = now; return; }
-    const busy = this.shot || this.send || this.landing || this.pops.length || this.shards.length || this.keep || this.fx.busy || this.charge > 0, idle = !busy && !this.dirty;
+    const busy = this.shot || this.send || this.haul || this.landing || this.pops.length || this.shards.length || this.keep || this.fx.busy || this.charge > 0, idle = !busy && !this.dirty;
     if (idle && (this.opt.battery || this.opt.still)) { this.last = now; if (!this.hint) return; }
     if (idle && now - this.last < 30) return;                       // calm moments run at half speed to save the battery
     const real = (now - this.last) / 1000, dt = Math.min(0.05, real); this.last = now; this.t += dt;
@@ -98,6 +109,7 @@ export class View {
       }
       if (q.fade <= 0) { this.shot = null; this.charge = 0; q.done?.(); }
     }
+    const h = this.haul; if (h) { h.t += dt; if (!this.opt.still) for (const c of h.came.slice(h.thud)) if (h.t >= c.at + 0.2) { h.thud++; const [X, Y] = this.cell(c.i); this.fx.sparks(X, Y + S * 0.4, "w", 5, S * 1.6, S * 0.6); this.onThud?.(h.thud, h.came.length); } if (h.t >= h.len) { this.haul = null; this.pieces = null; this.dirty = true; h.done?.(); } }
     const z = this.send;
     if (z) { z.t += dt; if (z.t >= z.len) { this.send = null; this.pieces = null; z.done?.(); } }
   }
@@ -120,7 +132,7 @@ export class View {
     const m = this.S, c = only < 0 ? mk((this.bw + m * 2) * this.k, (this.bw + m * 2) * this.k) : this.pieces, x = c.getContext("2d"); x.setTransform(this.k, 0, 0, this.k, (m - this.bx) * this.k, (m - this.by) * this.k);
     const dark = this.s.hideColours ? new Set(this.s.seen) : null, mates = matesOf(this.s.board.cells), pairs = [...mates].filter(([a, b]) => a < b).map(p => p.sort((a, b) => a - b)).sort((a, b) => this.s.board.cells[a[0]].n - this.s.board.cells[b[0]].n);
     const plan = this.s.plan, fresh = this.landing ? [...(plan?.bricks || []), ...(plan?.ice || [])] : []; if (only < 0) { this.marks(x); this.under(x, plan); }
-    this.s.board.cells.forEach((q, i) => { if (!q || (only >= 0 && i !== only) || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall && !fresh.includes(i)) D.wall(x, X, Y, this.S, q.brick); else if (q.wall) return; else if (q.crate) { D.crate(x, q.crate, worthOf(this.s, i), X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); if (q.ice && !fresh.includes(i) && !this.shot?.lit.has(i)) D.ice(x, X, Y, this.S); } else { D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? (mates.has(i) ? 1 + pairs.findIndex(p => p.includes(i)) : -1) : 0, crack: !this.doomed.has(i) || this.send ? 0 : this.shot?.lit.has(i) ? 2 : 1 }); const S = this.S, bd = this.s.board; if (q.jam) D.turnSign(x, X + S * 0.3, Y + S * 0.29, S * 0.13); else if (!this.send && bd.points?.includes(i)) D.turnSign(x, X + S * 0.3, Y + S * 0.29, S * 0.13, 1, "#d9c2ff"); if (!this.send && bd.hot?.includes(i)) D.flame(x, X + S * 0.31, Y + S * 0.27, S * 0.17); } });
+    this.s.board.cells.forEach((q, i) => { if (!q || (only >= 0 && i !== only) || (this.send || this.haul)?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall && !fresh.includes(i)) D.wall(x, X, Y, this.S, q.brick); else if (q.wall) return; else if (q.crate) { D.crate(x, q.crate, worthOf(this.s, i), X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); if (q.ice && !fresh.includes(i) && !this.shot?.lit.has(i)) D.ice(x, X, Y, this.S); } else { D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? (mates.has(i) ? 1 + pairs.findIndex(p => p.includes(i)) : -1) : 0, crack: !this.doomed.has(i) || this.send ? 0 : this.shot?.lit.has(i) ? 2 : 1 }); const S = this.S, bd = this.s.board; if (q.jam) D.turnSign(x, X + S * 0.3, Y + S * 0.29, S * 0.13); else if (!this.send && bd.points?.includes(i)) D.turnSign(x, X + S * 0.3, Y + S * 0.29, S * 0.13, 1, "#d9c2ff"); if (!this.send && bd.hot?.includes(i)) D.flame(x, X + S * 0.31, Y + S * 0.27, S * 0.17); } });
     if (only < 0 && !this.send && this.s.board.tide) D.tide(x, this.bx, this.by + 4 * this.S, this.bw, this.S, flooded(this.s));
     if (only < 0 && !this.landing && !this.send) this.over(x, plan); this.pieces = c;
   }
@@ -163,6 +175,7 @@ export class View {
     // the train and its headlight
     const d = this.s.board.dock, [cx, cy] = dockCell(d), [px, py] = this.cell(at(cx, cy)), ex = px - DX[d.side] * S * 0.54, ey = py - DY[d.side] * S * 0.54;
     if (!z) for (const e of this.s.twin ? [d, facing(d)] : [d]) { const [a, b] = this.cell(at(...dockCell(e))), X = a - DX[e.side] * S * 0.54, Y = b - DY[e.side] * S * 0.54; T.locoTop(x, X, Y, S, e.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2)), this.short && DY[e.side] > 0); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X - DX[e.side] * S * 0.2, Y - DY[e.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }
+    if (!z) this.wagons(x);
     if (this.preview && !q && !z) { x.globalAlpha = 0.5; this.strokeSegs(x, this.preview, null, S * 0.1, 0.35); this.strokeSegs(x, this.preview, null, S * 0.045, 0.85, true); x.globalAlpha = 1; }
     const hint = this.hint; if (hint && !q && !z) { const [X, Y] = this.cell(hint.i), a = 0.55 + 0.45 * Math.sin(this.t * 5); x.strokeStyle = hint.ok ? `rgba(90,255,150,${a})` : `rgba(255,201,92,${a})`; x.lineWidth = S * 0.07; D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); x.globalCompositeOperation = "lighter"; this.spot(x, hint.ok ? "g" : "w", X, Y, S * 0.9, 0.3 * a); x.globalCompositeOperation = "source-over"; }
     if (q) { const f = Math.max(0, q.fade); x.globalCompositeOperation = "lighter"; for (const e of q.segs) if (q.t > e.t0 && e.t1 - e.t0 === 0.5) this.spot(x, e.c, (e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2, S * 0.95, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.32, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.17, 0.4 * f); this.strokeSegs(x, q.segs, q.t, S * 0.06, f, true); x.globalCompositeOperation = "source-over"; }
@@ -170,6 +183,9 @@ export class View {
     if (z) x.globalAlpha = clamp(1 - z.t * 1.6, 0.22, 1);
     x.drawImage(this.pieces, this.bx - S, this.by - S, this.bw + S * 2, this.bw + S * 2); x.globalAlpha = 1;
     if (q) { x.globalCompositeOperation = "lighter"; const f = Math.max(0, q.fade); for (const [i, when] of q.lit) { const [X, Y] = this.cell(i), age = this.t - when, c = this.s.board.cells[i]; if (!c || c.wall) continue; this.spot(x, c.crate || "w", X, Y, S * (0.62 + 0.4 * Math.exp(-age * 7)), (0.3 + 0.6 * Math.exp(-age * 6)) * f); } if ((this.s.hideColours || this.s.board.cells.some(c => c?.ice)) && q.lit.size !== this.litN) { this.litN = q.lit.size; this.pieces = null; } x.globalCompositeOperation = "source-over"; }
+    if (this.haul) { const h = this.haul, still = this.opt.still, o = { signs: this.opt.signs };
+      for (const c of h.out) if (h.had + c.k < 12) { const f = still ? 1 : clamp((h.t - c.at) / 0.22, 0, 1), [a, b] = this.cell(c.i), [e, g] = this.berth(h.had + c.k); D.crate(x, c.c, c.v, a + (e - a) * f, b + (g - b) * f - Math.sin(f * Math.PI) * S * 0.7, S * (1 - 0.68 * f), { ...o, blank: f > 0.8 }); }
+      for (const c of h.came) { const [X, Y] = this.cell(c.i), f = clamp((h.t - c.at) / 0.2, 0, 1); if (still) { x.strokeStyle = "#fff6e0"; x.lineWidth = S * 0.05; D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); continue; } if (h.t < c.at) continue; const hid = this.s.hideColours && !this.s.seen.includes(c.i); D.crate(x, c.crate, worthOf(this.s, c.i), X, Y - S * 1.5 * (1 - f * f), S, { ...o, hidden: hid }); } }
     if (this.landing && !z) this.over(x, this.s.plan, ease(Math.min(1, this.landing.t / 0.34)));
     if (this.preview && !q && !z) { if (this.crack !== undefined) D.cracks(x, ...this.cell(this.crack), S); for (const i of this.mist) { const [X, Y] = this.cell(i); x.strokeStyle = "rgba(207,233,255,.85)"; x.lineWidth = S * 0.045; x.setLineDash([S * 0.09, S * 0.09]); D.rr(x, X - S * 0.43, Y - S * 0.43, S * 0.86, S * 0.86, S * 0.13); x.stroke(); x.setLineDash([]); } }
     if (this.lost && this.preview && !q && !z) for (const i of this.lost) { const [X, Y] = this.cell(i); x.globalAlpha = 0.85; D.num(x, "?", X, Y, S * 0.42, "#6effbe"); x.globalAlpha = 1; }
@@ -196,10 +212,10 @@ export class View {
     const slot = k => { const car = Math.floor(k / 4), col = k % 2, row = Math.floor(k % 4 / 2); return [nose - (322 + 14 + car * 172 + 34 + col * 74) * U, ty - (38 + 33 + row * 68) * U]; };
     // each piece of cargo presses its wagon down on the springs as it lands
     const fall = (k, gap) => 0.75 + k * gap, dips = Array.from({ length: z.wagons }, () => 0), land = (car, at) => { const q = t - at; if (!still && q > 0 && q < 0.6) dips[car] += 5 * Math.exp(-q * 7) * Math.cos(q * 26); };
-    const gap = Math.min(0.07, 0.45 / (z.glass.length || 1)); for (const c of z.cars) land(Math.floor(c.k / 4), fall(c.k, 0.07)); for (const c of z.glass) land(z.first, fall(c.k, gap)); const dip = dips.map(d => clamp(d, -5, 7) + (out ? Math.sin(t * 31) * 0.9 : 0));
+    const gap = Math.min(0.07, 0.45 / (z.glass.length || 1)); for (const c of z.cars) if (!c.on) land(Math.floor(c.k / 4), fall(c.k, 0.07)); for (const c of z.glass) land(z.first, fall(c.k, gap)); const dip = dips.map(d => clamp(d, -5, 7) + (out ? Math.sin(t * 31) * 0.9 : 0));
     for (let car = z.wagons - 1; car >= 0; car--) { x.save(); x.translate(nose - (322 + car * 172) * U, ty); x.scale(U, U); T.wagon(x, spin, dip[car]); x.restore(); }
     x.save(); x.translate(nose, ty); x.scale(U, U); T.beam(x, this.t, 1, 520, still); T.engine(x, spin, still ? 0.35 : t, out ? Math.sin(t * 29) * 0.8 : 0); x.restore();
-    for (const c of z.cars) { const f = still ? 1 : ease(clamp((t - 0.3 - c.k * 0.07) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i), [ex, e0] = slot(c.k), ey = e0 + (f === 1 ? dip[Math.floor(c.k / 4)] * U : 0), size = S + (78 * U - S) * f; D.crate(x, c.c, c.v, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, size, { signs: this.opt.signs }); }
+    for (const c of z.cars) { const f = still || c.on ? 1 : ease(clamp((t - 0.3 - c.k * 0.07) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i || 0), [ex, e0] = slot(c.k), ey = e0 + (f === 1 ? dip[Math.floor(c.k / 4)] * U : 0), size = S + (78 * U - S) * f; D.crate(x, c.c, c.v, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, size, { signs: this.opt.signs }); }
     // the glass rides on its own car
     for (const c of z.glass) { const f = still ? 1 : ease(clamp((t - 0.3 - c.k * gap) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i), ex = nose - (322 + 14 + z.first * 172 + 14 + c.k % 4 * 38) * U, ey = ty - (38 + 19 + Math.floor(c.k / 4) * 39) * U; D.glass(x, c.glass, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, S + (42 * U - S) * f, { rot: c.rot, dir: c.dir, signs: this.opt.signs }); }
     x.globalAlpha = 1;

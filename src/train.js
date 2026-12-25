@@ -89,6 +89,12 @@ export function engine(x, spin, wave = 0, bob = 0) {
   put(x, "rod", BIG[0] + px - 9, py - 9, BIG[2] - BIG[0] + 18, 18);
 }
 // A wagon. dip: how far it is pressed down on its springs by cargo that has just landed.
+// A small open wagon from above, waiting beside the board. It lies along the x axis; the drawing is 145 long and 40 wide.
+export function wagonTop(x, X, Y, S, up) {
+  x.save(); x.translate(X, Y); if (up) x.rotate(Math.PI / 2); x.scale(S / 100, S / 100); x.lineJoin = "round";
+  x.fillStyle = "#17100e"; x.fillRect(-77, -4, 154, 8); x.beginPath(); x.roundRect(-72, -21, 144, 42, 6); x.fill(); x.fillStyle = "#9a4a2a"; x.beginPath(); x.roundRect(-68, -17, 136, 34, 4); x.fill(); x.fillStyle = "#6b3a22"; x.fillRect(-63, -12, 126, 24);
+  x.strokeStyle = "rgba(20,10,6,.55)"; x.lineWidth = 2; x.beginPath(); for (let i = -42; i <= 42; i += 21) { x.moveTo(i, -12); x.lineTo(i, 12); } x.stroke(); x.fillStyle = "#e0a94a"; for (const a of [-68, 62]) for (const b of [-17, 11]) x.fillRect(a, b, 6, 6); x.restore();
+}
 export function wagon(x, spin, dip = 0) { size(x); for (const X of [-134, -104, -62, -32]) wheel(x, X, 12, spin * R / 12); x.save(); x.translate(0, dip); part(x, "coupling"); part(x, "wagon"); x.restore(); }
 
 // The headlight's beam, with dust in it. t: seconds. on: 0 to 1.

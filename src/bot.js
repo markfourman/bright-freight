@@ -33,8 +33,11 @@ export function bestStep(s, rand = () => 0, keep = 1) {
   return best;
 }
 
+// once: builds on the first shot of each order, and then only fires.
+// When the light reaches no crate at all, a player looks a second and a third time before giving up.
+const look = (s, rand, skill) => { let b = null; for (let k = 0; k < 3; k++) { b = bestStep(s, rand, skill); if ((b && b.score > 0) || simulate(s).score) break; } return b; };
 // skill: share of the options the player notices at each step (1 = all of them)
-export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random", gift = null } = {}) {
+export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random", gift = null, once = false } = {}) {
   const rand = rng(seed + "/bot/" + skill), moves = [], log = { orders: [], permits: new Set(), glass: {} };
   let s = newRun(seed, start);
   const go = m => { const n = act(s, m); if (!n) throw new Error("illegal " + JSON.stringify(m)); s = n; moves.push(m); };
@@ -42,6 +45,7 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
     if (s.phase === "play") {
       const fired = s.fires;
       while (s.fires === fired) {
+        if (once && s.shot > 0) { go(["f"]); continue; }
         // Switch Key: takes another side when the first piece there would be worth a lot more. Skilled players only.
         if (s.placed === 0 && canUse(s, "key") && rand() < skill * 2) {
           const worth = q => Math.max(simulate(q).score, bestStep(q, rand, skill)?.score || 0), base = worth(s); let top = null;
@@ -50,8 +54,8 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
         if (s.placed === 0 && isLastShot(s) && canUse(s, "twin") && rand() < skill * 3) go(["w"]);   // Twin Headlight: kept for the last shot, unless it ends the order sooner
         // Full truckload: builds first, and holds back only when that wins the order now or beats what building gives on the last shot.
         const ftl = s.permits.includes("ftl"), bare = q => ftl ? { ...q, permits: q.permits.filter(p => p !== "ftl") } : q, idle = simulate(s).score, plan = []; let q = s;
-        let now = simulate(bare(q)).score, step = bestStep(bare(q), rand, skill);
-        while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = simulate(bare(q)).score; step = bestStep(bare(q), rand, skill); }
+        let now = simulate(bare(q)).score, step = look(bare(q), rand, skill);
+        while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = simulate(bare(q)).score; step = look(bare(q), rand, skill); }
         if (ftl && plan.length && simulate(q).score < idle && (isLastShot(s) || idle >= targetOf(s) - s.score)) now = idle; else plan.forEach(go);
         const need = targetOf(s) - s.score; if (now < need && canUse(s, "twin") && simulate(act(s, ["w"])).score >= need && rand() < skill * 3) go(["w"]);
         if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length) { go(["s"]); continue; }

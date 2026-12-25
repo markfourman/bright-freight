@@ -10,9 +10,10 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 1. Place up to 3 pieces of glass on the 5 by 5 board. Tap a mirror or prism to turn it.
 2. Fire. Crates add cargo, glass raises your multiplier, and your score is cargo times multiplier.
-3. Beat the target within 3 shots. The lit crates load onto the train and it leaves under the fireworks.
-4. Spend your coins on stranger glass and permits that bend the rules. Every third order is a boss.
-5. Pick your route on the map, win the five lamp parts and reach the Clock Tower. A full run is 10 orders, with Director Clockwork at the end.
+3. Lit crates ship out onto the waiting wagons, and as many new ones drop in elsewhere. Your glass stays, so move it for the next shot.
+4. Beat the target within 3 shots and the train leaves under the fireworks.
+5. Spend your coins on stranger glass and permits that bend the rules. Every third order is a boss.
+6. Pick your route on the map, win the five lamp parts and reach the Clock Tower. A full run is 10 orders, with Director Clockwork at the end.
 
 ## What it does
 
@@ -49,5 +50,5 @@ Leaderboards (daily best and all-time best) are optional: nothing is sent until 
 
 ## Credits
 
-- Built by Mark Fourmanovskis with Claude.
+- Built by Mark F. with Claude.
 - Fonts: Sofia Sans Semi Condensed by Lettersoup and Yeseva One by Jovanny Lemonad, SIL Open Font License 1.1 ([licence](LICENSE-FONT.txt)).
