@@ -16,7 +16,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 ## What it does
 
 - A guided tutorial before your first run, one tap at a time, then a practice order with a Show me button
-- 12 kinds of glass, 12 permits, 6 inspections and three places: a loading dock, a night yard and a harbour
+- 12 kinds of glass, 12 permits, 6 cartoon bosses and three places: a loading dock, a night yard and a harbour
 - Works in portrait and landscape, left or right handed: tap to place, or slide your thumb from a piece
 - Plays with a keyboard or a TV remote's arrows, too
 - Saves after every move, and works offline after the first visit
@@ -30,7 +30,7 @@ Leaderboards are built but switched off. Turning them on takes a Firebase projec
 
 ## How it was tested
 
-- Automatic rule tests cover every piece of glass, permit and inspection.
+- Automatic rule tests cover every piece of glass, permit and boss rule.
 - A computer player ran 3,000 games for each of five kinds of player to set the targets. The results, and what they can't tell you, are in [docs/balance.md](docs/balance.md).
 - Full winning runs were played in a real browser at three screen sizes, both ways up, in all three languages.
 

@@ -11,6 +11,8 @@
 - Nothing may cover the board while placing. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
+- Bosses are the same six rules as before (`INSPECTIONS` in `rules.js`), dressed up: health is the target minus the score. They change no scores, so old codes still work.
+- Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html` and `sw.js` are built files. Edit `src/`, then run `npm run build`, and commit both.
 
@@ -24,7 +26,9 @@
 | `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; the three places; fireworks |
-| `src/sound.js` | Music and notes, made in code |
+| `src/music.js` | The tunes: eleven short original pieces in 1930s styles, as plain data |
+| `src/sound.js` | Plays the band and the effects, all made in code |
+| `src/boss.js` | Draws the six bosses |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
 | `src/lang/*.js`, `src/text.js` | Words |
 | `tools/build.mjs` | Makes the single `index.html` and `sw.js` |
@@ -37,7 +41,7 @@ GitHub Pages serves the `main` branch.
 
 ## Tests
 
-- `npm test`: rules, words, flashing. Seconds.
+- `npm test`: rules, words, flashing, sheet music (no note on a strong beat clashes with its chord). Seconds.
 - `node tests/browser-checks.mjs [name]`: saving, offline, controls, settings, leaderboard with a stand-in server, send-off time.
 - `node tests/browser-runs.mjs <folder> <part> <parts>`: 18 full runs with screenshots. Use 6 parts side by side.
 - `node tests/speed.mjs`: frame rate on this computer, not a phone.
