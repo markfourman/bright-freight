@@ -1,0 +1,70 @@
+// Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
+import { SIZE, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, REROLL_COST, simulate, act, targetOf, newRun, inspectionOf, rng } from "./rules.js";
+
+// Every single thing the player could do next, with the score the shot would then be worth.
+function options(s, rand, keep) {
+  const out = [], { cells } = s.board, tried = new Set();
+  const test = move => { if (keep < 1 && rand() > keep) return; out.push({ move, score: simulate(s).score }); };
+  if (s.placed < PLACE_MAX) s.hand.forEach((h, k) => {
+    if (tried.has(h)) return; tried.add(h);
+    const kinds = h === "any" ? GLASS_IDS.filter(g => !(g === "mirror" && inspectionOf(s) === "nomirror")) : [h];
+    s.hand.splice(k, 1); s.placed++;
+    for (const g of kinds) for (let i = 0; i < SIZE * SIZE; i++) {
+      if (cells[i]) continue;
+      for (let r = 0; r < GLASS[g].rot; r++) {
+        cells[i] = { glass: g, rot: r, n: 99, stock: 0 };
+        test(h === "any" ? [["p", k, i, g], ...Array(r).fill(["t", i])] : [["p", k, i], ...Array(r).fill(["t", i])]);
+      }
+      cells[i] = null;
+    }
+    s.placed--; s.hand.splice(k, 0, h);
+  });
+  cells.forEach((c, i) => {
+    if (!c?.glass) return;
+    const n = GLASS[c.glass].rot, was = c.rot;
+    for (let r = 1; r < n; r++) { c.rot = (was + r) % n; test(Array(r).fill(["t", i])); }
+    c.rot = was;
+  });
+  return out;
+}
+export function bestStep(s, rand = () => 0, keep = 1) {
+  let best = null;
+  for (const o of options(JSON.parse(JSON.stringify(s)), rand, keep)) if (!best || o.score > best.score) best = o;
+  return best;
+}
+
+// skill: share of the options the player notices at each step (1 = all of them)
+export function playRun(seed, { skill = 1, shop = "random", ban = null } = {}) {
+  const rand = rng(seed + "/bot/" + skill), moves = [], log = { orders: [], permits: new Set(), glass: {} };
+  let s = newRun(seed);
+  const go = m => { const n = act(s, m); if (!n) throw new Error("illegal " + JSON.stringify(m)); s = n; moves.push(m); };
+  while (s.phase !== "lost" && s.phase !== "champion") {
+    if (s.phase === "play") {
+      const fired = s.fires;
+      while (s.fires === fired) {
+        let now = simulate(s).score, step = bestStep(s, rand, skill);
+        while (step && step.score > now) { step.move.forEach(go); now = simulate(s).score; step = bestStep(s, rand, skill); }
+        const need = targetOf(s) - s.score;
+        if (s.placed === 0 && s.swaps && now < need / 3 && s.pile.length) { go(["s"]); continue; }
+        go(["f"]);
+      }
+      if (s.phase !== "play") log.orders.push({ score: s.score, shot: s.shot });
+    } else if (s.phase === "won") go(["o"]);
+    else {
+      for (let tries = 0; tries < 6; tries++) {
+        const can = s.shop.items.map((it, i) => ({ it, i })).filter(({ it }) => !it.sold && it.cost <= s.coins && it.id !== ban && (it.kind === "glass" || s.permits.length < PERMIT_MAX));
+        if (!can.length) { if (s.coins >= REROLL_COST + 4 && tries < 5) { go(["r"]); continue; } break; }
+        let c;
+        if (shop === "random") c = can[Math.floor(rand() * can.length)];
+        else c = can.sort((a, b) => (shop[b.it.id] ?? 0) - (shop[a.it.id] ?? 0))[0];
+        if (shop !== "random" && (shop[c.it.id] ?? 0) <= 0) { if (s.coins >= REROLL_COST + 4) { go(["r"]); continue; } break; }
+        go(["b", c.i]);
+        if (c.it.kind === "permit") log.permits.add(c.it.id); else log.glass[c.it.id] = (log.glass[c.it.id] || 0) + 1;
+      }
+      const spare = s.deck.indexOf("mirror");
+      if (s.coins >= SCRAP_COST + 6 && spare >= 0) act(s, ["x", spare]) && go(["x", spare]);
+      go(["n"]);
+    }
+  }
+  return { state: s, moves, log, won: s.phase === "champion" };
+}

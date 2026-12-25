@@ -1,0 +1,206 @@
+// Pieces, crates, walls, icons. Draws shapes only: knows nothing about whose turn it is.
+export const RGB = { w: [255, 226, 160], r: [255, 82, 92], g: [74, 232, 128], b: [70, 176, 255], p: [198, 112, 255], c: [79, 227, 240] };
+export const rgba = (c, a = 1) => { const [r, g, b] = RGB[c] || c; return `rgba(${r},${g},${b},${a})`; };
+const TAU = Math.PI * 2;
+
+export function rr(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
+
+// The colour's own sign: triangle, square, circle. Used on lenses, crates and beams.
+export function sign(x, c, X, Y, r, fill = true) {
+  x.beginPath();
+  if (c === "r") { x.moveTo(X, Y - r * 1.05); x.lineTo(X + r, Y + r * 0.75); x.lineTo(X - r, Y + r * 0.75); x.closePath(); }
+  else if (c === "g") x.rect(X - r * 0.82, Y - r * 0.82, r * 1.64, r * 1.64);
+  else if (c === "b") x.arc(X, Y, r * 0.95, 0, TAU);
+  else { x.moveTo(X, Y - r); x.lineTo(X + r, Y); x.lineTo(X, Y + r); x.lineTo(X - r, Y); x.closePath(); }
+  fill ? x.fill() : x.stroke();
+}
+
+/* ---------- Glass ---------- */
+const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90] };
+export const tintOf = id => TINT[id];
+export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0 } = {}) {
+  const r = S * 0.4, col = TINT[id], u = S / 100, rgb = a => `rgba(${col[0]},${col[1]},${col[2]},${a})`;
+  x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
+  // shadow, body, rainbow rim, highlight
+  x.fillStyle = "rgba(2,8,18,.45)"; rr(x, -r, -r + 5 * u, r * 2, r * 2, 16 * u); x.fill();
+  const body = x.createLinearGradient(-r, -r, r, r);
+  body.addColorStop(0, rgb(0.42)); body.addColorStop(0.5, rgb(0.12)); body.addColorStop(1, rgb(0.3));
+  x.fillStyle = "rgba(12,28,44,.72)"; rr(x, -r, -r, r * 2, r * 2, 16 * u); x.fill();
+  x.fillStyle = body; x.fill();
+  const rim = x.createConicGradient ? x.createConicGradient(0.6, 0, 0) : null;
+  if (rim) { ["255,120,130", "255,220,120", "130,255,170", "120,220,255", "210,140,255", "255,120,130"].forEach((c, i) => rim.addColorStop(i / 5, `rgba(${c},.85)`)); x.strokeStyle = rim; } else x.strokeStyle = rgb(0.8);
+  x.lineWidth = 3 * u; rr(x, -r, -r, r * 2, r * 2, 16 * u); x.stroke();
+  x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2.4 * u; x.beginPath(); x.moveTo(-r + 13 * u, -r + 7 * u); x.lineTo(-r + 40 * u, -r + 7 * u); x.stroke();
+
+  const line = (w, c, pts) => { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); pts.forEach((p, i) => p === null ? 0 : i === 0 || pts[i - 1] === null ? x.moveTo(p[0] * u, p[1] * u) : x.lineTo(p[0] * u, p[1] * u)); x.stroke(); };
+  const ink = "#f4fbff";
+  if (id === "mirror") {
+    const a = rot === 0 ? [[-25, 25], [25, -25]] : [[-25, -25], [25, 25]];
+    line(15, "rgba(6,18,32,.7)", a); line(11, "#8fb4c8", a); line(6, "#e9f8ff", a);
+  } else if (id === "splitter") {
+    line(6, ink, [[-26, 0], [-4, 0], null, [0, -25], [0, 25], null, [-7, -18], [0, -26], [7, -18], null, [-7, 18], [0, 26], [7, 18]]);
+    x.fillStyle = rgb(1); x.beginPath(); x.moveTo(0, -11 * u); x.lineTo(11 * u, 0); x.lineTo(0, 11 * u); x.lineTo(-11 * u, 0); x.fill();
+  } else if (id === "red" || id === "green" || id === "blue") {
+    const c = id[0], g = x.createRadialGradient(-8 * u, -10 * u, 2 * u, 0, 0, 28 * u);
+    g.addColorStop(0, "#fff"); g.addColorStop(0.25, rgba(c, 1)); g.addColorStop(1, rgba(c, 0.55));
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, 27 * u, 0, TAU); x.fill();
+    x.lineWidth = 3 * u; x.strokeStyle = "rgba(255,255,255,.8)"; x.stroke();
+    if (signs) { x.fillStyle = "rgba(8,16,28,.85)"; sign(x, c, 0, 0, 13 * u); }
+  } else if (id === "prism") {
+    const g = x.createLinearGradient(-26 * u, 0, 26 * u, 0); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(190,210,255,.35)");
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, -29 * u); x.lineTo(28 * u, 12 * u); x.lineTo(-28 * u, 12 * u); x.closePath(); x.fill(); x.lineWidth = 3 * u; x.strokeStyle = "#fff"; x.stroke();
+    // the three exits in order: left of the light, straight on, right of the light
+    ["r", "g", "b"].forEach((c, k) => { const s = (k + rot) % 3; x.fillStyle = rgba(c, 1); sign(x, c, (s - 1) * 18 * u, 25 * u, 6.5 * u); });
+  } else if (id === "express") {
+    line(8, ink, [[-22, -16], [-6, 0], [-22, 16], null, [0, -16], [16, 0], [0, 16]]);
+    num(x, "+3", 17 * u, -20 * u, 20 * u, "#ffd27a");
+  } else if (id === "double") {
+    x.lineWidth = 4 * u; x.strokeStyle = ink; x.fillStyle = rgb(0.55);
+    for (const [bx, by] of [[-19, 2], [-11, -22]]) { rr(x, bx * u, by * u, 26 * u, 22 * u, 4 * u); x.fill(); x.stroke(); }
+    num(x, "×2", 21 * u, 18 * u, 20 * u, "#ffd27a");
+  } else if (id === "back") {
+    x.lineWidth = 8 * u; x.strokeStyle = ink; x.beginPath(); x.moveTo(-20 * u, 14 * u); x.lineTo(6 * u, 14 * u); x.arc(6 * u, 0, 14 * u, Math.PI / 2, -Math.PI / 2, true); x.lineTo(-18 * u, -14 * u); x.stroke();
+    line(8, ink, [[-9, -24], [-20, -14], [-9, -4]]);
+  } else if (id === "cross") {
+    for (const [q, w] of [[25, 6], [15, 4]]) { x.lineWidth = w * u; x.strokeStyle = q > 20 ? rgba("p", 1) : ink; x.beginPath(); x.arc(0, 0, q * u, 0, TAU); x.stroke(); }
+    if (pair) num(x, String(pair), 0, 1 * u, 22 * u, "#fff"); else { x.fillStyle = "#fff"; x.beginPath(); x.arc(0, 0, 5 * u, 0, TAU); x.fill(); }
+  } else if (id === "safety") {
+    x.lineWidth = 4 * u; x.strokeStyle = ink; x.fillStyle = rgb(0.45);
+    x.beginPath(); x.moveTo(0, -27 * u); x.lineTo(23 * u, -17 * u); x.lineTo(20 * u, 10 * u); x.lineTo(0, 27 * u); x.lineTo(-20 * u, 10 * u); x.lineTo(-23 * u, -17 * u); x.closePath(); x.fill(); x.stroke();
+    num(x, label || "+10", 0, 0, 19 * u, "#fff");
+  } else if (id === "convoy") {
+    x.fillStyle = rgb(0.8); x.strokeStyle = ink; x.lineWidth = 3 * u; line(5, ink, [[-24, 2], [24, 2]]);
+    x.lineWidth = 3 * u; for (const k of [-1, 0, 1]) { rr(x, (k * 20 - 8) * u, -10 * u, 16 * u, 18 * u, 3 * u); x.fill(); x.stroke(); }
+    x.fillStyle = ink; for (const k of [-1, 0, 1]) { x.beginPath(); x.arc(k * 20 * u, 15 * u, 4.5 * u, 0, TAU); x.fill(); }
+  } else if (id === "any") {
+    num(x, "?", 0, 2 * u, 50 * u, "#ffc95c");
+  }
+  x.restore();
+}
+export const FONT = '"Sofia Sans Semi Condensed", system-ui, sans-serif';
+export function num(x, s, X, Y, size, fill, stroke = "rgba(6,14,26,.85)") {
+  x.font = `900 ${size}px ${FONT}`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+  x.lineWidth = size * 0.22; x.strokeStyle = stroke; x.strokeText(s, X, Y); x.fillStyle = fill; x.fillText(s, X, Y);
+}
+
+/* ---------- Crates, walls, floor, dock ---------- */
+const CRATE = { w: [[190, 142, 78], [120, 82, 44], [255, 206, 120]], r: [[196, 62, 72], [112, 28, 42], [255, 122, 126]], g: [[52, 158, 92], [22, 84, 52], [120, 255, 170]], b: [[50, 128, 196], [20, 62, 116], [130, 210, 255]], u: [[92, 104, 122], [48, 56, 72], [170, 186, 206]] };
+const css = (a, o = 1) => `rgba(${a[0]},${a[1]},${a[2]},${o})`;
+export function crate(x, c, v, X, Y, S, { signs = true, hidden = false } = {}) {
+  const [face, dark, edge] = CRATE[hidden ? "u" : c], u = S / 100, h = 37 * u, lift = 9 * u;
+  x.save(); x.translate(X, Y);
+  x.fillStyle = "rgba(2,8,18,.5)"; rr(x, -h - 2 * u, -h + 8 * u, h * 2 + 6 * u, h * 2 + 4 * u, 8 * u); x.fill();
+  x.fillStyle = css(dark); rr(x, -h, -h + lift - 4 * u, h * 2, h * 2, 7 * u); x.fill();           // side
+  const g = x.createLinearGradient(-h, -h, h, h); g.addColorStop(0, css(face.map(q => Math.min(255, q * 1.18)))); g.addColorStop(1, css(face.map(q => q * 0.8)));
+  x.fillStyle = g; rr(x, -h, -h - lift / 2, h * 2, h * 2 - 2 * u, 7 * u); x.fill();              // lid
+  x.lineWidth = 2.4 * u; x.strokeStyle = css(edge, 0.9); x.stroke();
+  x.translate(0, -lift / 2 - u);
+  x.strokeStyle = "rgba(0,0,0,.22)"; x.lineWidth = 2 * u; x.beginPath(); for (const k of [-12, 12]) { x.moveTo(-h + 4 * u, k * u); x.lineTo(h - 4 * u, k * u); } x.stroke();
+  x.strokeStyle = css(edge, 0.75); x.lineWidth = 3 * u; x.beginPath();                          // glowing circuit corners, as on the cover
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.moveTo(a * 28 * u, b * 14 * u); x.lineTo(a * 28 * u, b * 28 * u); x.lineTo(a * 14 * u, b * 28 * u); }
+  x.stroke();
+  if (hidden) num(x, "?", 0, 1 * u, 40 * u, "#dfe9f4");
+  else {
+    num(x, String(v), 0, signs && c !== "w" ? 9 * u : 2 * u, 31 * u, "#fff");
+    if (signs && c !== "w") { x.fillStyle = "#fff"; x.strokeStyle = "rgba(6,14,26,.75)"; x.lineWidth = 3 * u; sign(x, c, 0, -17 * u, 8.5 * u, false); sign(x, c, 0, -17 * u, 8.5 * u); }
+  }
+  x.restore();
+}
+export function wall(x, X, Y, S) {
+  const u = S / 100, h = 44 * u;
+  x.save(); x.translate(X, Y);
+  x.fillStyle = "#1a2230"; rr(x, -h, -h + 5 * u, h * 2, h * 2, 5 * u); x.fill();
+  const g = x.createLinearGradient(0, -h, 0, h); g.addColorStop(0, "#6b7788"); g.addColorStop(1, "#465062");
+  x.fillStyle = g; rr(x, -h, -h - 3 * u, h * 2, h * 2 - 2 * u, 5 * u); x.fill(); x.save(); x.clip();
+  x.strokeStyle = "rgba(12,18,28,.65)"; x.lineWidth = 3.4 * u; x.beginPath();
+  for (let r = 0; r < 4; r++) { const y = -h - 3 * u + (r + 1) * 22 * u; x.moveTo(-h, y); x.lineTo(h, y); for (let k = -2; k < 3; k++) { const bx = (k * 40 + (r % 2) * 20) * u; x.moveTo(bx, y - 22 * u); x.lineTo(bx, y); } }
+  x.stroke(); x.restore(); x.strokeStyle = "rgba(200,216,236,.35)"; x.lineWidth = 2 * u; rr(x, -h, -h - 3 * u, h * 2, h * 2 - 2 * u, 5 * u); x.stroke();
+  x.restore();
+}
+export function tile(x, X, Y, S, k) {
+  const u = S / 100, h = 47 * u;
+  const g = x.createLinearGradient(X, Y - h, X, Y + h); g.addColorStop(0, k % 2 ? "#364758" : "#3b4d5f"); g.addColorStop(1, k % 2 ? "#28374a" : "#2c3c50");
+  x.fillStyle = g; rr(x, X - h, Y - h, h * 2, h * 2, 7 * u); x.fill();
+  x.strokeStyle = "rgba(150,200,225,.16)"; x.lineWidth = 1.6 * u; x.stroke();
+  x.fillStyle = "rgba(180,215,235,.13)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
+}
+// The train seen from above. (X, Y) is where its headlight meets the board; d is the way it faces.
+export function locoTop(x, X, Y, S, d, on = 1) {
+  const u = S / 100; x.save(); x.translate(X, Y); x.rotate(d * Math.PI / 2);
+  const box = (a, b, w, h, r, c0, c1, line) => { const g = x.createLinearGradient(0, b * u, 0, (b + h) * u); g.addColorStop(0, c0); g.addColorStop(0.45, c1); g.addColorStop(1, c0); x.fillStyle = g; rr(x, a * u, b * u, w * u, h * u, r * u); x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = 2 * u; x.stroke(); } };
+  x.fillStyle = "rgba(2,8,18,.5)"; rr(x, -230 * u, -28 * u, 230 * u, 66 * u, 12 * u); x.fill();
+  box(-330, -30, 96, 60, 5, "#5a2a22", "#8c4632", "#c9803f");                       // flat car behind
+  box(-222, -32, 78, 64, 8, "#8a3423", "#c25a38", "#ffb870");                       // cab roof
+  box(-206, -16, 40, 32, 5, "#3c4a5c", "#67788c");
+  box(-146, -25, 118, 50, 14, "#1f3f4c", "#4d8fa0", "#ffcf7a");                     // boiler
+  for (const k of [-128, -92, -56]) box(k, -26, 7, 52, 2, "#9a6a24", "#ffd98a");
+  x.fillStyle = "#d99c3c"; x.beginPath(); x.arc(-104 * u, 0, 12 * u, 0, TAU); x.fill();
+  x.fillStyle = "#10151d"; x.strokeStyle = "#ffcf7a"; x.lineWidth = 4 * u; x.beginPath(); x.arc(-68 * u, 0, 12 * u, 0, TAU); x.fill(); x.stroke();
+  x.fillStyle = "#b5482e"; x.strokeStyle = "#ffb870"; x.lineWidth = 2 * u;           // cowcatcher
+  x.beginPath(); x.moveTo(-30 * u, -32 * u); x.lineTo(-14 * u, -27 * u); x.lineTo(0, 0); x.lineTo(-14 * u, 27 * u); x.lineTo(-30 * u, 32 * u); x.closePath(); x.fill(); x.stroke();
+  const l = x.createRadialGradient(-20 * u, 0, 1, -20 * u, 0, 18 * u); l.addColorStop(0, "#fffdf0"); l.addColorStop(0.55, `rgba(255,226,140,${0.55 + 0.45 * on})`); l.addColorStop(1, "#b5742a");
+  x.fillStyle = l; x.beginPath(); x.arc(-20 * u, 0, 15 * u, 0, TAU); x.fill(); x.strokeStyle = "#ffe7ae"; x.lineWidth = 3 * u; x.stroke();
+  x.restore();
+}
+
+// The train from the side, for the send-off. Units: the engine is about 300 wide and 170 tall, wheels on y = 0, nose at x = 0.
+export function locoSide(x, spin) {
+  const grad = (y0, y1, ...c) => { const g = x.createLinearGradient(0, y0, 0, y1); c.forEach((q, i) => g.addColorStop(i / (c.length - 1), q)); return g; };
+  const box = (a, b, w, h, r, fill, line = "#ffcf7a", lw = 3) => { x.fillStyle = fill; rr(x, a, b, w, h, r); x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = lw; x.stroke(); } };
+  x.lineJoin = "round"; x.lineCap = "round";
+  box(-296, -40, 270, 16, 4, "#8e3826", "#d98a52", 2);
+  box(-200, -112, 158, 66, 16, grad(-112, -46, "#8a98a6", "#3b4756", "#1c2530"), "#1a222c", 2);              // boiler
+  box(-196, -66, 96, 30, 6, grad(-66, -36, "#3f8f9c", "#1d5562"));                                          // teal tank
+  for (const k of [-188, -146, -104, -62]) box(k, -114, 8, 70, 2, grad(-114, -44, "#ffe2a0", "#c98a34"), null);
+  box(-50, -118, 22, 78, 8, grad(-118, -40, "#6fc0cc", "#22606c"));                                         // smokebox front
+  box(-88, -156, 24, 44, 4, grad(-156, -112, "#5a6674", "#28313d")); box(-94, -164, 36, 12, 4, "#d39a3e", "#ffe2a0", 2);
+  x.fillStyle = grad(-140, -108, "#ffe08e", "#b87a28"); x.beginPath(); x.arc(-128, -112, 18, Math.PI, 0); x.fill();
+  box(-286, -146, 90, 110, 6, grad(-146, -36, "#3f8f9c", "#174853"));                                        // cab
+  box(-296, -162, 110, 22, 11, grad(-162, -140, "#d8683e", "#8e3423"), "#ffb870");
+  box(-274, -130, 28, 36, 5, "#ffd980"); box(-238, -130, 28, 36, 5, "#ffd980");
+  x.fillStyle = "#4a3021"; x.beginPath(); x.arc(-222, -108, 9, 0, TAU); x.fill(); rr(x, -233, -122, 24, 8, 3); x.fill(); x.fillStyle = "#7fe9dc"; x.beginPath(); x.arc(-218, -108, 3.4, 0, TAU); x.fill();   // the driver
+  x.fillStyle = "#b5482e"; x.strokeStyle = "#ffb870"; x.lineWidth = 2; x.beginPath(); x.moveTo(-34, -40); x.lineTo(-14, -40); x.lineTo(4, -3); x.lineTo(-34, -3); x.closePath(); x.fill(); x.stroke();
+  x.beginPath(); for (const k of [-28, -20, -12]) { x.moveTo(k, -38); x.lineTo(k + 8, -5); } x.stroke();
+  box(-42, -142, 26, 26, 8, "#d39a3e"); x.fillStyle = "#fffbe6"; x.beginPath(); x.arc(-18, -129, 10, 0, TAU); x.fill();
+  const wheel = (cx, r) => { x.fillStyle = "#1c1f27"; x.beginPath(); x.arc(cx, -r, r, 0, TAU); x.fill(); x.strokeStyle = "#d39a3e"; x.lineWidth = 3; x.stroke(); x.strokeStyle = "#c04a36"; x.lineWidth = 4; for (let k = 0; k < 4; k++) { const a = spin + k * Math.PI / 4; x.beginPath(); x.moveTo(cx - Math.cos(a) * r * 0.72, -r - Math.sin(a) * r * 0.72); x.lineTo(cx + Math.cos(a) * r * 0.72, -r + Math.sin(a) * r * 0.72); x.stroke(); } x.fillStyle = "#ffcf7a"; x.beginPath(); x.arc(cx, -r, 4, 0, TAU); x.fill(); };
+  for (const c of [-262, -206, -150]) wheel(c, 24); for (const c of [-94, -58]) wheel(c, 15);
+  x.strokeStyle = "#c9d4de"; x.lineWidth = 6; x.beginPath(); const rx = Math.cos(spin) * 13, ry = -24 + Math.sin(spin) * 13; x.moveTo(-262 + rx, ry); x.lineTo(-150 + rx, ry); x.stroke();
+}
+export function carSide(x, w, spin) {   // right-hand coupling at x = 0
+  x.fillStyle = "#8a3a28"; x.strokeStyle = "#e09a5c"; x.lineWidth = 2.5; rr(x, -w + 6, -34, w - 12, 14, 4); x.fill(); x.stroke();
+  x.strokeStyle = "#2a313c"; x.lineWidth = 5; x.beginPath(); x.moveTo(-w - 4, -26); x.lineTo(4, -26); x.stroke();
+  for (const c of [-w + 28, -w + 54, -54, -28]) { x.fillStyle = "#1c1f27"; x.beginPath(); x.arc(c, -11, 11, 0, TAU); x.fill(); x.strokeStyle = "#d39a3e"; x.lineWidth = 2.5; x.stroke(); x.strokeStyle = "#8492a2"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(c - Math.cos(spin) * 7, -11 - Math.sin(spin) * 7); x.lineTo(c + Math.cos(spin) * 7, -11 + Math.sin(spin) * 7); x.stroke(); }
+}
+
+/* ---------- Permit and inspection icons ---------- */
+export function badge(x, id, X, Y, S, bad = false) {
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
+  const g = x.createLinearGradient(0, -46 * u, 0, 46 * u); if (bad) { g.addColorStop(0, "#8e2f2a"); g.addColorStop(1, "#4c1718"); } else { g.addColorStop(0, "#1f6a76"); g.addColorStop(1, "#123c4c"); }
+  x.fillStyle = g; rr(x, -44 * u, -44 * u, 88 * u, 88 * u, 18 * u); x.fill(); x.lineWidth = 5 * u; x.strokeStyle = bad ? "#ff9a72" : "#ffc95c"; x.stroke();
+  x.strokeStyle = "#fff3d6"; x.fillStyle = "#fff3d6"; x.lineWidth = 7 * u;
+  const L = (...p) => { x.beginPath(); p.forEach((q, i) => q === null ? 0 : i === 0 || p[i - 1] === null ? x.moveTo(q[0] * u, q[1] * u) : x.lineTo(q[0] * u, q[1] * u)); x.stroke(); };
+  const A = (cx, cy, r, a = 0, b = TAU, fill) => { x.beginPath(); x.arc(cx * u, cy * u, r * u, a, b); fill ? x.fill() : x.stroke(); };
+  const B = (a, b, w, h, fill) => { rr(x, a * u, b * u, w * u, h * u, 4 * u); fill ? x.fill() : x.stroke(); };
+  const T = (s, size, px = 0, py = 3) => num(x, s, px * u, py * u, size * u, "#fff3d6", "transparent");
+  switch (id) {
+    case "night": x.beginPath(); x.arc(0, 0, 25 * u, 0.9, 5.0); x.quadraticCurveTo(-8 * u, 2 * u, 15 * u, 20 * u); x.fill(); break;
+    case "jit": A(0, 2, 25); L([0, -12], [0, 2], [10, 9]); L([-6, -32], [6, -32]); break;
+    case "ftl": B(-32, -16, 36, 28, 1); B(8, -6, 22, 18); A(-18, 20, 6, 0, TAU, 1); A(18, 20, 6, 0, TAU, 1); break;
+    case "wrap": A(0, 0, 24, 0.5, 5.6); L([12, -26], [21, -14], [7, -8]); break;
+    case "customs": ["r", "g", "b"].forEach((c, k) => { x.fillStyle = rgba(c); sign(x, c, (k - 1) * 23 * u, 0, 10 * u); }); break;
+    case "fragile": L([-18, -26], [18, -26], [13, -4], [0, 6], [-13, -4], [-18, -26], null, [0, 6], [0, 26], null, [-12, 27], [12, 27]); L([4, -24], [-3, -14], [5, -8]); break;
+    case "bulk": for (const [a, b] of [[-28, 2], [2, 2], [-13, -26]]) B(a, b, 24, 24, 1); break;
+    case "light": B(-25, -25, 50, 50); T("+1", 34); break;
+    case "backhaul": L([24, 14], [-20, 14], null, [-8, 3], [-20, 14], [-8, 25]); L([-24, -14], [20, -14], null, [8, -25], [20, -14], [8, -3]); break;
+    case "split": L([-28, 0], [0, 0], [24, -22], null, [0, 0], [27, 0], null, [0, 0], [24, 22]); break;
+    case "overtime": T("+1", 46); break;
+    case "mystery": T("?", 62); break;
+    case "nomirror": L([-20, 20], [20, -20]); x.strokeStyle = "#ff9a72"; A(0, 0, 29); L([-20, -20], [20, 20]); break;
+    case "blocked": for (const k of [-1, 0, 1]) B(k * 22 - 9, -9, 18, 18, 1); L([-30, -22], [30, -22], null, [-30, 22], [30, 22]); break;
+    case "hidden": A(0, 0, 13); x.beginPath(); x.moveTo(-31 * u, 0); x.quadraticCurveTo(0, -36 * u, 31 * u, 0); x.quadraticCurveTo(0, 36 * u, -31 * u, 0); x.stroke(); L([-24, 24], [24, -24]); break;
+    case "small": T("3", 60); break;
+    case "moving": L([-26, 0], [26, 0], null, [-15, -11], [-26, 0], [-15, 11], null, [15, -11], [26, 0], [15, 11]); break;
+    case "spin": A(0, 0, 22, -2.6, 2.0); L([-30, -22], [-19, -11], [-7, -23]); break;
+  }
+  x.restore();
+}
