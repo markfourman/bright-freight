@@ -268,3 +268,12 @@ test("new stock costs one more each time, and starts again in the next shop", ()
   s = R.act({ ...R.act(s, ["n"]), phase: "won", coins: 9 }, ["o"]); assert.equal(R.rerollCost(s), 1);
 });
 test("the shop suggests removing a plain piece", () => { assert.equal(R.weakest(R.START_DECK), "mirror"); assert.equal(R.weakest(["mirror", "mirror", "prism", "red", "red", "red"]), "red"); assert.equal(R.weakest(["prism", "convoy"]), "prism"); });
+
+test("placing one cross-dock brings the other to the hand", () => {
+  const s0 = { ...R.newRun("7K3QPM"), goal: 1e9 }, free = s0.board.cells.flatMap((c, k) => c ? [] : [k]), n = (s, q = "hand") => s[q].filter(g => g === "cross").length;
+  const bought = { ...s0, hand: ["cross", "red", "mirror", "red", "blue"], pile: ["mirror", "green", "cross"] }; let s = R.act(bought, ["p", 0, free[0]]); assert.deepEqual([n(s), n(s, "pile"), s.hand.length], [1, 0, 5]);
+  s = R.act(s, ["p", s.hand.indexOf("cross"), free[1]]); assert.deepEqual([n(s), s.placed], [0, 2], "a full pair needs no more");
+  s = R.act({ ...s0, hand: ["any", "red"], pile: [] }, ["p", 0, free[0], "cross"]); assert.equal(n(s), 1, "Mystery load gives the pair too"); s = R.act(s, ["p", 1, free[1]]); assert.equal(n(s), 0);
+  s = R.act({ ...s0, hand: ["cross", "cross"], pile: ["cross"] }, ["p", 0, free[0]]); assert.deepEqual([n(s), n(s, "pile")], [1, 1], "already in hand");
+  s = R.act({ ...s0, hand: ["cross"], pile: [] }, ["p", 0, free[0]]); assert.equal(n(s), 0, "none out of nowhere");
+});

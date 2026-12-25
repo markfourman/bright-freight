@@ -21,7 +21,7 @@ export default {
   express: "Express", express_d: "Multiplier +3 when light hits it. Most glass gives only +1.",
   double: "Double stack", double_d: "The next crate the light hits pays double.",
   back: "Return lane", back_d: "Sends the light straight back the way it came.",
-  cross: "Cross-dock", cross_d: "Comes as a pair. Light goes in one and comes out of the other. Multiplier +2.",
+  cross: "Cross-dock", cross_d: "Works as a pair: place one and the other joins your hand. Light goes in one and comes out of the other. Multiplier +2.", crossNew: "Now place the other one where the light should come out.",
   safety: "Safety stock", safety_d: "Grows by 10 cargo each shot. Pays it all if light hits it on your last shot.",
   convoy: "Convoy", convoy_d: "Multiplier +1, and +1 more for each piece of glass right beside it.",
   any: "Mystery load", any_d: "Becomes any glass you choose.",

@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 8;
+export const RULES_VERSION = 9;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -388,6 +388,11 @@ const MOVES = {
 };
 function rollOn(s, p, two) { const d = { ...s.board.dock }; for (let k = two ? 2 : 1; k > 0; k--) do d.i = (d.i + 1) % SIZE; while (s.board.cells[at(...dockCell(d))]?.wall); p.dock = d; }
 
+// Cross-docks work in pairs. While one is alone on the board, the other comes to the hand: from the pile, or new if it was made from Mystery load.
+function partner(s, wild) {
+  if (s.board.cells.filter(c => c?.glass === "cross").length % 2 === 0 || s.hand.includes("cross") || s.held.includes("cross")) return;
+  const k = s.pile.indexOf("cross"); if (k >= 0) s.pile.splice(k, 1); else if (!wild) return; s.hand.push("cross");
+}
 function refill(s) { while (s.hand.length < s.handSize && s.pile.length) s.hand.push(s.pile.shift()); }
 
 export function makeShop(s) {
@@ -415,13 +420,13 @@ export function act(state, move) {
   const s = clone(state), [k, a, b, c] = move;
   if (s.phase === "play") {
     if (k === "p") {
-      let g = s.hand[a];
+      let g = s.hand[a]; const h = g;
       if (!g || s.placed >= PLACE_MAX) return null;
       if (g === "any") { if (!GLASS[c] || (c === "mirror" && noMirror(s))) return null; g = c; }
       if (!canPlace(s, b, g)) return null;
       s.hand.splice(a, 1);
       s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(g === "safety" ? { stock: 0 } : {}), ...(s.plan?.cols?.includes(b % SIZE) ? { jam: 1 } : {}) };
-      s.placed++; s.turn.push(move);
+      if (g === "cross") partner(s, h === "any"); s.placed++; s.turn.push(move);
       return s;
     }
     if (k === "t") {
@@ -508,7 +513,7 @@ function fire(s) {
   if (plan?.dock) s.board.dock = plan.dock;
   if (plan?.nest && res.ends >= 3) s.held.push(plan.nest);   // three beams win the stolen piece back
   s.hand.push(...s.held); s.held = [];
-  refill(s); makePlan(s);
+  partner(s); refill(s); makePlan(s);
   return s;
 }
 

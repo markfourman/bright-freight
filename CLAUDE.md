@@ -10,6 +10,7 @@
 - Every word lives in `src/lang/en.js`, `fr.js` and `ru.js`, with the same keys. Leave 40% extra room for French and Russian.
 - Dragging: the square under the finger is the one that counts (tested on 12 phone sizes, both hands). The piece is drawn large on the board (`marker.big` in `view.js`) with its row and column lit. "Short reach" (`set.reach`, off) is the old way: small slides steer the marker.
 - New glass may go on top of glass from an earlier shot (`covers` in `rules.js`; `cell.old` is set when firing). Never on jammed, locked or boarded squares, or on the same piece. The old piece stays in the deck. Taught once, outside boss fights (`overHelps`).
+- A cross-dock never stays alone: placing one brings its partner to the hand (`partner` in `rules.js`), from the pile, or a new one if it came from Mystery load (tested).
 - New stock costs 1 more each time in the same shop: use `rerollCost`. `weakest` picks the piece the shop suggests removing.
 - Nothing may cover the board while placing, apart from the piece being dragged. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).

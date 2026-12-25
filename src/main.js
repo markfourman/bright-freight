@@ -252,7 +252,7 @@ function put(i) {
   if (card === "any" && !ui.any) { pickAny(() => put(i)); return false; }
   const g = ui.any || card, old = s.board.cells[i]; if (!R.canPlace(s, i, g)) { snd.play("no"); buzz(30); toast(t(!old ? "shutTight" : old.jam ? "jammed" : "noSquare")); return false; }
   if (!act(card === "any" ? ["p", ui.sel, i, ui.any] : ["p", ui.sel, i])) { snd.play("no"); toast(t("noPlace")); return false; }
-  advance(); clearSel(); if (old) { view.shatter([i]); snd.play("shatter"); } ui.tip = R.GLASS[g].rot > 1 ? `<b>${t(g)}.</b> ${t(run.s.board.cells[i].jam ? "jammed" : "hintTurn")}` : ""; snd.play("place"); buzz(12); paint(); return true;
+  advance(); clearSel(); if (old) { view.shatter([i]); snd.play("shatter"); } ui.tip = R.GLASS[g].rot > 1 ? `<b>${t(g)}.</b> ${t(run.s.board.cells[i].jam ? "jammed" : "hintTurn")}` : g === "cross" && run.s.hand.includes("cross") && run.s.board.cells.filter(c => c?.glass === "cross").length % 2 ? `<b>${t(g)}.</b> ${t("crossNew")}` : ""; snd.play("place"); buzz(12); paint(); return true;
 }
 function tapCell(i) {
   if (ui.busy || i < 0) return; snd.start(); if (ui.aim) { clearSel(); ui.tip = ""; return paint(); } const s = run.s, c = s.board.cells[i]; const lay = ui.sel >= 0 && (!c || R.canPlace(s, i, ui.any || s.hand[ui.sel])); if (step() && !lay && !allow("turn", i)) return; ui.cur = i;
