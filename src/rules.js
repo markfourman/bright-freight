@@ -512,8 +512,9 @@ function arrive(s, goods, lit) {
   for (const e of beam) if (e.k === "pass" && !shut(e.i)) for (const d of [e.d + 1, e.d + 3]) for (let x = e.i % SIZE + DX[d % 4], y = Math.floor(e.i / SIZE) + DY[d % 4]; inside(x, y) && !cells[at(x, y)]?.wall && !cells[at(x, y)]?.glass && !shut(at(x, y)); x += DX[d % 4], y += DY[d % 4]) near.add(at(x, y));   // squares one mirror could reach
   if (s.due?.length) { for (const i of s.due.shift()) { const { c, v } = left.shift(); cells[i] = { crate: c, v }; s.moved.in.push(i); } }   // only the tutorial says where they go
   let open = [...path].filter(i => !cells[i] && !shut(i)).length;
-  [i => !shut(i) && !lit.has(i) && !marked(i) && near.has(i), i => !shut(i) && !lit.has(i) && !marked(i), i => !shut(i) && !lit.has(i), i => !shut(i), () => true].forEach((fits, k) => {
-    for (const i of shuffle(r, cellsWhere(s, (c, q) => !c && fits(q)))) { if (!left.length) return; if (path.has(i)) { if (k < 4 && open <= KEEP) continue; open--; } const { c, v } = left.shift(); cells[i] = { crate: c, v }; s.moved.in.push(i); }
+  const clear = i => !shut(i) && !lit.has(i) && !marked(i), beside = i => s.powers.includes("fog") && DX.some((dx, d) => { const x = i % SIZE + dx, y = Math.floor(i / SIZE) + DY[d]; return inside(x, y) && path.has(at(x, y)); });   // the Fog Lamp pays for crates beside the light, so they don't land there for free
+  [i => clear(i) && near.has(i) && !beside(i), i => clear(i) && !beside(i), clear, i => !shut(i) && !lit.has(i), i => !shut(i), () => true].forEach((fits, k) => {
+    for (const i of shuffle(r, cellsWhere(s, (c, q) => !c && fits(q)))) { if (!left.length) return; if (path.has(i)) { if (k < 5 && open <= KEEP) continue; open--; } const { c, v } = left.shift(); cells[i] = { crate: c, v }; s.moved.in.push(i); }
   });
   s.seen = [...s.seen.filter(i => cells[i]?.crate && !s.moved.in.includes(i)), ...s.moved.in];
 }
