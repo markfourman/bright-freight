@@ -15,6 +15,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";"
 const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "dark", hand: "right", taught: false };
 let set = { ...DEF, ...store.get("set", {}) };
 const view = new View($("cv")), snd = new Sound();
+view.level = store.get("level", "high"); view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
 let run = null;                                  // { seed, mode, day, toBeat, practice, moves, s, done }
 let ui = { sel: -1, any: null, busy: false, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
 
@@ -25,9 +26,11 @@ const pic = (kind, id, extra = "") => `<canvas width="128" height="128" data-pic
 function paintPics(root) { for (const c of root.querySelectorAll("canvas[data-pic]")) { const x = c.getContext("2d"), { pic: kind, id } = c.dataset; x.clearRect(0, 0, 128, 128); if (kind === "glass") D.glass(x, id, 64, 62, 146, { signs: set.signs }); else D.badge(x, id, 64, 64, 132, kind === "bad"); } }
 const saveRun = () => run ? store.set("run", run) : store.del("run");
 const buzz = p => { if (!set.vib) return; try { if (window.BFNative?.vibrate) window.BFNative.vibrate([].concat(p).join(",")); else navigator.vibrate?.(p); } catch { } };
-let toastT; function toast(s) { // sits on the hint line, so it never covers a square of the board
-  const e = $("toast"), game = B.dataset.screen === "game" && !dlg.open; (dlg.open ? dlg : B).append(e); e.style.cssText = ""; if (game) { const r = $("info").getBoundingClientRect(); e.style.left = r.left + r.width / 2 + "px"; e.style.bottom = innerHeight - r.bottom + 2 + "px"; e.style.maxWidth = r.width + "px"; }
-  e.textContent = s; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1900);
+let toastT; const hushed = () => [$("info"), $("sh")]; function toastOff() { clearTimeout(toastT); $("toast").classList.remove("on"); hushed().forEach(e => e.classList.remove("hush")); }
+function toast(s) { // takes the place of the hint line or the sheet's heading, so it never covers the board, text or a button
+  toastOff(); const e = $("toast"), over = dlg.open ? $("sh") : B.dataset.screen === "game" ? $("info") : null; (dlg.open ? dlg : B).append(e); e.style.cssText = "";
+  if (over) { const r = over.getBoundingClientRect(), d = dlg.open ? dlg.getBoundingClientRect() : { left: 0, top: 0 }; e.style.left = r.left - d.left + r.width / 2 + "px"; e.style.top = r.top - d.top + r.height / 2 + "px"; e.style.maxWidth = r.width + "px"; over.classList.add("hush"); }
+  e.textContent = s; e.classList.add("on"); toastT = setTimeout(toastOff, 1900);
 }
 const C = () => lang() === "fr" ? " : " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
@@ -69,7 +72,7 @@ function paint() {
   const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = insp();
   $("hud").innerHTML = `<div class="top"><button class="ic" data-a="menu" aria-label="${t("menu")}">${svg("menu")}</button><div class="where"><b>${t("zone" + zone())}</b><span>${t("orderOf", s.order + 1, R.ORDERS)}${run.mode === "daily" ? " · " + t(run.practice ? "practice" : "daily") : ""}</span></div><div class="purse" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</div></div>
     <div class="score"><b id="sc">${num(s.score)}</b><span>/ ${num(tg)}</span><div class="pips" aria-label="${t("shots")}: ${shots - s.shot}">${Array.from({ length: shots }, (_, i) => `<i class="${i >= s.shot ? "on" : ""}"></i>`).join("")}</div></div><div class="bar ${s.score >= tg ? "done" : ""}"><i id="bar" style="width:${Math.min(100, 100 * s.score / tg)}%"></i></div>
-    ${boss || s.permits.length ? `<div class="chips">${boss ? `<button data-a="about" data-id="${boss}" data-k="bad">${pic("bad", boss)}<span>${t(boss)}</span></button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" aria-label="${t(p)}">${pic("permit", p)}</button>`).join("")}</div>` : ""}`;
+    ${boss || s.permits.length ? `<div class="chips">${boss ? `<button data-a="about" data-id="${boss}" data-k="bad" aria-label="${t(boss)}">${pic("bad", boss)}${s.permits.length < 4 ? `<span>${t(boss)}</span>` : ""}</button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" aria-label="${t(p)}">${pic("permit", p)}</button>`).join("")}</div>` : ""}`;
   $("hand").setAttribute("aria-label", t("hand")); $("board").setAttribute("aria-label", t("board"));
   $("hand").innerHTML = s.hand.map((g, i) => `<button class="card" data-i="${i}" aria-label="${t(g)}. ${t(g + "_d")}">${pic("glass", g)}</button>`).join("");
   $("acts").innerHTML = `<button class="btn undo" data-a="undo" aria-label="${t("undo")}">${svg("undo")}</button><button class="btn swap" data-a="swap">${t("swap")} ${s.swaps}</button><button class="btn go fire" data-a="fire">${t("fire")}</button>`;
@@ -169,7 +172,7 @@ function shop(fresh) {
     do: k => {
       if (k === "reroll" && act(["r"])) { snd.play("swap"); shop(); }
       if (k === "scrap" && act(["x", s.deck.indexOf(ui.scrap)])) { ui.scrap = null; snd.play("swap"); shop(); }
-      if (k === "next" && act(["n"])) { ui.scrap = null; clearSel(); ui.tip = ""; closeSheet(); snd.setPlace(zone(), !!insp()); view.reset(); place(); paint(); requestAnimationFrame(() => { place(); refresh(); }); const b = insp(); if (b) { ui.tip = `<b>${t(b)}.</b> ${t(b + "_d")}`; info(); toast(t("inspection") + C() + t(b)); } if (ui.kbd) focusHand(); }
+      if (k === "next" && act(["n"])) { ui.scrap = null; clearSel(); ui.tip = ""; closeSheet(); snd.setPlace(zone(), !!insp()); view.reset(); place(); paint(); requestAnimationFrame(() => { place(); refresh(); }); const b = insp(); if (b) { ui.tip = `<b>${t(b)}.</b> ${t(b + "_d")}`; info(); say(t("inspection") + C() + t(b) + ". " + t(b + "_d")); } if (ui.kbd) focusHand(); }
     },
   }, { locked: true, keep });
 }
@@ -197,11 +200,12 @@ async function copy(s) { try { await navigator.clipboard.writeText(s); toast(t("
 /* ---------- Sheets ---------- */
 let on = {}, locked = false, guard = 0;
 function sheet(head, html, handlers = {}, o = {}) {
+  if (!dlg.open) toastOff();
   $("sh").textContent = head; $("sb").innerHTML = html; on = handlers; locked = !!o.locked; $("sx").hidden = locked; $("sx").innerHTML = svg("x"); $("sx").setAttribute("aria-label", t("close"));
   if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit($("sb"));
   const first = o.keep ? null : $("sb").querySelector("button:not(:disabled),input,a"); if (ui.kbd && first) first.focus({ preventScroll: true }); else if (!ui.kbd) { document.activeElement?.blur?.(); }
 }
-function closeSheet() { if (dlg.open) dlg.close(); on = {}; locked = false; if (B.dataset.screen === "title") nav(); }
+function closeSheet() { if (dlg.open) { toastOff(); dlg.close(); } on = {}; locked = false; if (B.dataset.screen === "title") nav(); }
 function ask(text, yes, fn) { sheet(yes, `<p>${text}</p><div class="row"><button class="btn" data-do="no">${t("cancel")}</button><button class="btn go" data-do="yes">${yes}</button></div>`, { do: k => { closeSheet(); if (k === "yes") fn(); } }); }
 dlg.addEventListener("cancel", e => { e.preventDefault(); if (!locked) closeSheet(); });
 dlg.addEventListener("click", e => {
@@ -244,7 +248,7 @@ function settings() {
   const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k)}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
   const keep = dlg.open && $("sh").textContent === t("settings") ? $("sb").scrollTop : 0;
   sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["dark", t("dark")], ["light", t("light_t")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.0.0 · ${EMAIL}</p>`, {
-    set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
+    set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; if (key === "quality" && v === "auto") { view.level = "high"; store.del("level"); } saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
     do: () => ask(t("eraseAsk"), t("erase"), async () => { try { if (Online.joined) await Online.leave(); } catch { return toast(t("eraseOffline")); } store.wipe(); set = { ...DEF }; run = null; saveSet(); title(); toast(t("erased")); }),
   }, { keep });
 }

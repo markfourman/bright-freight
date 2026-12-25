@@ -4,7 +4,7 @@ import * as D from "./draw.js";
 import { Fx } from "./fx.js";
 import { paintScene, ambient } from "./scene.js";
 const { rgba } = D, PAD = 0.62, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) ** 3;
-const LEVELS = { low: { dpr: 1, max: 450, bloom: 0 }, medium: { dpr: 1.5, max: 900, bloom: 0 }, high: { dpr: 2.25, max: 1600, bloom: 1 } };
+const LEVELS = { low: { dpr: 1, max: 450, bloom: 0 }, medium: { dpr: 1.5, max: 900, bloom: 0 }, high: { dpr: 2, max: 1600, bloom: 1 } };
 const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 export class View {
@@ -68,7 +68,7 @@ export class View {
     this.update(dt); this.fx.step(dt); this.render(); this.dirty = false;
   }
   // Quality only ever steps down, and only when the phone is clearly struggling.
-  auto(ms) { if (this.opt.quality !== "auto") return; this.slow = (this.slow ?? 16) * 0.96 + ms * 0.04; this.seen = (this.seen || 0) + 1; if (this.seen > 50 && this.slow > 23 && this.level !== "low") { this.level = this.level === "high" ? "medium" : "low"; this.seen = 0; this.slow = 16; this.resize(); if (this.shot) this.shot.lit.clear(); } }
+  auto(ms) { if (this.opt.quality !== "auto") return; this.slow = (this.slow ?? 16) * 0.96 + ms * 0.04; this.seen = (this.seen || 0) + 1; if (this.seen > 24 && this.slow > 23 && this.level !== "low") { this.level = this.level === "high" ? "medium" : "low"; this.seen = 0; this.slow = 16; this.onLevel?.(this.level); this.resize(); if (this.shot) this.shot.lit.clear(); } }
   update(dt) {
     const q = this.shot, S = this.S;
     if (q) {

@@ -55,10 +55,10 @@ const glassTests = {
 };
 const c1 = { "1,2": g("mirror", 0), "1,1": crate() };
 const permitTests = {
-  night() { const w = { "1,2": { wall: 1 }, "2,2": crate() }; assert.equal(run(w).cargo, 0); const r = run(w, { permits: ["night"] }); assert.equal(r.cargo, 10); assert.equal(r.chain, 7); assert.equal(R.shotsAllowed({ permits: ["night"] }), 2); },
+  night() { const w = { "1,2": { wall: 1 }, "2,2": crate() }; assert.equal(run(w).cargo, 0); const r = run(w, { permits: ["night"] }); assert.equal(r.cargo, 10); assert.equal(r.chain, 9); assert.equal(R.shotsAllowed({ permits: ["night"] }), 2); },
   jit() { assert.equal(run(c1, { permits: ["jit"], shot: 0 }).chain, 1); assert.equal(run(c1, { permits: ["jit"], shot: 1 }).chain, 1); assert.equal(run(c1, { permits: ["jit"], shot: 2 }).chain, 6); },
   ftl() { const h = Array(5).fill("red"); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: h }).chain, 7); assert.equal(run(c1, { permits: ["ftl"], placed: 1, hand: h }).chain, 2); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: ["red"] }).chain, 2); },
-  wrap() { const w = { "1,2": g("mirror", 0), "1,4": crate() }; assert.equal(run(w).cargo, 0); assert.equal(run(w, { permits: ["wrap"] }).cargo, 10); assert.equal(run({ "2,2": g("splitter"), "2,1": crate(), "2,3": crate() }, { permits: ["wrap"] }).cargo, 30); },
+  wrap() { const w = { "1,2": g("mirror", 0), "1,4": crate() }; assert.equal(run(w).cargo, 0); assert.equal(run(w, { permits: ["wrap"] }).cargo, 10); assert.equal(run(w, { permits: ["wrap"], shot: 2 }).cargo, 0); assert.equal(run({ "2,2": g("splitter"), "2,1": crate(), "2,3": crate() }, { permits: ["wrap"] }).cargo, 30); },
   customs() { assert.equal(run({ "2,2": crate() }, { permits: ["customs"] }).cargo, 0); assert.equal(run({ "1,2": g("red"), "2,2": crate("r"), "3,2": crate("w") }, { permits: ["customs"] }).cargo, 60); },
   fragile() {
     assert.equal(run(c1, { permits: ["fragile"] }).chain, 6);

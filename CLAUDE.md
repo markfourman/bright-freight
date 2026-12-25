@@ -1,0 +1,59 @@
+# Bright Freight: notes for later sessions
+
+`PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. Store title: **Bright Freight: Light Puzzle**.
+
+## Rules that must hold
+
+- **Never commit the Android signing key or its password.** `.gitignore` blocks the usual names; check anyway.
+- No Android build until Mark has given feedback on the web version and says to start.
+- `src/rules.js` never touches the screen, the clock or `Math.random`. The same seed and moves must always give the same score, or saved games, challenge codes and leaderboard checks break. After release, changing a rule changes old codes.
+- Every word lives in `src/lang/en.js`, `fr.js` and `ru.js`, with the same keys. Leave 40% extra room for French and Russian.
+- Nothing may cover the board while placing. Messages take the place of the hint line, or of the heading in a sheet.
+- No more than three big flashes a second (`src/fx.js`, tested).
+- Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
+- `index.html` and `sw.js` are built files. Edit `src/`, then run `npm run build`, and commit both.
+
+## Files
+
+| File | Job |
+|---|---|
+| `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
+| `src/bot.js` | Computer player used for balance and tests |
+| `src/main.js` | Screens, controls, saving, shop, settings |
+| `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
+| `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; the three places; fireworks |
+| `src/sound.js` | Music and notes, made in code |
+| `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
+| `src/lang/*.js`, `src/text.js` | Words |
+| `tools/build.mjs` | Makes the single `index.html` and `sw.js` |
+| `tools/autoplay.mjs` | Balance report: `npm run autoplay -- 3000 docs/balance.md` |
+| `tools/verify.mjs` | Finds made-up leaderboard scores in a Firebase export |
+| `LICENSE-FONT.txt` | Licence for the font inside `index.html`; keep it with the game |
+| `firebase-rules.json`, `online.json` | Leaderboard rules and settings (settings empty means off) |
+
+GitHub Pages serves the `main` branch.
+
+## Tests
+
+- `npm test`: rules, words, flashing. Seconds.
+- `node tests/browser-checks.mjs [name]`: saving, offline, controls, settings, leaderboard with a stand-in server, send-off time.
+- `node tests/browser-runs.mjs <folder> <part> <parts>`: 18 full runs with screenshots. Use 6 parts side by side.
+- `node tests/speed.mjs`: frame rate on this computer, not a phone.
+
+Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cloud sessions keep it. Elsewhere, change that line in `tests/helpers.mjs`.
+
+## Where the game differs from the PRD
+
+Changed because of the auto-player's results or Mark's later message:
+
+- The light comes from a train's headlight, and beaten orders end with the train leaving.
+- Targets are 100, 180, 300, 500, 800, 1,300, 2,100, 3,400 and 5,800, not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
+- Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
+- Night shift also adds 8 chain for each wall passed. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
+- Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
+
+## Turning on leaderboards
+
+1. Mark makes a **new** Firebase project (not Crossdock's or Capcar's), with Realtime Database and anonymous sign-in.
+2. Paste `firebase-rules.json` into the database rules.
+3. Fill `online.json`: `{"databaseURL": "https://….firebaseio.com", "apiKey": "…"}`. These two values are public by design.

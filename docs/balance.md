@@ -7,50 +7,50 @@ Runs per player: 3000. Targets: 100, 180, 300, 500, 800, 1300, 2100, 3400, 5800
 | Player | Share of moves noticed | Beats order 1 | Beats zone 1 | Beats zone 2 | Wins the run |
 |---|--:|--:|--:|--:|--:|
 | newcomer | 3% | 65% | 8% | 0% | 0% |
-| casual | 12% | 97% | 57% | 11% | 1% |
-| careful | 50% | 100% | 87% | 47% | 14% |
-| sharp | 100% | 100% | 89% | 57% | 21% |
-| careful, shops well | 50% | 100% | 95% | 87% | 70% |
+| casual | 12% | 97% | 57% | 9% | 0% |
+| careful | 50% | 100% | 87% | 46% | 11% |
+| sharp | 100% | 100% | 88% | 56% | 17% |
+| careful, shops well | 50% | 100% | 95% | 84% | 57% |
 
 How often each order is beaten by those who reach it, and the middle score there:
 
 | Order | Target | newcomer | casual | careful | sharp | careful, shops well |
 |---|--:|--:|--:|--:|--:|--:|
 | 1 | 100 | 65% (120) | 97% (140) | 100% (160) | 100% (180) | 100% (160) |
-| 2 | 180 | 45% (160) | 87% (240) | 98% (260) | 98% (250) | 98% (320) |
-| 3 | 300 | 27% (180) | 68% (350) | 89% (440) | 91% (450) | 97% (560) |
-| 4 | 500 | 38% (360) | 69% (600) | 89% (784) | 92% (832) | 98% (1120) |
-| 5 | 800 | 18% (480) | 58% (880) | 82% (1190) | 87% (1260) | 98% (1680) |
-| 6 | 1300 | 6% (580) | 46% (1190) | 74% (1728) | 80% (1840) | 96% (2508) |
-| 7 | 2100 | 100% (4260) | 50% (2100) | 81% (3080) | 83% (3200) | 97% (3840) |
-| 8 | 3400 | 0% (1650) | 49% (3348) | 75% (4375) | 78% (4620) | 95% (5920) |
-| 9 | 5800 | none | 22% (2815) | 49% (5580) | 58% (6255) | 88% (9090) |
+| 2 | 180 | 45% (160) | 87% (240) | 98% (264) | 98% (264) | 98% (320) |
+| 3 | 300 | 27% (180) | 68% (350) | 90% (440) | 90% (460) | 97% (567) |
+| 4 | 500 | 42% (422) | 69% (600) | 89% (780) | 92% (840) | 97% (1100) |
+| 5 | 800 | 25% (486) | 58% (860) | 82% (1170) | 87% (1248) | 97% (1633) |
+| 6 | 1300 | 15% (726) | 38% (1013) | 73% (1680) | 79% (1840) | 94% (2380) |
+| 7 | 2100 | 25% (600) | 45% (1854) | 76% (2846) | 80% (3080) | 94% (3760) |
+| 8 | 3400 | 0% (1898) | 46% (3154) | 68% (4038) | 74% (4554) | 91% (5440) |
+| 9 | 5800 | none | 13% (1400) | 45% (5200) | 53% (5949) | 79% (7866) |
 
-Win rate among runs that reached order 6, with and without each buy (random shopping, careful and sharp players, average 26%):
+Win rate among runs that reached order 6, with and without each buy (random shopping, careful and sharp players, average 21%):
 
 | Buy | Runs with it | Wins with | Wins without | Difference |
 |---|--:|--:|--:|--:|
-| Permit: wrap | 854 | 56% | 18% | +38 |
-| Permit: mystery | 1306 | 44% | 18% | +26 |
-| Permit: fragile | 828 | 40% | 23% | +17 |
-| Permit: customs | 1300 | 34% | 22% | +12 |
-| Permit: overtime | 1459 | 33% | 22% | +11 |
-| Permit: jit | 1060 | 34% | 24% | +10 |
-| Permit: ftl | 1290 | 31% | 24% | +6 |
-| Permit: bulk | 1024 | 30% | 25% | +5 |
-| Permit: split | 1214 | 29% | 25% | +4 |
-| Permit: light | 1453 | 26% | 26% | -0 |
-| Permit: backhaul | 1670 | 25% | 27% | -2 |
-| Permit: night | 1253 | 23% | 28% | -5 |
-| Glass: prism | 1877 | 35% | 19% | +16 |
-| Glass: back | 2510 | 29% | 22% | +6 |
-| Glass: mirror | 2062 | 29% | 23% | +6 |
-| Glass: splitter | 2097 | 28% | 24% | +4 |
-| Glass: green | 2428 | 28% | 24% | +4 |
-| Glass: red | 2472 | 28% | 24% | +4 |
-| Glass: double | 2127 | 28% | 25% | +3 |
-| Glass: convoy | 2092 | 27% | 25% | +3 |
-| Glass: cross | 2114 | 27% | 25% | +2 |
-| Glass: express | 2207 | 27% | 25% | +2 |
-| Glass: safety | 2508 | 27% | 25% | +2 |
-| Glass: blue | 2527 | 26% | 26% | +1 |
+| Permit: mystery | 1083 | 41% | 14% | +27 |
+| Permit: fragile | 657 | 39% | 18% | +21 |
+| Permit: wrap | 863 | 32% | 18% | +15 |
+| Permit: customs | 1235 | 29% | 17% | +12 |
+| Permit: jit | 1051 | 28% | 18% | +10 |
+| Permit: overtime | 1510 | 27% | 17% | +10 |
+| Permit: split | 1226 | 24% | 20% | +4 |
+| Permit: bulk | 1012 | 24% | 20% | +4 |
+| Permit: ftl | 1334 | 23% | 20% | +3 |
+| Permit: backhaul | 1650 | 22% | 21% | +1 |
+| Permit: light | 1961 | 21% | 21% | +1 |
+| Permit: night | 1409 | 19% | 22% | -3 |
+| Glass: prism | 1933 | 29% | 14% | +15 |
+| Glass: back | 2508 | 24% | 16% | +7 |
+| Glass: mirror | 2087 | 24% | 17% | +7 |
+| Glass: splitter | 2116 | 24% | 18% | +6 |
+| Glass: double | 2169 | 23% | 19% | +3 |
+| Glass: green | 2444 | 22% | 20% | +2 |
+| Glass: convoy | 2121 | 22% | 20% | +2 |
+| Glass: safety | 2448 | 22% | 20% | +1 |
+| Glass: red | 2431 | 22% | 20% | +1 |
+| Glass: cross | 2083 | 22% | 20% | +1 |
+| Glass: blue | 2504 | 21% | 21% | +1 |
+| Glass: express | 2174 | 21% | 21% | -0 |

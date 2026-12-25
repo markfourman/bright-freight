@@ -35,18 +35,18 @@ export const GLASS = {
 export const GLASS_IDS = Object.keys(GLASS);
 
 export const PERMITS = {
-  night:    { cost: 5 },
+  night:    { cost: 4 },
   jit:      { cost: 7 },
   ftl:      { cost: 4 },
   wrap:     { cost: 8 },
   customs:  { cost: 5 },
-  fragile:  { cost: 8 },
+  fragile:  { cost: 9 },
   bulk:     { cost: 7 },
-  light:    { cost: 5 },
+  light:    { cost: 3 },
   backhaul: { cost: 4 },
   split:    { cost: 6 },
   overtime: { cost: 5 },
-  mystery:  { cost: 6 },
+  mystery:  { cost: 7 },
 };
 export const PERMIT_IDS = Object.keys(PERMITS);
 
@@ -61,7 +61,7 @@ export const SHOT_BONUS = 2;           // each unused shot
 export const REROLL_COST = 1;
 export const SCRAP_COST = 2;
 export const SAFETY_STEP = 10;
-export const WALL_CHAIN = 6;           // night shift: each wall the light goes through
+export const WALL_CHAIN = 8;           // night shift: each wall the light goes through
 
 /* ---------- Seeded numbers ---------- */
 export function hash(s) {
@@ -152,7 +152,7 @@ export function simulate(s) {
   for (const c of cells) { if (!c) empty++; else if (c.glass) count[c.glass] = (count[c.glass] || 0) + 1; }
   const crossAt = cells.flatMap((c, i) => (c?.glass === "cross" ? [i] : []));
   let cargo = 0, chain = 1;
-  const wrap = { left: has("wrap") ? 1 : 0 };   // wraparound route: only the first beam to leave comes back in
+  const wrap = { left: has("wrap") && !isLastShot(s) ? 1 : 0 };   // wraparound route: only the first beam to leave, and never on the last shot (it won far too often)
   const bonus = [];
   if (has("ftl") && s.placed === 0 && s.hand.length >= s.handSize) { chain += 5; bonus.push({ permit: "ftl", chain: 5 }); }
   if (has("light")) { cargo += empty; bonus.push({ permit: "light", cargo: empty }); }
@@ -322,7 +322,7 @@ export function act(state, move) {
       const it = s.shop.items[a];
       if (!it || it.sold || it.cost > s.coins || (it.kind === "permit" && s.permits.length >= PERMIT_MAX)) return null;
       s.coins -= it.cost; it.sold = 1;
-      if (it.kind === "glass") s.deck.push(...(it.id === "cross" ? ["cross", "cross"] : [it.id])); else s.permits.push(it.id);
+      if (it.kind === "glass") s.deck.push(...(it.id === "cross" ? ["cross", "cross"] : [it.id])); else { s.permits.push(it.id); if (it.id === "backhaul") s.deck.push("back"); }   // backhaul comes with a return lane
       return s;
     }
     if (k === "r") { if (s.coins < REROLL_COST) return null; s.coins -= REROLL_COST; s.shop.rolls++; s.shop = makeShop(s); return s; }

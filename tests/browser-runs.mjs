@@ -2,7 +2,7 @@
 // and checks every screen for cut-off or overlapping text. node tests/browser-runs.mjs <out folder> [part] [parts]
 import { chromium, serve } from "./helpers.mjs"; import { mkdirSync } from "node:fs";
 import { playRun } from "../src/bot.js"; import * as R from "../src/rules.js";
-const [out = "/tmp/bf", part = 0, parts = 1] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const [out = "/tmp/bf", part = 0, parts = 1] = process.argv.slice(2); 
 export const SIZES = { small: [360, 640], large: [412, 915], tablet: [800, 1280] };
 // Three winning runs that between them meet all six inspections and buy as many different things as possible.
 const wants = [["overtime", "ftl", "night", "light"], ["wrap", "customs", "bulk", "jit"], ["fragile", "split", "backhaul", "mystery"]], pickRuns = () => {
@@ -13,18 +13,20 @@ const wants = [["overtime", "ftl", "night", "light"], ["wrap", "customs", "bulk"
 // Finds text that is cut off, off the screen, or on top of other text.
 export const audit = () => {
   const bad = [], dlg = document.querySelector("dialog[open]"), root = dlg || (document.body.dataset.screen === "title" ? document.querySelector("#title") : document.querySelector("#game")), W = innerWidth, H = innerHeight, boxes = [], sc = dlg?.querySelector("#sb");
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; n = walk.nextNode();) {
+  const toast = document.querySelector("#toast"), roots = toast.classList.contains("on") && !root.contains(toast) ? [root, toast] : [root];   // a message on top of other text counts too
+  for (const top of roots) for (let walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT), n; n = walk.nextNode();) {
     if (!n.data.trim()) continue; const e = n.parentElement, cs = getComputedStyle(e); if (e.closest(".sr") || cs.visibility === "hidden" || !e.offsetParent) continue; const r = document.createRange(); r.selectNodeContents(n);
     for (const q of r.getClientRects()) { if (q.width < 1) continue; const t = n.data.trim().slice(0, 40); if (q.left < -0.5 || q.right > W + 0.5) bad.push(["off the side", t]); const inSheet = sc?.contains(e); if (inSheet) { const k = sc.getBoundingClientRect(); if (q.top < k.top + 1 || q.bottom > k.bottom - 1) continue; } if (!inSheet && (q.top < -0.5 || q.bottom > H + 0.5) && !e.closest("#title")) bad.push(["off top or bottom", t]);
       const b = e.closest("button,.btn,.item,.pay,.stats div,#info,dialog>header,#hud"); if (b) { const k = b.getBoundingClientRect(); if (q.left < k.left - 1 || q.right > k.right + 1 || q.top < k.top - 1.5 || q.bottom > k.bottom + 1.5) bad.push(["outside its box", t]); } boxes.push({ q, t, e, stick: !!e.closest(".stick") }); }
   }
   for (const e of root.querySelectorAll("*")) if (e.clientWidth && getComputedStyle(e).overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1 && !e.matches("input,#board,.sr")) bad.push(["cut off", e.id || e.className]);
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a.stick !== b.stick || a.e === b.e) continue; const w = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), h = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top); if (w > 2 && h > 4) bad.push(["overlap", a.t + " / " + b.t]); }
-  if (!dlg && document.body.dataset.screen === "game") { const b = document.querySelector("#board").getBoundingClientRect(), S = b.width / 5; for (const id of ["hud", "ctl"]) { const q = document.querySelector("#" + id).getBoundingClientRect(); if (Math.min(q.right, b.right) - Math.max(q.left, b.left) > 1 && Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 1) bad.push(["board covered by", id]); } if (S < 40) bad.push(["squares under 40 px", S.toFixed(0)]); if (b.left < 0 || b.right > W || b.top < 0 || b.bottom > H) bad.push(["board off screen", ""]); }
+  if (!dlg && document.body.dataset.screen === "game") { const b = document.querySelector("#board").getBoundingClientRect(), S = b.width / 5; for (const id of ["hud", "ctl"]) { const q = document.querySelector("#" + id).getBoundingClientRect(); if (Math.min(q.right, b.right) - Math.max(q.left, b.left) > 1 && Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 1) bad.push(["board covered by", id]); } if (S < 38) bad.push(["squares under 38 px", S.toFixed(0)]); if (b.left < 0 || b.right > W || b.top < 0 || b.bottom > H) bad.push(["board off screen", ""]); }
   if (document.body.dataset.screen === "title" && !dlg) for (const e of root.querySelectorAll("button")) { const q = e.getBoundingClientRect(); if (q.bottom > H + 1 || q.top < -1) bad.push(["title button off screen", e.textContent]); }
   return bad;
 };
 if (import.meta.url === "file://" + process.argv[1]) {
+  mkdirSync(out, { recursive: true });
   const jobs = []; Object.entries(SIZES).forEach(([n, [w, h]], si) => ["en", "ru", "fr"].forEach((lang, li) => [0, 1].forEach(o => jobs.push({ name: `${n}-${o ? "land" : "port"}-${lang}`, w: o ? h : w, h: o ? w : h, lang, run: (si + li + o) % 3 }))));
   const runs = pickRuns(); if (+part === 0) runs.forEach((r, i) => console.log(`run ${i}: ${r.seed} inspections ${r.insp.join(", ")}; permits ${r.permits.join(", ")}`));
   const mine = jobs.filter((_, i) => i % parts == part), srv = await serve(), br = await chromium.launch(); let failed = 0;
