@@ -4,10 +4,10 @@ import { chromium, serve } from "./helpers.mjs"; import { mkdirSync } from "node
 import { playRun } from "../src/bot.js"; import * as R from "../src/rules.js";
 const [out = "/tmp/bf", part = 0, parts = 1] = process.argv.slice(2); 
 export const SIZES = { small: [360, 640], large: [412, 915], tablet: [800, 1280] };
-// Three winning runs that between them meet all six inspections and buy as many different things as possible.
+// Three winning runs that between them meet all six bosses and buy as many different things as possible.
 const wants = [["overtime", "ftl", "night", "light"], ["wrap", "customs", "bulk", "jit"], ["fragile", "split", "backhaul", "mystery"]], pickRuns = () => {
   const got = [], seen = new Set();
-  for (const w of wants) { let best = null; for (let i = 0; i < 260; i++) { const seed = R.seedFrom(R.hash("tour" + w[0] + i)), shop = { prism: 3, splitter: 2, back: 2, cross: 3, safety: 2, convoy: 2, express: 1, double: 1 }; w.forEach((p, k) => shop[p] = 9 - k); const r = playRun(seed, { skill: 0.5, shop }); if (!r.won) continue; const s = R.newRun(seed), fresh = s.inspections.filter(x => !seen.has(x)).length, val = fresh * 3 + r.log.permits.size + Object.keys(r.log.glass).length * 0.3; if (!best || val > best.val) best = { val, seed, moves: r.moves, insp: s.inspections, permits: [...r.log.permits] }; } best.insp.forEach(x => seen.add(x)); got.push(best); }
+  for (const w of wants) { let best = null; for (let i = 0; i < 260; i++) { const seed = R.seedFrom(R.hash("tour" + w[0] + i)), shop = { prism: 3, splitter: 2, back: 2, cross: 3, safety: 2, convoy: 2, express: 1, double: 1 }; w.forEach((p, k) => shop[p] = 9 - k); const r = playRun(seed, { skill: 0.5, shop }); if (!r.won) continue; const s = R.newRun(seed), fresh = s.bosses.filter(x => !seen.has(x)).length, val = fresh * 3 + r.log.permits.size + Object.keys(r.log.glass).length * 0.3; if (!best || val > best.val) best = { val, seed, moves: r.moves, insp: s.bosses, permits: [...r.log.permits] }; } best.insp.forEach(x => seen.add(x)); got.push(best); }
   return got;
 };
 // Finds text that is cut off, off the screen, or on top of other text.
@@ -28,7 +28,7 @@ export const audit = () => {
 if (import.meta.url === "file://" + process.argv[1]) {
   mkdirSync(out, { recursive: true });
   const jobs = []; Object.entries(SIZES).forEach(([n, [w, h]], si) => ["en", "ru", "fr"].forEach((lang, li) => [0, 1].forEach(o => jobs.push({ name: `${n}-${o ? "land" : "port"}-${lang}`, w: o ? h : w, h: o ? w : h, lang, run: (si + li + o) % 3 }))));
-  const runs = pickRuns(); if (+part === 0) runs.forEach((r, i) => console.log(`run ${i}: ${r.seed} inspections ${r.insp.join(", ")}; permits ${r.permits.join(", ")}`));
+  const runs = pickRuns(); if (+part === 0) runs.forEach((r, i) => console.log(`run ${i}: ${r.seed} bosses ${r.insp.join(", ")}; permits ${r.permits.join(", ")}`));
   const mine = jobs.filter((_, i) => i % parts == part), srv = await serve(), br = await chromium.launch(); let failed = 0;
   for (const j of mine) {
     const ctx = await br.newContext({ viewport: { width: j.w, height: j.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: j.lang + "-CA" }), p = await ctx.newPage(), bad = new Map(), errs = [], t0 = Date.now(); p.setDefaultTimeout(5000); p.on("pageerror", e => errs.push(e.message));

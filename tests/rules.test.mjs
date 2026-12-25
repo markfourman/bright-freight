@@ -28,7 +28,7 @@ test("coloured crate pays 10 in white or other light and double in its own colou
   assert.equal(run({ "1,2": g("red"), "2,2": crate("r") }).cargo, 20);
 });
 
-/* ---------- One test for every glass piece, permit and inspection ---------- */
+/* ---------- One test for every glass piece, permit and boss ---------- */
 const lens = c => () => { const id = { r: "red", g: "green", b: "blue" }[c]; const r = run({ "1,2": g(id), "2,2": crate(c), "3,2": crate("w") }); assert.equal(r.cargo, 30); assert.equal(r.chain, 2); };
 const glassTests = {
   mirror() {
@@ -75,16 +75,36 @@ const permitTests = {
     let seen = 0; for (const seed of ["M1", "M2", "M3", "M4", "M5", "M6"]) { let s = R.newRun(seed); s.permits = ["mystery"]; s.phase = "shop"; s.shop = { items: [] }; s = R.act(s, ["n"]); assert.equal([...s.hand, ...s.pile].filter(q => q === "any").length, 1); const k = s.hand.indexOf("any"), e = s.board.cells.findIndex(c => !c); if (k < 0) continue; seen++; assert.equal(R.act(s, ["p", k, e]), null); assert.equal(R.act(s, ["p", k, e, "prism"]).board.cells[e].glass, "prism"); } assert.ok(seen > 0);
   },
 };
-const boss = id => { let s = R.newRun("BBBBBB"); s.inspections = [id, id, id]; s.order = 1; s.phase = "shop"; s.shop = { items: [] }; s = R.act(s, ["n"]); assert.equal(R.inspectionOf(s), id); return s; };
-const inspectionTests = {
-  nomirror() { const s = boss("nomirror"); assert.ok(![...s.hand, ...s.pile].includes("mirror")); assert.ok(s.deck.includes("mirror")); },
-  blocked() { const w = boss("blocked").board.cells.flatMap((c, i) => c?.wall ? [i] : []); assert.equal(w.length, 5); assert.ok(new Set(w.map(i => i % 5)).size === 1 || new Set(w.map(i => Math.floor(i / 5))).size === 1); },
-  hidden() { let s = boss("hidden"); assert.equal(s.seen.length, 0); const n = R.simulate(s).litCrates; s = R.act(s, ["f"]); assert.deepEqual(s.seen, n); assert.ok(n.length); },
-  small() { let s = boss("small"); assert.equal(s.hand.length, 3); s = R.act(s, ["p", 0, s.board.cells.findIndex(c => !c)]); s = R.act(s, ["f"]); assert.equal(s.hand.length, 3); },
-  moving() { let s = boss("moving"); const b = { ...s.board.dock }; s = R.act(s, ["f"]); assert.equal(s.board.dock.side, b.side); assert.equal(s.board.dock.i, (b.i + 1) % 5); },
-  spin() { let s = boss("spin"); const e = s.board.cells.flatMap((c, i) => c ? [] : [i]); s.board.cells[e[0]] = g("mirror"); s.board.cells[e[1]] = g("prism", 2); s = R.act(s, ["f"]); assert.equal(s.board.cells[e[0]].rot, 1); assert.equal(s.board.cells[e[1]].rot, 0); },
+// Starts a fight. ready: changes the state after the boss has been met but before the shot. mad: puts it under half health.
+const fight = (id, seed = "BBBBBB") => { let s = R.newRun(seed); s.bosses = [id, id, id]; s.order = 1; s.phase = "shop"; s.shop = { items: [] }; s = R.act(s, ["n"]); assert.equal(R.bossOf(s), id); assert.equal(s.plan.id, id); assert.equal(s.plan.mad, 0); return s; };
+const next = (s, mad) => { s = structuredClone(s); s.score = mad ? Math.ceil(R.targetOf(s) / 2) : 0; s.goal = 1e9; if (mad) s.goal = 2 * s.score; const cells = s.board.cells; s.board.cells = cells.map(c => c?.crate ? { ...c, v: 0 } : c); s = R.act(s, ["f"]); s.board.cells = s.board.cells.map((c, i) => c?.crate ? { ...c, v: cells[i].v } : c); assert.equal(s.phase, "play"); assert.equal(s.plan.mad, mad ? 1 : 0); return s; };
+const many = f => { for (let k = 0; k < 40; k++) f(R.seedFrom(R.hash("boss" + k))); };
+const bossTests = {
+  pallet() { many(seed => {
+    let s = fight("pallet", seed); const p = s.plan, { side, i } = s.board.dock; assert.deepEqual(p.walls, [0, 1, 2, 3, 4].map(x => R.at(x, p.row))); assert.equal(p.locks, undefined); if (side % 2 === 0) assert.notEqual(p.row, i); else assert.ok(Math.abs(p.row - (side === 1 ? 0 : 4)) >= 2, "two squares stay open");
+    const free = p.walls.find(q => !s.board.cells[q]); if (free !== undefined) assert.equal(R.act(s, ["p", 0, free]), null, "no glass on the planks");
+    if (side % 2) { const r = R.simulate(s); assert.ok(r.events.some(e => e.k === "wall" && Math.floor(e.i / 5) === p.row), "light stops at the planks"); assert.ok(!r.litCrates.some(q => Math.floor(q / 5) === p.row)); }
+    s = next(s, true); assert.notEqual(s.plan.row, p.row, "the row changes"); assert.equal(s.plan.locks.length, 1); const l = s.plan.locks[0]; assert.equal(s.board.cells[l], null); assert.equal(R.act(s, ["p", 0, l]), null, "locked"); assert.ok(!s.board.cells.some((c, q) => c?.wall && p.walls.includes(q)), "the first planks are gone"); }); },
+  spike() { many(seed => {
+    let s = fight("spike", seed); assert.equal(s.plan.cols.length, 1); const c = s.plan.cols[0], e = [0, 1, 2, 3, 4].map(y => R.at(c, y)).find(q => !s.board.cells[q]); if (e === undefined) return; s.hand[0] = "mirror"; const n = R.act(s, ["p", 0, e]); assert.equal(R.act(n, ["t", e]), null, "jammed in his column");
+    s.board.cells[e] = g("mirror"); const other = s.board.cells.findIndex((q, k) => !q && k % 5 !== c); s.board.cells[other] = g("red"); s = next(s, true); assert.equal(s.plan.cols.length, 2); assert.ok(s.plan.cols.includes(c), "he goes where glass can turn"); assert.equal(s.board.cells[e].rot, 1); assert.equal(R.act(s, ["t", e]), null); s.plan.cols = []; s.plan.id = "none"; }); 
+    let s = fight("spike"); const e = s.board.cells.findIndex(q => !q); s.board.cells[e] = g("mirror"); s = next(s); s.bosses = ["ray", "ray", "ray"]; s = next(s); assert.ok(R.act(s, ["t", e]), "free again on the next shot"); },
+  pinch() { let s = fight("pinch"); assert.equal(s.hand.length, 4); assert.deepEqual(s.held, s.plan.took); assert.equal(s.held.length, 1); const all = [...s.hand, ...s.held].sort(); s = next(s); assert.equal(s.hand.length + s.held.length, 5); assert.deepEqual([...s.hand, ...s.held].sort(), all, "everything he held comes back"); s = next(s, true); assert.equal(s.held.length, 2); assert.equal(s.hand.length, 3); },
+  swipes() {
+    let s = fight("swipes"); assert.ok(!s.hand.includes("mirror")); assert.ok(s.held.every(q => q === "mirror")); const n = s.held.length, e = s.board.cells.flatMap((c, i) => c ? [] : [i]); s.hand[0] = "any"; assert.equal(R.act(s, ["p", 0, e[0], "mirror"]), null); assert.ok(R.act(s, ["p", 0, e[0], "red"]));
+    s = next(s); assert.equal(s.held.length, 0); assert.ok(s.hand.filter(q => q === "mirror").length >= n, "mirrors come back for a shot");
+    s.board.cells[e[0]] = g("red", 0, 1); s.board.cells[e[1]] = g("prism", 0, 5); s = next(s, true); assert.equal(s.plan.nest, "prism", "the newest piece"); assert.equal(s.board.cells[e[1]], null); assert.ok(s.board.cells[e[0]]);
+    // three beams win it back
+    const t = structuredClone(s); t.board = { cells: Array(25).fill(null), dock: { side: 0, i: 2 } }; t.board.cells[R.at(1, 2)] = g("prism"); t.goal = 1e9; t.shot = 0; assert.equal(R.simulate(t).ends, 3); const count = q => q.filter(x => x === "prism").length, before = count([...t.hand, ...t.held, ...t.pile]), won = R.act(t, ["f"]); assert.equal(count([...won.hand, ...won.held, ...won.pile]), before + 1);
+    const u = structuredClone(t); u.board.cells = Array(25).fill(null); const lost = R.act(u, ["f"]); assert.equal(count([...lost.hand, ...lost.held, ...lost.pile]), before); },
+  midnight() { let s = fight("midnight"); assert.equal(s.plan.dark, 1); assert.equal(s.plan.short, undefined); assert.equal(s.seen.length, 0); const n = R.simulate(s).litCrates; s = next(s, true); assert.deepEqual(s.seen, n); assert.ok(n.length); assert.equal(s.plan.short, 2); },
+  ray() { let s = fight("ray"); const b = { ...s.board.dock }; assert.deepEqual(s.plan.dock, { side: b.side, i: (b.i + 1) % 5 }); s = next(s, true); assert.deepEqual(s.board.dock, { side: b.side, i: (b.i + 1) % 5 }); assert.equal(s.plan.dock.i, (b.i + 3) % 5, "two squares"); },
 };
-for (const [kind, ids, tests] of [["glass", R.GLASS_IDS, glassTests], ["permit", R.PERMIT_IDS, permitTests], ["inspection", R.INSPECTIONS, inspectionTests]]) {
+test("a boss's plan is the same for everyone, and only bosses have one", () => { const a = R.newRun("PLAN01"); assert.equal(a.plan, null); for (const id of R.BOSSES) assert.deepEqual(fight(id).plan, fight(id).plan); });
+test("ice needs two hits, or one of red", () => {
+  const f = { ...crate("g"), ice: 1 }; let r = run({ "2,2": f, "3,2": crate() }); assert.equal(r.cargo, 10); assert.deepEqual(r.thawed, [R.at(2, 2)]); assert.equal(run({ "1,2": g("red"), "2,2": f }).cargo, 10); assert.equal(run({ "2,2": f, "4,2": g("back") }).cargo, 10, "there and back");
+});
+for (const [kind, ids, tests] of [["glass", R.GLASS_IDS, glassTests], ["permit", R.PERMIT_IDS, permitTests], ["boss", R.BOSSES, bossTests]]) {
   test(`there is a test for every ${kind}`, () => assert.deepEqual(Object.keys(tests).sort(), [...ids].sort()));
   for (const id of ids) test(`${kind}: ${id}`, tests[id]);
 }

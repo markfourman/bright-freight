@@ -110,17 +110,44 @@ export function crate(x, c, v, X, Y, S, { signs = true, hidden = false, blank = 
   }
   x.restore();
 }
-export function wall(x, X, Y, S) {
+export function wall(x, X, Y, S, brick) {
   const u = S / 100, h = 44 * u;
   x.save(); x.translate(X, Y);
   x.fillStyle = INK; rr(x, -h - 3 * u, -h - 5 * u, h * 2 + 6 * u, h * 2 + 9 * u, 7 * u); x.fill();
-  const g = x.createLinearGradient(0, -h, 0, h); g.addColorStop(0, "#8d8a8c"); g.addColorStop(1, "#5c5a64");
+  const g = x.createLinearGradient(0, -h, 0, h); g.addColorStop(0, brick ? "#c4583c" : "#8d8a8c"); g.addColorStop(1, brick ? "#8c3423" : "#5c5a64");
   x.fillStyle = g; rr(x, -h, -h - 3 * u, h * 2, h * 2 - 2 * u, 5 * u); x.fill(); x.save(); x.clip();
   x.strokeStyle = INK; x.lineWidth = 3.6 * u; x.beginPath();
   for (let r = 0; r < 4; r++) { const y = -h - 3 * u + (r + 1) * 22 * u; x.moveTo(-h, y); x.lineTo(h, y); for (let k = -2; k < 3; k++) { const bx = (k * 40 + (r % 2) * 20) * u; x.moveTo(bx, y - 22 * u); x.lineTo(bx, y); } }
   x.stroke(); x.restore(); x.strokeStyle = "rgba(255,244,220,.4)"; x.lineWidth = 2.6 * u; x.beginPath(); x.moveTo(-h + 5 * u, -h - u); x.lineTo(h - 5 * u, -h - u); x.stroke();
   x.restore();
 }
+// Marks of the bosses' moves. Each one is a clear sign on the square itself.
+export function planks(x, X, Y, S) {   // boarded up for this shot
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round";
+  for (const [a, y, c] of [[-0.05, -27, "#c08a4c"], [0.04, 0, "#a87438"], [-0.03, 27, "#b98246"]]) { x.save(); x.translate(0, y * u); x.rotate(a); rr(x, -50 * u, -13 * u, 100 * u, 25 * u, 4 * u); x.fillStyle = c; x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fill(); x.strokeStyle = "rgba(60,32,12,.55)"; x.lineWidth = 2 * u; x.beginPath(); x.moveTo(-44 * u, -4 * u); x.lineTo(20 * u, -3 * u); x.moveTo(-10 * u, 6 * u); x.lineTo(42 * u, 5 * u); x.stroke(); x.fillStyle = "#ece4d4"; for (const k of [-40, 40]) { x.beginPath(); x.arc(k * u, 0, 4 * u, 0, TAU); x.lineWidth = 3 * u; x.strokeStyle = INK; x.stroke(); x.fill(); } x.restore(); }
+  x.restore();
+}
+export function padlock(x, X, Y, S) {
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round"; x.fillStyle = "rgba(20,12,14,.5)"; rr(x, -44 * u, -44 * u, 88 * u, 88 * u, 8 * u); x.fill();
+  for (const [w, c] of [[17, INK], [9, "#d7dde4"]]) { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); x.moveTo(-15 * u, 0); x.lineTo(-15 * u, -14 * u); x.arc(0, -14 * u, 15 * u, Math.PI, 0); x.lineTo(15 * u, 0); x.stroke(); }
+  rr(x, -26 * u, -6 * u, 52 * u, 38 * u, 7 * u); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#f0b43c"; x.fill(); x.fillStyle = INK; x.beginPath(); x.arc(0, 9 * u, 6 * u, 0, TAU); x.fill(); x.fillRect(-2.5 * u, 10 * u, 5 * u, 12 * u); x.restore();
+}
+export function ice(x, X, Y, S) {   // over a frozen crate
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; rr(x, -44 * u, -48 * u, 88 * u, 92 * u, 12 * u); x.fillStyle = "rgba(150,222,255,.5)"; x.fill(); x.lineWidth = 9 * u; x.strokeStyle = INK; x.stroke(); x.lineWidth = 4.5 * u; x.strokeStyle = "#e4f8ff"; x.stroke();
+  x.save(); x.clip(); x.fillStyle = "rgba(255,255,255,.5)"; for (const [a, w] of [[-26, 16], [4, 7]]) { x.beginPath(); x.moveTo(a * u, -48 * u); x.lineTo((a + w) * u, -48 * u); x.lineTo((a + w - 40) * u, 48 * u); x.lineTo((a - 40) * u, 48 * u); x.fill(); } x.restore();
+  x.fillStyle = "#e4f8ff"; x.strokeStyle = INK; x.lineWidth = 5 * u; x.beginPath(); x.moveTo(-40 * u, 40 * u); for (const [a, b] of [[-34, 58], [-26, 44], [-14, 54], [-4, 43], [12, 60], [22, 44], [32, 52], [40, 40]]) x.lineTo(a * u, b * u); x.closePath(); x.stroke(); x.fill(); flake(x, 27 * u, -31 * u, 13 * u); x.restore();
+}
+export function flake(x, X, Y, r) { x.save(); x.translate(X, Y); x.lineCap = "round"; for (const [w, c] of [[0.75, INK], [0.32, "#ffffff"]]) { x.lineWidth = r * w; x.strokeStyle = c; x.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; x.moveTo(-Math.cos(a) * r, -Math.sin(a) * r); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); } x.restore(); }
+export function turnSign(x, X, Y, r, a = 1) {   // two arrows chasing each other: this turns
+  x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round"; x.globalAlpha *= a;
+  for (const [w, c] of [[0.62, INK], [0.27, "#ffb44a"]]) { x.lineWidth = r * w; x.strokeStyle = c; for (const h of [0, Math.PI]) { x.save(); x.rotate(h); x.beginPath(); x.arc(0, 0, r, -2.5, -0.35); x.stroke(); x.beginPath(); x.moveTo(r * 0.52, -r * 0.42); x.lineTo(r * 0.97, -r * 0.3); x.lineTo(r * 1.08, -r * 0.78); x.stroke(); x.restore(); } } x.restore();
+}
+export function claw(x, X, Y, S) { const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; for (const m of [1, -1]) { x.save(); x.scale(m, 1); x.beginPath(); x.moveTo(3 * u, 40 * u); x.quadraticCurveTo(44 * u, 26 * u, 34 * u, -22 * u); x.quadraticCurveTo(28 * u, -40 * u, 8 * u, -40 * u); x.quadraticCurveTo(22 * u, -20 * u, 12 * u, 0); x.quadraticCurveTo(8 * u, 14 * u, 3 * u, 18 * u); x.closePath(); x.lineWidth = 9 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = m > 0 ? "#e2572f" : "#c8431f"; x.fill(); x.restore(); } x.restore(); }
+export function feather(x, X, Y, S) { const u = S / 100; x.save(); x.translate(X, Y); x.rotate(0.6); x.lineJoin = "round"; x.beginPath(); x.moveTo(0, 40 * u); x.quadraticCurveTo(-26 * u, 0, 0, -42 * u); x.quadraticCurveTo(26 * u, 0, 0, 40 * u); x.lineWidth = 8 * u; x.strokeStyle = "#f3ead6"; x.stroke(); x.fillStyle = "#23233c"; x.fill(); x.strokeStyle = "#8fa3d8"; x.lineWidth = 3.5 * u; x.beginPath(); x.moveTo(0, 44 * u); x.lineTo(0, -30 * u); for (const k of [-16, 0, 16]) { x.moveTo(0, (k + 8) * u); x.lineTo(-11 * u, (k - 5) * u); x.moveTo(0, (k + 8) * u); x.lineTo(11 * u, (k - 5) * u); } x.stroke(); x.restore(); }
+export function goHere(x, X, Y, S, d) {   // where the train goes after this shot: an empty headlight and an arrow. d: the way the light will travel
+  const u = S / 100; x.save(); x.translate(X, Y); x.rotate(d * Math.PI / 2); x.lineJoin = "round"; x.beginPath(); x.moveTo(-36 * u, -20 * u); x.lineTo(-4 * u, -20 * u); x.lineTo(-4 * u, -36 * u); x.lineTo(28 * u, 0); x.lineTo(-4 * u, 36 * u); x.lineTo(-4 * u, 20 * u); x.lineTo(-36 * u, 20 * u); x.closePath(); x.lineWidth = 9 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffd35c"; x.fill(); x.restore();
+}
+export function band(x, X, Y, w, h, S, rgb, dash = true) { const u = S / 100; x.save(); rr(x, X + 3 * u, Y + 3 * u, w - 6 * u, h - 6 * u, 12 * u); x.fillStyle = `rgba(${rgb},.2)`; x.fill(); if (dash) x.setLineDash([16 * u, 11 * u]); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); x.lineWidth = 4.5 * u; x.strokeStyle = `rgb(${rgb})`; x.stroke(); x.restore(); }
 export function tile(x, X, Y, S, k) {
   const u = S / 100, h = 47 * u;
   const g = x.createLinearGradient(X, Y - h, X, Y + h); g.addColorStop(0, k % 2 ? "#37536a" : "#40607a"); g.addColorStop(1, k % 2 ? "#2b4358" : "#334f67");
@@ -201,12 +228,12 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "split": L([-28, 0], [0, 0], [24, -22], null, [0, 0], [27, 0], null, [0, 0], [24, 22]); break;
     case "overtime": T("+1", 46); break;
     case "mystery": T("?", 62); break;
-    case "nomirror": L([-20, 20], [20, -20]); x.strokeStyle = "#ff9a72"; A(0, 0, 29); L([-20, -20], [20, 20]); break;
-    case "blocked": for (const k of [-1, 0, 1]) B(k * 22 - 9, -9, 18, 18, 1); L([-30, -22], [30, -22], null, [-30, 22], [30, 22]); break;
-    case "hidden": A(0, 0, 13); x.beginPath(); x.moveTo(-31 * u, 0); x.quadraticCurveTo(0, -36 * u, 31 * u, 0); x.quadraticCurveTo(0, 36 * u, -31 * u, 0); x.stroke(); L([-24, 24], [24, -24]); break;
-    case "small": T("3", 60); break;
-    case "moving": L([-26, 0], [26, 0], null, [-15, -11], [-26, 0], [-15, 11], null, [15, -11], [26, 0], [15, 11]); break;
-    case "spin": A(0, 0, 22, -2.6, 2.0); L([-30, -22], [-19, -11], [-7, -23]); break;
+    case "swipes": feather(x, 0, 0, 74 * u); break;
+    case "pallet": for (const k of [-1, 0, 1]) B(k * 22 - 9, -9, 18, 18, 1); L([-30, -22], [30, -22], null, [-30, 22], [30, 22]); break;
+    case "midnight": A(0, 0, 13); x.beginPath(); x.moveTo(-31 * u, 0); x.quadraticCurveTo(0, -36 * u, 31 * u, 0); x.quadraticCurveTo(0, 36 * u, -31 * u, 0); x.stroke(); L([-24, 24], [24, -24]); break;
+    case "pinch": claw(x, 0, 0, 76 * u); break;
+    case "ray": L([-26, 0], [26, 0], null, [-15, -11], [-26, 0], [-15, 11], null, [15, -11], [26, 0], [15, 11]); break;
+    case "spike": A(0, 0, 22, -2.6, 2.0); L([-30, -22], [-19, -11], [-7, -23]); break;
   }
   x.restore();
 }

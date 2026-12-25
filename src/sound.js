@@ -70,6 +70,13 @@ export class Sound {
     else if (name === "win") [0, 4, 7, 12, 16].forEach((n, i) => this.tone(s, midi(62 + n), at + i * 0.09, 0.7, 0.16, "triangle", 0.004, 0.5)); else if (name === "lose") this.horn([[58, 0, 0.32], [57, 0.38, 0.32], [56, 0.76, 0.32], [55, 1.14, 1.1]], 0.4);   // the sad trombone
     else if (name === "shatter") { this.hiss(s, at, 0.16, 0.2, 5200, 0.7); [2637, 3520, 3136, 4186, 2960].forEach((f, i) => T(f, 0.02 + i * 0.045, 0.14, 0.07 - i * 0.008)); }
     else if (name === "bonk") { const o = T(520, 0, 0.16, 0.42, "triangle"); o.frequency.exponentialRampToValueAtTime(190, at + 0.13); T(1240, 0, 0.05, 0.12); }
+    // One short sound for each boss's move.
+    else if (name === "mv_pallet" || name === "mv_brick") for (const d of name === "mv_brick" ? [0.12, 0.26] : [0.1, 0.2, 0.3]) { this.hiss(s, at + d, 0.09, 0.3, 900, 0.6); const o = T(210, d, 0.12, 0.34, "triangle"); o.frequency.exponentialRampToValueAtTime(90, at + d + 0.1); }
+    else if (name === "mv_spike") { for (let i = 0; i < 5; i++) T(1400 - i * 90, i * 0.055, 0.04, 0.1, "square"); T(140, 0.3, 0.22, 0.3, "square"); this.hiss(s, at + 0.3, 0.1, 0.22, 2600, 0.8); }
+    else if (name === "mv_pinch") for (const d of [0.05, 0.17, 0.32]) { this.hiss(s, at + d, 0.04, 0.3, 4200, 1.2); T(980, d, 0.05, 0.14, "square"); }
+    else if (name === "mv_swipes") { const o = T(700, 0, 0.3, 0.16, "sine"); o.frequency.exponentialRampToValueAtTime(2300, at + 0.25); [2093, 2637, 3136].forEach((f, i) => T(f, 0.26 + i * 0.05, 0.16, 0.08)); }
+    else if (name === "mv_midnight") { for (const f of [196, 233]) { const o = T(f * 1.5, 0, 0.75, 0.13, "sine"); o.frequency.linearRampToValueAtTime(f, at + 0.7); } this.hiss(s, at, 0.6, 0.08, 500, 0.6); }
+    else if (name === "mv_ray") { for (let i = 0; i < 4; i++) this.hiss(s, at + i * 0.11, 0.08, 0.2, 760 + i * 70, 0.7); for (const f of [622, 784]) this.tone(s, f, at + 0.42, 0.2, 0.1, "square", 0.03, 0.3); }
     else if (name === "laugh") this.horn([[70, 0, 0.1], [67, 0.14, 0.1], [70, 0.28, 0.1], [67, 0.42, 0.1], [63, 0.58, 0.3]], 0.3);
     else if (name === "boss") { this.horn([[62, 0, 0.13], [62, 0.17, 0.09], [62, 0.3, 0.09], [68, 0.43, 0.75]], 0.3); this.horn([[53, 0.43, 0.75], [59, 0.43, 0.75]], 0.17); this.hiss(s, at + 0.43, 1.2, 0.14, 5200, 0.5); }
     else if (name === "ko") { this.hiss(s, at, 1.3, 0.22, 4800, 0.5); const o = T(300, 0.05, 1.1, 0.16); o.frequency.setValueAtTime(300, at + 0.05); o.frequency.exponentialRampToValueAtTime(1900, at + 0.95); this.horn([[65, 0, 0.12], [69, 0.15, 0.12], [72, 0.3, 0.12], [77, 0.45, 0.6]], 0.34); }

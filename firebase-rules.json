@@ -41,6 +41,52 @@
           "$other": { ".validate": false }
         }
       }
+    },
+    "adventure": {
+      "best": {
+        ".read": "auth != null",
+        ".indexOn": ["s"],
+        "$player": {
+          ".write": "auth != null && $player === auth.uid && (!newData.exists() || !root.child('banned').hasChild(auth.uid))",
+          ".validate": "newData.hasChildren(['n', 's', 'o', 't'])",
+          "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
+          "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000000 && newData.val() % 1 === 0" },
+          "o": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+          "t": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      },
+      "daily": {
+        "$day": {
+          ".read": "auth != null",
+          ".indexOn": ["r"],
+          "$player": {
+            ".write": "auth != null && $player === auth.uid && $day.matches(/^[0-6]$/) && (!newData.exists() || !root.child('banned').hasChild(auth.uid))",
+            ".validate": "newData.hasChildren(['n', 's', 'o', 'r', 't'])",
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
+            "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000000000 && newData.val() % 1 === 0" },
+            "o": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+            "r": { ".validate": "newData.isNumber() && newData.val() % 1000000000 === newData.parent().child('s').val() && newData.val() >= (now / 86400000 - 3) * 1000000000 && newData.val() <= (now / 86400000 + 2) * 1000000000" },
+            "t": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
+      "proof": {
+        "$board": {
+          "$player": {
+            ".write": "auth != null && $player === auth.uid && $board.matches(/^([0-6]|best)$/) && (!newData.exists() || !root.child('banned').hasChild(auth.uid))",
+            ".validate": "newData.hasChildren(['d', 'm', 's', 't', 'v'])",
+            "d": { ".validate": "newData.isString() && newData.val().length === 6" },
+            "m": { ".validate": "newData.isString() && newData.val().length <= 9000" },
+            "s": { ".validate": "newData.isNumber()" },
+            "t": { ".validate": "newData.val() === now" },
+            "p": { ".validate": "newData.isString() && newData.val().length <= 60" },
+            "v": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() < 1000" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
     }
   }
 }

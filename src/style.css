@@ -169,3 +169,8 @@ body[data-tut=a] .score,body[data-tut=a] .bar,body[data-tut=a] #hand,body[data-t
 .side .coin{flex:none}
 @media (orientation:landscape) and (max-height:345px){.duel .line{display:flex;align-items:baseline;justify-content:space-between;gap:.4rem}.duel .where{flex:1 1 0}.duel .score{flex:none}.duel .score span{display:none}}
 @media (orientation:landscape) and (min-height:640px){html.big .where em{display:none}html.big .bill .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 .4rem;align-items:baseline}html.big .bill .where{display:contents}html.big .bill .where b{grid-column:1/3}html.big .bill .score b{font-size:1.2rem}html.big .bill .score span{font-size:.85rem}}
+
+/* What a boss is doing: its sign and one line. Pieces it holds stay in the hand, greyed, in its grip. */
+.move{display:flex;align-items:center;justify-content:center;gap:.5rem;text-align:left}.move canvas{width:2.3rem;height:2.3rem;flex:none}
+.card.held{background:#2a2226;box-shadow:none;border-style:dashed}.card.held canvas{opacity:.38;filter:saturate(.3)}.card.held .grip{opacity:1;filter:none;inset:auto;left:50%;top:50%;width:62%;height:auto;max-height:92%;transform:translate(-50%,-50%)}
+@media (orientation:portrait) and (max-height:700px),(orientation:landscape) and (max-height:430px){.move canvas{width:1.9rem;height:1.9rem}}

@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 export const SIZE = 5;
 export const ORDERS = 9;
 export const HAND = 5;
@@ -50,7 +50,8 @@ export const PERMITS = {
 };
 export const PERMIT_IDS = Object.keys(PERMITS);
 
-export const INSPECTIONS = ["nomirror", "blocked", "hidden", "small", "moving", "spin"];
+// Bosses. Each makes a move at the start of every shot, before any glass is placed, and a second one from half health.
+export const BOSSES = ["swipes", "pallet", "midnight", "pinch", "ray", "spike"];
 
 export const TARGETS = [100, 180, 300, 500, 800, 1300, 2100, 3400, 5800];
 
@@ -100,18 +101,13 @@ export function dockCell(dock) {
   return [i, SIZE - 1];
 }
 
-function makeBoard(seed, order, inspection) {
+function makeBoard(seed, order) {
   const zone = zoneOf(order);
   for (let attempt = 0; ; attempt++) {
     const r = rng(`${seed}/board/${order}/${attempt}`);
     const cells = Array(SIZE * SIZE).fill(null);
     const dock = { side: Math.floor(r() * 4), i: 1 + Math.floor(r() * 3) };
-    let wallCount = [0, 1, 2][zone];
-    if (inspection === "blocked") {
-      const flat = r() < 0.5, line = pick(r, [0, 1, 3, 4]);
-      for (let k = 0; k < SIZE; k++) cells[flat ? at(k, line) : at(line, k)] = { wall: 1 };
-      wallCount = 0;
-    }
+    const wallCount = [0, 1, 2][zone];
     const open = () => cells.flatMap((c, i) => (c ? [] : [i]));
     for (let k = 0; k < wallCount; k++) cells[pick(r, open())] = { wall: 1 };
     const crates = 6 + (zone > 0 ? 1 : 0);
@@ -144,8 +140,8 @@ export function isLastShot(s) { return s.shot >= shotsAllowed(s) - 1; }
 
 // Works out one shot. Changes nothing. events are in time order, one tick per square.
 export function simulate(s) {
-  const has = p => s.permits.includes(p);
-  const { cells, dock } = s.board;
+  const has = p => s.permits.includes(p), plan = s.plan || {};
+  const { cells, dock } = s.board, shut = new Set(plan.walls), thawed = new Set();   // shut: boarded up for this shot only
   const events = [], seen = new Set(), first = new Set(), paid = new Set(), litCrates = new Set();
   const count = {};
   let empty = 0;
@@ -154,7 +150,7 @@ export function simulate(s) {
   let cargo = 0, chain = 1;
   const wrap = { left: has("wrap") && !isLastShot(s) ? 1 : 0 };   // wraparound route: only the first beam to leave, and never on the last shot (it won far too often)
   const bonus = [];
-  if (has("ftl") && s.placed === 0 && s.hand.length >= s.handSize) { chain += 5; bonus.push({ permit: "ftl", chain: 5 }); }
+  if (has("ftl") && s.placed === 0 && s.hand.length + (s.held?.length || 0) >= s.handSize) { chain += 5; bonus.push({ permit: "ftl", chain: 5 }); }
   if (has("light")) { cargo += empty; bonus.push({ permit: "light", cargo: empty }); }
 
   const [sx, sy] = dockCell(dock);
@@ -165,15 +161,18 @@ export function simulate(s) {
       const i = at(b.x, b.y), key = i + "|" + b.d + b.c;
       if (seen.has(key)) continue;
       seen.add(key);
-      const cell = cells[i], outs = [];
-      if (cell?.wall && !has("night")) { events.push({ t, k: "wall", i, d: b.d, c: b.c }); continue; }
-      if (cell?.wall) { chain += WALL_CHAIN; events.push({ t, k: "through", i, d: b.d, c: b.c, add: WALL_CHAIN }); }
+      const cell = cells[i], wall = !!cell?.wall || shut.has(i), outs = [];
+      if (wall && !has("night")) { events.push({ t, k: "wall", i, d: b.d, c: b.c }); continue; }
+      if (wall) { chain += WALL_CHAIN; events.push({ t, k: "through", i, d: b.d, c: b.c, add: WALL_CHAIN }); }
       let c = b.c, m = b.m;
-      if (cell?.crate) {
+      if (cell?.crate && cell.ice && !thawed.has(i) && c !== "r") {   // ice: the first hit only thaws it, unless the light is red
+        thawed.add(i); events.push({ t, k: "thaw", i, d: b.d, c }); outs.push([b.d, c]);
+      } else if (cell?.crate) {
         let v = cell.v * m;
         if (cell.crate === c && c !== "w") v *= 2;
         if (has("customs")) v = c === "w" ? 0 : v * 2;
-        m = 1;
+        if (plan.heads) v *= payOf(plan, i);
+        v = Math.ceil(v); m = 1; thawed.add(i);
         cargo += v; litCrates.add(i);
         events.push({ t, k: "crate", i, d: b.d, c, v, match: cell.crate === c && c !== "w" });
         outs.push([b.d, c]);
@@ -213,7 +212,7 @@ export function simulate(s) {
           continue;
         }
       } else {
-        if (!cell?.wall) events.push({ t, k: "pass", i, d: b.d, c });
+        if (!wall) events.push({ t, k: "pass", i, d: b.d, c });
         outs.push([b.d, c]);
       }
       for (const [d, col] of outs) {
@@ -225,8 +224,10 @@ export function simulate(s) {
   }
   let factor = 1;
   if (has("jit")) factor = isLastShot(s) ? 3 : 0.5;
+  if (plan.half) factor /= 2;
+  const ends = events.filter(e => e.k === "exit" || e.k === "wall").length;   // how many beams the shot ends in
   const total = Math.max(1, Math.ceil(chain * factor));
-  return { events, cargo, rawChain: chain, chain: total, factor, score: cargo * total, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates] };
+  return { events, cargo, rawChain: chain, chain: total, factor, score: cargo * total, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], thawed: [...thawed].filter(i => cells[i].ice), ends };
 }
 function step(next, events, x, y, d, c, m, t, wrap) {
   let nx = x + DX[d], ny = y + DY[d];
@@ -241,30 +242,69 @@ function step(next, events, x, y, d, c, m, t, wrap) {
 /* ---------- A run ---------- */
 // phase: "play" | "won" (order beaten, coins shown) | "shop" | "lost" | "champion"
 export function newRun(seed) {
-  const r = rng(`${seed}/inspections`);
+  const r = rng(`${seed}/bosses`);
   const s = {
     v: RULES_VERSION, seed, order: 0, phase: "play", coins: START_COINS, deck: START_DECK.slice(), permits: [],
-    inspections: shuffle(r, INSPECTIONS).slice(0, 3), total: 0, best: 0, fires: 0,
+    bosses: shuffle(r, BOSSES).slice(0, 3), total: 0, best: 0, fires: 0,
   };
   return startOrder(s);
 }
-export const inspectionOf = s => (isBoss(s.order) ? s.inspections[zoneOf(s.order)] : null);
+export const bossOf = s => (isBoss(s.order) ? s.bosses[zoneOf(s.order)] : null);
 export const targetOf = s => s.goal || TARGETS[s.order];   // goal: only the tutorial sets its own
 
 function startOrder(s) {
-  const insp = inspectionOf(s);
   s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = SWAPS; s.placed = 0; s.n = 0;
-  s.board = makeBoard(s.seed, s.order, insp);
-  s.seen = [];                                           // crates lit so far, for the hidden-colour inspection
-  s.handSize = insp === "small" ? 3 : HAND;
-  s.pile = shuffle(rng(`${s.seed}/deck/${s.order}`), insp === "nomirror" ? s.deck.filter(g => g !== "mirror") : s.deck);
+  s.board = makeBoard(s.seed, s.order);
+  s.seen = [];                                           // crates lit so far, for the boss that hides colours
+  s.handSize = HAND; s.held = [];                        // held: pieces a boss has taken from the hand until the next shot
+  s.pile = shuffle(rng(`${s.seed}/deck/${s.order}`), s.deck);
   // Mystery load: one of the first eight pieces dealt becomes any glass you like.
   if (s.permits.includes("mystery")) s.pile[Math.floor(rng(`${s.seed}/mystery/${s.order}`)() * Math.min(8, s.pile.length))] = "any";
   s.hand = [];
-  refill(s);
-    s.turn = [];                                           // moves since the last shot, for undo
+  refill(s); makePlan(s);
+  s.turn = [];                                           // moves since the last shot, for undo
   return s;
 }
+
+/* ---------- Boss moves ---------- */
+// The plan is worked out from the seed, so it is the same for everyone. It says what the boss does to this shot:
+// walls: squares boarded up. locks: squares that take no glass. cols: columns whose glass has turned and is stuck. took: pieces held.
+// heads and lit: columns that pay double or half. ice: crates just frozen. bricks: squares just walled. dark: colours hidden.
+// short: how much of the light's path is hidden. dock: where the train goes after this shot. half: multiplier halved. as: the boss it copies.
+export const payOf = (plan, i) => { const k = plan.heads.indexOf(i % SIZE); return k < 0 ? 1 : k === plan.lit ? 2 : 0.5; };
+export const canPlace = (s, i) => i >= 0 && i < SIZE * SIZE && !s.board.cells[i] && !s.plan?.walls?.includes(i) && !s.plan?.locks?.includes(i);
+export const canTurn = (s, i) => { const c = s.board.cells[i]; return !!c?.glass && GLASS[c.glass].rot > 1 && !c.jam; };
+const noMirror = s => !!s.plan?.nomirror;
+function makePlan(s) {
+  const id = bossOf(s), was = s.plan; s.plan = null; if (!id) return;
+  const mad = s.score >= targetOf(s) / 2, p = { id, mad: mad ? 1 : 0 }; s.plan = p; MOVES[id](s, p, mad, rng(`${s.seed}/move/${s.order}/${s.shot}`), was);
+}
+const cellsWhere = (s, f) => s.board.cells.flatMap((c, i) => (f(c, i) ? [i] : []));
+const hold = (s, p, list) => { p.took = list.map(k => s.hand[k]); s.held.push(...p.took); s.hand = s.hand.filter((_, k) => !list.includes(k)); };
+const MOVES = {
+  // Boards up a row. Never the row the light comes in on, nor the first two squares it crosses.
+  pallet(s, p, mad, r, was) {
+    const { side, i } = s.board.dock, rows = [0, 1, 2, 3, 4].filter(y => (side % 2 === 0 ? y !== i : side === 1 ? y > 1 : y < 3) && y !== was?.row);
+    const busy = rows.filter(y => [0, 1, 2, 3, 4].some(x => s.board.cells[at(x, y)])); p.row = pick(r, busy.length ? busy : rows); p.walls = [0, 1, 2, 3, 4].map(x => at(x, p.row));
+    if (mad) { const e = cellsWhere(s, (c, k) => !c && Math.floor(k / SIZE) !== p.row); if (e.length) p.locks = [pick(r, e)]; }
+  },
+  // Turns the glass in a column and jams it. He looks for glass that can turn.
+  spike(s, p, mad, r) {
+    const loose = i => canTurn(s, i), busy = [0, 1, 2, 3, 4].filter(x => [0, 1, 2, 3, 4].some(y => loose(at(x, y)))), all = [...shuffle(r, busy), ...shuffle(r, [0, 1, 2, 3, 4].filter(x => !busy.includes(x)))];
+    p.cols = all.slice(0, mad ? 2 : 1).sort(); p.turned = [];
+    for (const i of cellsWhere(s, (c, k) => c?.glass && p.cols.includes(k % SIZE))) if (loose(i)) { const c = s.board.cells[i]; c.rot = (c.rot + 1) % GLASS[c.glass].rot; c.jam = 1; p.turned.push(i); }
+  },
+  pinch(s, p, mad, r) { hold(s, p, shuffle(r, s.hand.map((_, k) => k)).slice(0, Math.min(mad ? 2 : 1, s.hand.length - 1))); },
+  // Takes the mirrors in your hand on every other shot. From half health he also takes the newest piece on the board.
+  swipes(s, p, mad) {
+    if (s.shot % 2 === 0) { p.nomirror = 1; hold(s, p, s.hand.flatMap((g, k) => (g === "mirror" ? [k] : []))); }
+    if (mad) { const i = cellsWhere(s, c => c?.glass).sort((a, b) => s.board.cells[b].n - s.board.cells[a].n)[0]; if (i !== undefined) { p.nest = s.board.cells[i].glass; p.from = i; s.board.cells[i] = null; } }
+  },
+  midnight(s, p, mad) { p.dark = 1; if (mad) p.short = 2; },
+  // The train rolls along its side after this shot, past any walls.
+  ray(s, p, mad) { const d = { ...s.board.dock }; for (let k = mad ? 2 : 1; k > 0; k--) do d.i = (d.i + 1) % SIZE; while (s.board.cells[at(...dockCell(d))]?.wall); p.dock = d; },
+};
+
 function refill(s) { while (s.hand.length < s.handSize && s.pile.length) s.hand.push(s.pile.shift()); }
 
 export function makeShop(s) {
@@ -286,16 +326,16 @@ export function act(state, move) {
   if (s.phase === "play") {
     if (k === "p") {
       let g = s.hand[a];
-      if (!g || s.placed >= PLACE_MAX || !(b >= 0 && b < SIZE * SIZE) || s.board.cells[b]) return null;
-      if (g === "any") { if (!GLASS[c] || (c === "mirror" && inspectionOf(s) === "nomirror")) return null; g = c; }
+      if (!g || s.placed >= PLACE_MAX || !canPlace(s, b)) return null;
+      if (g === "any") { if (!GLASS[c] || (c === "mirror" && noMirror(s))) return null; g = c; }
       s.hand.splice(a, 1);
-      s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(g === "safety" ? { stock: 0 } : {}) };
+      s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(g === "safety" ? { stock: 0 } : {}), ...(s.plan?.cols?.includes(b % SIZE) ? { jam: 1 } : {}) };
       s.placed++; s.turn.push(move);
       return s;
     }
     if (k === "t") {
       const cell = s.board.cells[a];
-      if (!cell?.glass || GLASS[cell.glass].rot < 2) return null;
+      if (!canTurn(s, a)) return null;
       cell.rot = (cell.rot + 1) % GLASS[cell.glass].rot; s.turn.push(move);
       return s;
     }
@@ -337,10 +377,11 @@ export function act(state, move) {
 }
 
 function fire(s) {
-  const res = simulate(s), { cells } = s.board, has = p => s.permits.includes(p), insp = inspectionOf(s);
+  const res = simulate(s), { cells } = s.board, has = p => s.permits.includes(p), plan = s.plan;
   s.score += res.score; s.total += res.score; s.best = Math.max(s.best, res.score); s.fires++;
   for (const c of cells) if (c?.glass === "safety") c.stock += SAFETY_STEP;
   if (has("fragile")) for (const i of res.glassHit) cells[i] = null;
+  for (const i of res.thawed) delete cells[i].ice;
   s.seen = [...new Set([...s.seen, ...res.litCrates])];
   s.shot++; s.placed = 0; s.turn = [];
   s.last = { score: res.score, cargo: res.cargo, chain: res.chain };
@@ -355,13 +396,11 @@ function fire(s) {
     if (has("overtime")) { s.permits.splice(s.permits.indexOf("overtime"), 1); s.extra = 1; s.usedOvertime = s.order + 1; }
     else { s.phase = "lost"; return s; }
   }
-  if (insp === "spin") for (const c of cells) if (c?.glass) c.rot = (c.rot + 1) % GLASS[c.glass].rot;
-  if (insp === "moving") {
-    // The dock moves to the next door on the same side that is not walled up.
-    const d = s.board.dock;
-    do d.i = (d.i + 1) % SIZE; while (cells[at(...dockCell(d))]?.wall);
-  }
-  refill(s);
+  for (const c of cells) if (c) delete c.jam;
+  if (plan?.dock) s.board.dock = plan.dock;
+  if (plan?.nest && res.ends >= 3) s.held.push(plan.nest);   // three beams win the stolen piece back
+  s.hand.push(...s.held); s.held = [];
+  refill(s); makePlan(s);
   return s;
 }
 

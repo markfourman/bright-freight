@@ -1,5 +1,5 @@
 // Draws the board, the beam and the send-off. It is told what happened; it never decides anything.
-import { SIZE, DX, DY, dockCell, at } from "./rules.js";
+import { SIZE, DX, DY, dockCell, at, canPlace, payOf } from "./rules.js";
 import * as D from "./draw.js";
 import { Fx } from "./fx.js";
 import { paintScene, ambient } from "./scene.js"; import { onPic } from "./pics.js";
@@ -11,7 +11,7 @@ export class View {
   constructor(canvas) {
     this.cv = canvas; this.x = canvas.getContext("2d", { alpha: false }); this.fx = new Fx(); this.opt = { quality: "auto", battery: false, calm: false, still: false, signs: true };
     this.level = "high"; this.s = null; this.zone = 0; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
-    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; onPic(() => { this.bg = null; this.dirty = true; });
+    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; this.landing = null; onPic(() => { this.bg = null; this.dirty = true; });
     const loop = now => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
   }
   setOptions(o) { Object.assign(this.opt, o); this.level = this.opt.quality === "auto" ? (this.opt.battery ? "medium" : this.level) : this.opt.quality; this.fx.calm = this.opt.calm; this.fx.still = this.opt.still; this.resize(); }
@@ -29,7 +29,9 @@ export class View {
   hit(px, py, slack = 0) { const x = (px - this.bx) / this.S, y = (py - this.by) / this.S; return x < -slack || y < -slack || x >= SIZE + slack || y >= SIZE + slack ? -1 : at(clamp(Math.floor(x), 0, 4), clamp(Math.floor(y), 0, 4)); }
   show(s, zone, preview) { if (zone !== this.zone) { this.zone = zone; this.bg = null; } this.s = s; if (preview) this.aim(preview); else this.preview = null; this.pieces = null; this.dirty = true; }
   // Shows where the light will go, and turns each piece to face the light that reaches it first.
-  aim(sim) { this.doomed = new Set(this.s?.permits?.includes("fragile") ? sim.glassHit : []); this.preview = this.path(sim); this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
+  aim(sim) { this.doomed = new Set(this.s?.permits?.includes("fragile") ? sim.glassHit : []); this.preview = this.path(sim); const cut = this.s?.plan?.short; if (cut) { const end = sim.ticks - cut; this.preview = this.preview.filter(q => q.t0 < end); this.lost = sim.events.filter(e => e.t === Math.max(0, end - 1) && e.k !== "out" && e.k !== "wall").map(e => e.i); } else this.lost = null; this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
+  // The boss's move lands on the board: its marks drop in, in under half a second.
+  land() { if (this.opt.still) return; this.landing = { t: 0 }; this.pieces = null; this.dirty = true; }
   // Glass that stays after a shot glows once. Glass that breaks (Fragile) leaves the board in pieces.
   keepGlow(cells) { this.keep = { cells, t: 0 }; }
   shatter(cells) {
@@ -37,14 +39,14 @@ export class View {
     this.s = { ...this.s, board: { ...this.s.board, cells: this.s.board.cells.map((c, i) => cells.includes(i) ? null : c) } }; this.pieces = null; this.dirty = true;
   }
   mark(m) { this.marker = m; this.dirty = true; }
-  reset() { this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.marker = null; this.hint = null; this.preview = null; this.charge = 0; this.dirty = true; }
+  reset() { this.landing = null; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.marker = null; this.hint = null; this.preview = null; this.charge = 0; this.dirty = true; }
 
   // Turns the list of events into line pieces with a start and an end time.
   path(sim) {
     const out = [], S = this.S;
     for (const e of sim.events) {
       const [x, y] = this.cell(e.i), dx = DX[e.d] * S / 2, dy = DY[e.d] * S / 2;
-      if (e.k === "crate" || e.k === "glass" || e.k === "pass" || e.k === "through") out.push({ x1: x - dx, y1: y - dy, x2: x, y2: y, t0: e.t, t1: e.t + 0.5, c: e.c });
+      if (e.k === "crate" || e.k === "glass" || e.k === "pass" || e.k === "through" || e.k === "thaw") out.push({ x1: x - dx, y1: y - dy, x2: x, y2: y, t0: e.t, t1: e.t + 0.5, c: e.c });
       else if (e.k === "wall") out.push({ x1: x - dx, y1: y - dy, x2: x - dx * 0.86, y2: y - dy * 0.86, t0: e.t, t1: e.t + 0.1, c: e.c });
       else if (e.k === "out") out.push({ x1: x, y1: y, x2: x + dx, y2: y + dy, t0: e.t + 0.5, t1: e.t + 1, c: e.c });
       else if (e.k === "exit" || e.k === "in") { const f = e.k === "in" ? -1 : 1; out.push({ x1: x + dx * f * (f < 0 ? 1.7 : 1), y1: y + dy * f * (f < 0 ? 1.7 : 1), x2: x + dx * f * (f < 0 ? 1 : 1.7), y2: y + dy * f * (f < 0 ? 1 : 1.7), t0: e.t + (f < 0 ? -0.2 : 1), t1: e.t + (f < 0 ? 0 : 1.3), c: e.c }); }
@@ -69,7 +71,7 @@ export class View {
 
   tick(now) {
     if (!this.on || !this.rect || document.hidden) { this.last = now; return; }
-    const busy = this.shot || this.send || this.pops.length || this.shards.length || this.keep || this.fx.busy || this.charge > 0, idle = !busy && !this.dirty;
+    const busy = this.shot || this.send || this.landing || this.pops.length || this.shards.length || this.keep || this.fx.busy || this.charge > 0, idle = !busy && !this.dirty;
     if (idle && (this.opt.battery || this.opt.still)) { this.last = now; if (!this.hint) return; }
     if (idle && now - this.last < 30) return;                       // calm moments run at half speed to save the battery
     const real = (now - this.last) / 1000, dt = Math.min(0.05, real); this.last = now; this.t += dt;
@@ -79,7 +81,7 @@ export class View {
   // Quality only ever steps down, and only when the phone is clearly struggling.
   auto(ms) { if (this.opt.quality !== "auto") return; this.slow = (this.slow ?? 16) * 0.96 + ms * 0.04; this.seen = (this.seen || 0) + 1; if (this.seen > 24 && this.slow > 23 && this.level !== "low") { this.level = this.level === "high" ? "medium" : "low"; this.seen = 0; this.slow = 16; this.onLevel?.(this.level); this.resize(); if (this.shot) this.shot.lit.clear(); } }
   update(dt) {
-    const q = this.shot, S = this.S; for (const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 1); if (this.keep && (this.keep.t += dt) > 1.4) this.keep = null; for (const p of this.shards) { p.t += dt; p.vy += S * 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; } this.shards = this.shards.filter(p => p.t < 0.75);
+    const q = this.shot, S = this.S; for (const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 1); if (this.keep && (this.keep.t += dt) > 1.4) this.keep = null; if (this.landing && (this.landing.t += dt) > 0.42) { this.landing = null; this.pieces = null; } for (const p of this.shards) { p.t += dt; p.vy += S * 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; } this.shards = this.shards.filter(p => p.t < 0.75);
     if (q) {
       if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast; else q.fade -= dt * (q.fast > 1 ? 6 : 1.9);
       while (q.k < q.hits.length && q.hits[q.k].t + 0.5 <= q.t) {
@@ -87,6 +89,7 @@ export class View {
         // What this hit is worth: gold for the multiplier, white for cargo, as in the sum below the board.
         const pop = (n, col) => { const same = this.pops.filter(p => p.i === e.i).length; this.pops.push({ i: e.i, x, y: y - S * (0.12 + 0.26 * Math.min(2, same)), n: "+" + n, col, t: 0 }); }; if (e.add) pop(e.add, "#ffd35c"); if (e.k === "crate" || e.pay) pop(e.k === "crate" ? e.v : e.pay, "#ffffff");
         if (e.k === "glass") { q.chain += e.add; this.fx.sparks(x, y, e.c, 7, S * 3, S); }
+        else if (e.k === "thaw") this.fx.sparks(x, y, "c", 16, S * 3, S);
         else if (e.k === "wall") this.fx.sparks(x - DX[e.d] * S * 0.45, y - DY[e.d] * S * 0.45, e.c, 6, S * 2, S);
         else if (e.k === "crate") { const [a, b] = this.sky, c = e.c === "w" ? this.s.board.cells[e.i]?.crate || "w" : e.c; this.fx.shell(x, y, clamp(x + (Math.random() - 0.5) * this.W * 0.35, 30, this.W - 30), a + Math.random() * (b - a) * 0.75, c, Math.min(this.W, this.H) * Math.min(0.42, 0.13 + q.chain * 0.014 + (e.match ? 0.05 : 0))); this.fx.sparks(x, y, c, 6, S * 2.4, S); }
         q.hitFn?.(e, q);
@@ -114,8 +117,22 @@ export class View {
   paintPieces(only = -1) {   // only: one square, painted over what is there
     const m = this.S, c = only < 0 ? mk((this.bw + m * 2) * this.k, (this.bw + m * 2) * this.k) : this.pieces, x = c.getContext("2d"); x.setTransform(this.k, 0, 0, this.k, (m - this.bx) * this.k, (m - this.by) * this.k);
     const dark = this.s.hideColours ? new Set(this.s.seen) : null, pairs = this.s.board.cells.flatMap((q, i) => q?.glass === "cross" ? [i] : []).sort((a, b) => this.s.board.cells[a].n - this.s.board.cells[b].n);
-    this.s.board.cells.forEach((q, i) => { if (!q || (only >= 0 && i !== only) || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall) D.wall(x, X, Y, this.S); else if (q.crate) D.crate(x, q.crate, q.v, X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); else D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? 1 + (pairs.indexOf(i) >> 1) : 0, crack: !this.doomed.has(i) || this.send ? 0 : this.shot?.lit.has(i) ? 2 : 1 }); });
-    this.pieces = c;
+    const plan = this.s.plan, fresh = this.landing ? [...(plan?.bricks || []), ...(plan?.ice || [])] : []; if (only < 0) this.under(x, plan);
+    this.s.board.cells.forEach((q, i) => { if (!q || (only >= 0 && i !== only) || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall && !fresh.includes(i)) D.wall(x, X, Y, this.S, q.brick); else if (q.wall) return; else if (q.crate) { D.crate(x, q.crate, plan?.heads ? Math.ceil(q.v * payOf(plan, i)) : q.v, X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); if (q.ice && !fresh.includes(i) && !this.shot?.lit.has(i)) D.ice(x, X, Y, this.S); } else { D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? 1 + (pairs.indexOf(i) >> 1) : 0, crack: !this.doomed.has(i) || this.send ? 0 : this.shot?.lit.has(i) ? 2 : 1 }); if (q.jam) D.turnSign(x, X + this.S * 0.3, Y + this.S * 0.29, this.S * 0.13); } });
+    if (only < 0 && !this.landing && !this.send) this.over(x, plan); this.pieces = c;
+  }
+  // The marks of the boss's move: bands under the pieces, signs over them.
+  under(x, p) {
+    if (!p || this.send) return; const { bx, by, bw, S } = this, col = (c, rgb, dash) => D.band(x, bx + c * S, by, S, bw, S, rgb, dash), row = (r, rgb) => D.band(x, bx, by + r * S, bw, S, S, rgb);
+    for (const c of p.cols || []) col(c, "255,150,60"); p.heads?.forEach((c, k) => k === p.lit ? col(c, "255,211,92", false) : col(c, "150,160,180")); if (p.id === "ymir" && p.row !== undefined) row(p.row, "150,222,255");
+  }
+  over(x, p, k = 1) {   // k: 0 to 1 while they drop in
+    if (!p) return; const S = this.S, z = 1 + (1 - k) * 0.7, put = (i, f) => { const [X, Y] = this.cell(i); x.globalAlpha = Math.min(1, k * 2); f(X, Y, S * z); x.globalAlpha = 1; };
+    for (const i of p.walls || []) put(i, (X, Y, s) => D.planks(x, X, Y, s)); for (const i of p.locks || []) put(i, (X, Y, s) => D.padlock(x, X, Y, s)); if (p.from !== undefined && !this.s.board.cells[p.from]) put(p.from, (X, Y, s) => D.feather(x, X, Y, s * 0.6));
+    if (k < 1) { for (const i of p.bricks || []) put(i, (X, Y, s) => D.wall(x, X, Y, s, 1)); for (const i of p.ice || []) put(i, (X, Y, s) => D.ice(x, X, Y, s)); }
+    for (const c of p.cols || []) for (let r = 0; r < SIZE; r++) if (canPlace(this.s, at(c, r))) put(at(c, r), (X, Y, s) => D.turnSign(x, X, Y, s * 0.16, 0.75));
+    if (p.heads) for (const c of p.heads) for (let r = 0; r < SIZE; r++) if (canPlace(this.s, at(c, r))) put(at(c, r), (X, Y, s) => { x.globalAlpha *= 0.8; D.num(x, c === p.heads[p.lit] ? "×2" : "×½", X, Y, s * 0.3, c === p.heads[p.lit] ? "#ffd35c" : "#c3cbd8"); });
+    if (p.dock) { const [a, b] = dockCell(p.dock), d = p.dock.side; put(at(a, b), (X, Y, s) => D.goHere(x, X - DX[d] * S * 0.86, Y - DY[d] * S * 0.86, s * 0.62, d)); }
   }
   // Coloured light has its own line pattern as well as its colour: red dashes, green dots, blue double line.
   strokeSegs(x, segs, t, w, alpha, core) {
@@ -146,7 +163,9 @@ export class View {
     if (q && this.doomed.size && q.lit.size !== this.crackN) { for (const i of [...q.lit.keys()].slice(this.crackN)) if (this.doomed.has(i)) this.paintPieces(i); this.crackN = q.lit.size; }
     if (z) x.globalAlpha = clamp(1 - z.t * 1.6, 0.22, 1);
     x.drawImage(this.pieces, this.bx - S, this.by - S, this.bw + S * 2, this.bw + S * 2); x.globalAlpha = 1;
-    if (q) { x.globalCompositeOperation = "lighter"; const f = Math.max(0, q.fade); for (const [i, when] of q.lit) { const [X, Y] = this.cell(i), age = this.t - when, c = this.s.board.cells[i]; if (!c || c.wall) continue; this.spot(x, c.crate || "w", X, Y, S * (0.62 + 0.4 * Math.exp(-age * 7)), (0.3 + 0.6 * Math.exp(-age * 6)) * f); } if (this.s.hideColours && q.lit.size !== this.litN) { this.litN = q.lit.size; this.pieces = null; } x.globalCompositeOperation = "source-over"; }
+    if (q) { x.globalCompositeOperation = "lighter"; const f = Math.max(0, q.fade); for (const [i, when] of q.lit) { const [X, Y] = this.cell(i), age = this.t - when, c = this.s.board.cells[i]; if (!c || c.wall) continue; this.spot(x, c.crate || "w", X, Y, S * (0.62 + 0.4 * Math.exp(-age * 7)), (0.3 + 0.6 * Math.exp(-age * 6)) * f); } if ((this.s.hideColours || this.s.board.cells.some(c => c?.ice)) && q.lit.size !== this.litN) { this.litN = q.lit.size; this.pieces = null; } x.globalCompositeOperation = "source-over"; }
+    if (this.landing && !z) this.over(x, this.s.plan, ease(Math.min(1, this.landing.t / 0.34)));
+    if (this.lost && this.preview && !q && !z) for (const i of this.lost) { const [X, Y] = this.cell(i); x.globalAlpha = 0.85; D.num(x, "?", X, Y, S * 0.42, "#6effbe"); x.globalAlpha = 1; }
     const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); if (m.glass && m.ok) { x.globalAlpha = 0.8; D.glass(x, m.glass, X, Y, S, { dir: this.dirs[m.i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, crack: this.doomed.has(m.i) ? 1 : 0 }); x.globalAlpha = 1; } x.strokeStyle = m.ok ? "#8ff7ff" : "#ff9a72"; x.lineWidth = Math.max(3, S * 0.06); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
     if (this.keep && !z && !q) { const a = this.opt.still ? 0.85 : Math.sin(Math.min(1, this.keep.t / 1.4) * Math.PI); for (const i of this.keep.cells) { const [X, Y] = this.cell(i); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X, Y, S * 0.8, 0.5 * a); x.globalCompositeOperation = "source-over"; x.strokeStyle = `rgba(255,211,92,${a})`; x.lineWidth = S * 0.06; D.rr(x, X - S * 0.47, Y - S * 0.47, S * 0.94, S * 0.96, S * 0.16); x.stroke(); } }
     for (const p of this.shards) { x.save(); x.globalAlpha = Math.min(1, (0.75 - p.t) * 4); x.translate(p.x, p.y); x.rotate(p.a); x.beginPath(); x.moveTo(p.r, 0); x.lineTo(-p.r * 0.7, p.r * 0.6); x.lineTo(-p.r * 0.4, -p.r * 0.8); x.closePath(); x.lineJoin = "round"; x.lineWidth = S * 0.05; x.strokeStyle = D.INK; x.stroke(); x.fillStyle = `rgb(${p.col})`; x.fill(); x.restore(); }

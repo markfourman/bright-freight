@@ -11,7 +11,10 @@
 - Nothing may cover the board while placing. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
-- Bosses are the same six rules as before (`INSPECTIONS` in `rules.js`), dressed up: health is the target minus the score. They change no scores, so old codes still work.
+- Bosses act. `makePlan` in `rules.js` works out the boss's move at the start of each shot (`s.plan`), and a second one at half health (`plan.mad`). The plan is always announced in the hint line (`moveLine`) and marked on the board (`under` and `over` in `view.js`) before any glass is placed. Whatever is shown must be true: never let a move surprise the player.
+- Glass a boss has turned is jammed for that shot (`cell.jam`), or turning would be pointless. Use `canPlace` and `canTurn`, never `cells[i]` alone.
+- Each boss picture has a `face` box in `src/boss.js`. All of it must show, even in the thin strip on small phones.
+- `RULES_VERSION` goes up whenever a rule or the saved state changes. Old saved runs are then dropped quietly, and old codes are refused.
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
 - Replacing an unfinished run banks its score (`bank` in `main.js`), so the daily run can't be restarted for a better one.
@@ -33,6 +36,7 @@
 | File | Job |
 |---|---|
 | `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
+| `tools/rules-v1.js` | The first rules, kept only so old leaderboard scores can still be checked |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
 | `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
@@ -78,6 +82,8 @@ Changed because of the auto-player's results or Mark's later message:
 
 ## Leaderboards (on)
 
+- Two sets. Scores from the first rules stay in `best`, `daily` and `proof`, and are shown read-only as "First edition". Never delete them. New scores go under `adventure/`.
+- The new boards stay hidden until Firebase accepts them (`probe` in `online.js`). That needs Mark to paste the new `firebase-rules.json` into the console; no code change.
 - Live since December 2026 in Mark's Firebase project `bright-freight` (free plan, us-central1, anonymous sign-in, no Analytics). The two values in `online.json` are public by design; never commit a service account key.
 - To switch leaderboards off everywhere, empty both values in `online.json`. The Android app is meant to read the same file from the website, so no app update is needed.
 - If `firebase-rules.json` changes, Mark must paste it into the console again. The file alone changes nothing.

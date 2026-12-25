@@ -6,7 +6,7 @@ Mark's request, saved word for word so a later session can pick up where this on
 
 The version before this work is commit `3d4a572` (`3d4a5727` on `main`). The tag `before-adventure` was made here, but this cloud session is not allowed to push tags, so it is not on GitHub yet.
 
-- [ ] Stage 1: bosses that act
+- [x] Stage 1: bosses that act
 - [ ] Stage 2: six areas and the map
 - [ ] Stage 3: lamp powers
 - [ ] Stage 4: story and drama
@@ -87,3 +87,15 @@ choices you made, win rates, and two things I should try first.
 
 ## Choices made
 
+**First steps**
+
+- The world map picture arrived as an image in the chat, so `docs/world-map.png` was saved from that.
+- The tag could not be pushed from the cloud session. To add it yourself: `git tag before-adventure 3d4a572`, then `git push origin before-adventure`.
+
+**Stage 1**
+
+- A boss's move takes hold at the start of each shot, so what you see is always what you get. Ray's roll happens after the shot.
+- Glass that Spike turns is also jammed for that shot. Otherwise you could just turn it back.
+- King Pallet never boards the row the light comes in on, nor the first two squares it crosses.
+- Targets stayed the same: the auto-player showed the moves barely change the difficulty.
+- The new scores go to separate boards, hidden until the new Firebase rules are added. The old scores are kept, under "First edition".

@@ -2,55 +2,55 @@
 
 Made by `npm run autoplay`. The auto-player picks the best single step it notices, shops at random, and never plans ahead for the next shot. These are computer players, not people, so treat them as a starting point.
 
-Runs per player: 3000. Targets: 100, 180, 300, 500, 800, 1300, 2100, 3400, 5800
+Runs per player: 600. Targets: 100, 180, 300, 500, 800, 1300, 2100, 3400, 5800
 
 | Player | Share of moves noticed | Beats order 1 | Beats zone 1 | Beats zone 2 | Wins the run |
 |---|--:|--:|--:|--:|--:|
-| newcomer | 3% | 65% | 8% | 0% | 0% |
-| casual | 12% | 97% | 57% | 9% | 0% |
-| careful | 50% | 100% | 87% | 46% | 11% |
-| sharp | 100% | 100% | 88% | 56% | 17% |
-| careful, shops well | 50% | 100% | 95% | 84% | 57% |
+| newcomer | 3% | 62% | 7% | 0% | 0% |
+| casual | 12% | 98% | 55% | 9% | 1% |
+| careful | 50% | 100% | 88% | 46% | 8% |
+| sharp | 100% | 100% | 89% | 55% | 17% |
+| careful, shops well | 50% | 100% | 94% | 81% | 55% |
 
 How often each order is beaten by those who reach it, and the middle score there:
 
 | Order | Target | newcomer | casual | careful | sharp | careful, shops well |
 |---|--:|--:|--:|--:|--:|--:|
-| 1 | 100 | 65% (120) | 97% (140) | 100% (160) | 100% (180) | 100% (160) |
-| 2 | 180 | 45% (160) | 87% (240) | 98% (264) | 98% (264) | 98% (320) |
-| 3 | 300 | 27% (180) | 68% (350) | 90% (440) | 90% (460) | 97% (567) |
-| 4 | 500 | 42% (422) | 69% (600) | 89% (780) | 92% (840) | 97% (1100) |
-| 5 | 800 | 25% (486) | 58% (860) | 82% (1170) | 87% (1248) | 97% (1633) |
-| 6 | 1300 | 15% (726) | 38% (1013) | 73% (1680) | 79% (1840) | 94% (2380) |
-| 7 | 2100 | 25% (600) | 45% (1854) | 76% (2846) | 80% (3080) | 94% (3760) |
-| 8 | 3400 | 0% (1898) | 46% (3154) | 68% (4038) | 74% (4554) | 91% (5440) |
-| 9 | 5800 | none | 13% (1400) | 45% (5200) | 53% (5949) | 79% (7866) |
+| 1 | 100 | 62% (110) | 98% (140) | 100% (170) | 100% (180) | 100% (170) |
+| 2 | 180 | 46% (160) | 88% (240) | 99% (270) | 98% (260) | 98% (320) |
+| 3 | 300 | 26% (180) | 63% (330) | 89% (450) | 91% (460) | 96% (580) |
+| 4 | 500 | 48% (486) | 73% (650) | 87% (800) | 93% (850) | 96% (1152) |
+| 5 | 800 | 29% (486) | 57% (850) | 82% (1170) | 86% (1194) | 97% (1600) |
+| 6 | 1300 | 0% (339) | 39% (935) | 74% (1680) | 78% (1800) | 92% (2420) |
+| 7 | 2100 | none | 44% (1573) | 77% (2940) | 83% (3250) | 93% (3580) |
+| 8 | 3400 | none | 42% (2754) | 64% (4060) | 75% (4713) | 94% (5640) |
+| 9 | 5800 | none | 50% (4680) | 35% (4326) | 49% (5668) | 77% (7560) |
 
-Win rate among runs that reached order 6, with and without each buy (random shopping, careful and sharp players, average 21%):
+Win rate among runs that reached order 6, with and without each buy (random shopping, careful and sharp players, average 19%):
 
 | Buy | Runs with it | Wins with | Wins without | Difference |
 |---|--:|--:|--:|--:|
-| Permit: mystery | 1083 | 41% | 14% | +27 |
-| Permit: fragile | 657 | 39% | 18% | +21 |
-| Permit: wrap | 863 | 32% | 18% | +15 |
-| Permit: customs | 1235 | 29% | 17% | +12 |
-| Permit: jit | 1051 | 28% | 18% | +10 |
-| Permit: overtime | 1510 | 27% | 17% | +10 |
-| Permit: split | 1226 | 24% | 20% | +4 |
-| Permit: bulk | 1012 | 24% | 20% | +4 |
-| Permit: ftl | 1334 | 23% | 20% | +3 |
-| Permit: backhaul | 1650 | 22% | 21% | +1 |
-| Permit: light | 1961 | 21% | 21% | +1 |
-| Permit: night | 1409 | 19% | 22% | -3 |
-| Glass: prism | 1933 | 29% | 14% | +15 |
-| Glass: back | 2508 | 24% | 16% | +7 |
-| Glass: mirror | 2087 | 24% | 17% | +7 |
-| Glass: splitter | 2116 | 24% | 18% | +6 |
-| Glass: double | 2169 | 23% | 19% | +3 |
-| Glass: green | 2444 | 22% | 20% | +2 |
-| Glass: convoy | 2121 | 22% | 20% | +2 |
-| Glass: safety | 2448 | 22% | 20% | +1 |
-| Glass: red | 2431 | 22% | 20% | +1 |
-| Glass: cross | 2083 | 22% | 20% | +1 |
-| Glass: blue | 2504 | 21% | 21% | +1 |
-| Glass: express | 2174 | 21% | 21% | -0 |
+| Permit: mystery | 215 | 35% | 12% | +23 |
+| Permit: fragile | 127 | 35% | 15% | +20 |
+| Permit: wrap | 169 | 30% | 15% | +15 |
+| Permit: customs | 260 | 25% | 16% | +9 |
+| Permit: jit | 222 | 25% | 16% | +9 |
+| Permit: ftl | 266 | 24% | 16% | +8 |
+| Permit: bulk | 197 | 21% | 18% | +3 |
+| Permit: split | 225 | 20% | 18% | +3 |
+| Permit: light | 398 | 20% | 17% | +3 |
+| Permit: backhaul | 328 | 19% | 18% | +0 |
+| Permit: overtime | 313 | 19% | 19% | +0 |
+| Permit: night | 295 | 18% | 19% | -1 |
+| Glass: prism | 371 | 26% | 12% | +14 |
+| Glass: green | 491 | 21% | 15% | +6 |
+| Glass: blue | 489 | 20% | 15% | +5 |
+| Glass: double | 441 | 20% | 16% | +4 |
+| Glass: splitter | 422 | 20% | 16% | +4 |
+| Glass: back | 489 | 20% | 17% | +3 |
+| Glass: convoy | 424 | 20% | 17% | +3 |
+| Glass: cross | 409 | 20% | 17% | +3 |
+| Glass: mirror | 383 | 20% | 18% | +2 |
+| Glass: red | 480 | 19% | 18% | +1 |
+| Glass: express | 408 | 18% | 19% | -0 |
+| Glass: safety | 489 | 18% | 20% | -2 |
