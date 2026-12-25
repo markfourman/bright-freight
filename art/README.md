@@ -13,7 +13,7 @@ Made by Mark with Google Gemini, kept at full size. Smaller copies used by the g
 | `story-6-ending` | In the game: only after the Director is beaten |
 | `baron-brick`, with `-angry` and `-friendly` | In the game: the Old Quarry's boss |
 | `area-old-quarry`, `area-long-tunnel` | In the game, but **placeholders**: made in code from the painted areas, until Mark has painted ones. Prompts are below |
-| `icon.svg` | The app icon from version 1.1, drawn in code |
+| `icon.jpg` | The app icon from version 1.1, made by Mark with Gemini. The store and web icons are its 800-pixel square from (112, 130); the maskable icon is the whole picture; the Android one is padded so 860 pixels show |
 | `story-1` to `story-5` | In the game: the six-picture opening. `story-2b` is the second picture and `story-2` the third. `story-3` had a cream border, cropped off in the game's copy |
 
 Runaway Ray keeps his smaller first picture on purpose; his angry look is drawn in code. `store/play-banner-1024x500.png` is for the Play Store page only.
