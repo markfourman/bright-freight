@@ -90,14 +90,15 @@ Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cl
 Changed because of the auto-player's results or Mark's later message:
 
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
-- Targets are in `TARGETS` in `rules.js` (90 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
+- Targets are in `TARGETS` in `rules.js` (70 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
 - Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
-- Night shift also adds 8 chain for each wall passed. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
+- Night shift also adds 12 chain for each wall passed (15 for the first one with the Ram Beam, which breaks nothing then). Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
 - Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
 
 ## Leaderboards (on)
 
+- Anything that saves `stats` must start from `myStats()`, which marks the era. Without the mark, the next visit takes the bests for first-edition ones and clears them (tested).
 - Two sets. Scores from the first rules stay in `best`, `daily` and `proof`, and are shown read-only as "First edition". Never delete them. New scores go under `adventure/`.
 - A score is saved with the text its run started from (`p`: powers owned and taken), because the replay needs it.
 - The new boards stay hidden until Firebase accepts them (`probe` in `online.js`). That needs Mark to paste the new `firebase-rules.json` into the console; no code change.

@@ -28,7 +28,7 @@ export const Online = {
   },
   async db(path, q = "", o) { const t = await this.token(); return ask(`${cfg.databaseURL.replace(/\/$/, "")}/${path}.json?${q}${q ? "&" : ""}auth=${t}`, o); },
   // Finished runs wait here until they are sent, so playing offline loses nothing.
-  queue(entry) { const q = store.get("queue", {}); if (entry.day && !(q.daily?.day === entry.day)) q.daily = entry; if (!q.best || entry.score > q.best.score) q.best = entry; store.set("queue", q); },
+  queue(entry) { const q = store.get("queue", {}); if (entry.day && !(q.daily?.day === entry.day && q.daily.v === entry.v)) q.daily = entry; if (!q.best || q.best.v !== entry.v || entry.score > q.best.score) q.best = entry; store.set("queue", q); },
   // Joining, sending and leaving wait for each other. Otherwise a score sent late could come back after "Take me off".
   inTurn(fn) { const p = (this.line || Promise.resolve()).then(fn); this.line = p.catch(() => { }); return p; },
   flush() { return this.inTurn(() => this.send()); },

@@ -10,7 +10,7 @@ The version before this work is commit `3d4a572` (`3d4a5727` on `main`). The tag
 - [x] Stage 2: six areas and the map
 - [x] Stage 3: lamp powers
 - [x] Stage 4: story and drama
-- [ ] Stage 5: test and balance
+- [x] Stage 5: test and balance
 
 Choices made along the way are listed at the bottom.
 
@@ -135,3 +135,13 @@ choices you made, win rates, and two things I should try first.
 - With "Less motion" the boss's entrance is skipped, and the map and the bosses change at once.
 - Each area has two tunes and a boss tune of its own, and the menu and the shop have theirs: 18 in all. The Clock Tower has only a boss tune, in 7/8, as you asked, with a ticking clock.
 - The train is drawn in 20 separate parts. To use a painted picture for one, add it to `PAINTED` in `src/train.js`.
+
+**Stage 5**
+
+- Orders 1 to 9 have lower targets, so new players get through the first area more often: 70, 100, 160, 320, 520, 850, 1,400, 2,200, 3,600 and 5,000.
+- Ymir's crates no longer start frozen; he freezes them himself. He was the hardest area boss.
+- Night shift costs 3 (was 4) and each wall gives multiplier +12 (was +8), because it was hardly worth buying. With the Ram Beam, the first wall also gives the beam's +3.
+- Mystery load costs 8 (was 7), because it was the strongest permit.
+- These changes drop unfinished saved runs and make older challenge codes out of date. Codes from the last version now say so.
+- Bugs fixed: a new player's best scores were cleared on the next visit; Runaway Ray never looked angry at half health; a waiting score from older rules could block a new one; the heartbeat did not come back after watching the opening from How to play in the middle of an order.
+- The first target is 70, not 60: at 60, 44% of first orders could be won without placing any glass (at 70, 9%). The tutorial's practice order keeps its own target of 90 for the same reason.

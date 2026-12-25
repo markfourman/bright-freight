@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 4;
+export const RULES_VERSION = 5;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -35,7 +35,7 @@ export const GLASS = {
 export const GLASS_IDS = Object.keys(GLASS);
 
 export const PERMITS = {
-  night:    { cost: 4 },
+  night:    { cost: 3 },
   jit:      { cost: 7 },
   ftl:      { cost: 4 },
   wrap:     { cost: 8 },
@@ -46,7 +46,7 @@ export const PERMITS = {
   backhaul: { cost: 4 },
   split:    { cost: 6 },
   overtime: { cost: 5 },
-  mystery:  { cost: 7 },
+  mystery:  { cost: 8 },
 };
 export const PERMIT_IDS = Object.keys(PERMITS);
 
@@ -68,7 +68,7 @@ export const AREAS = {
 };
 export const AREA_IDS = Object.keys(AREAS);
 
-export const TARGETS = [90, 150, 240, 420, 650, 1000, 1600, 2500, 4000, 5000];
+export const TARGETS = [70, 100, 160, 320, 520, 850, 1400, 2200, 3600, 5000];
 
 export const START_DECK = ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "green", "blue", "express", "double"];
 export const START_COINS = 3;
@@ -79,7 +79,7 @@ export const REROLL_COST = 1;
 export const SCRAP_COST = 2;
 export const SAFETY_STEP = 10;
 export const RAM_CHAIN = 3;            // Ram Beam: the wall it breaks
-export const WALL_CHAIN = 8;           // night shift: each wall the light goes through
+export const WALL_CHAIN = 12;           // night shift: each wall the light goes through
 
 /* ---------- Seeded numbers ---------- */
 export function hash(s) {
@@ -159,7 +159,7 @@ function makeBoard(seed, order, area) {
     // One marked square is on the light's first line, so the danger is met at once.
     const line = lineOf(dock), marks = n => { const near = shuffle(r, line.filter(i => !cells[i])).slice(0, 1); return [...near, ...shuffle(r, open().filter(i => !near.includes(i))).slice(0, n - 1)].sort((a, b) => a - b); }, board = { cells, dock };
     if (area === "yard") board.points = marks(4); if (area === "forge") board.hot = marks(4); if (area === "harbour") board.tide = 1; if (area === "tower") board.turn = 1;
-    if (area === "pass") for (const i of shuffle(r, cells.flatMap((c, k) => (c?.crate ? [k] : []))).slice(0, zone < 2 ? 2 : 3)) cells[i].ice = 1;
+    if (area === "pass") for (const i of shuffle(r, cells.flatMap((c, k) => (c?.crate ? [k] : []))).slice(0, isBoss(order) ? 0 : zone < 2 ? 2 : 3)) cells[i].ice = 1;   // Ymir brings his own
     return board;
   }
 }
@@ -177,7 +177,7 @@ export function simulate(s) {
   const has = p => s.permits.includes(p), plan = s.plan || {};
   const { cells, dock } = s.board, shut = new Set(plan.walls), thawed = new Set(), can = p => s.powers.includes(p), gone = new Set();   // shut: boarded up for this shot only. gone: walls the Ram Beam has broken
   const worth = (i, v) => v * rate(s, i);
-  let ram = can("ram") && !has("night");
+  let ram = can("ram") && !has("night"), walls = 0;
   const events = [], seen = new Set(), first = new Set(), paid = new Set(), litCrates = new Set();
   const count = {};
   let empty = 0;
@@ -201,7 +201,7 @@ export function simulate(s) {
       const cell = cells[i], outs = []; let wall = (!!cell?.wall || shut.has(i)) && !gone.has(i);
       if (wall && ram) { ram = false; wall = false; gone.add(i); chain += RAM_CHAIN; events.push({ t, k: "smash", i, d: b.d, c: b.c, add: RAM_CHAIN }); }
       if (wall && !has("night")) { events.push({ t, k: "wall", i, d: b.d, c: b.c }); continue; }
-      if (wall) { chain += WALL_CHAIN; events.push({ t, k: "through", i, d: b.d, c: b.c, add: WALL_CHAIN }); }
+      if (wall) { const add = WALL_CHAIN + (can("ram") && !walls++ ? RAM_CHAIN : 0); chain += add; events.push({ t, k: "through", i, d: b.d, c: b.c, add }); }   // night shift. The Ram Beam breaks nothing then, but still pays for the first wall
       let c = b.c, m = b.m; const hue = c === "w" && can("heat") ? "r" : c;   // Heat Beam: white light counts as red
       if (cell?.crate && cell.ice && !thawed.has(i) && hue !== "r" && !can("heat")) {   // ice: the first hit only thaws it, unless the light is red
         thawed.add(i); events.push({ t, k: "thaw", i, d: b.d, c }); outs.push([b.d, c]);
@@ -525,7 +525,8 @@ export function readCode(text) {
   if (t.length === 14 && !Number.isNaN(dec(t))) return { old: 1 };   // from a version with other rules
   if (t.length !== 15) return null;
   const body = t.slice(0, 13), score = dec(body.slice(6, 12)), pair = PAIRS[dec(body[12])];
-  if (enc(hash("bf" + RULES_VERSION + body) % 1024, 2) !== t.slice(13) || Number.isNaN(score) || Number.isNaN(dec(body.slice(0, 6))) || !pair) return null;
+  const from = v => enc(hash("bf" + v + body) % 1024, 2) === t.slice(13); if (!from(RULES_VERSION)) for (let v = 4; v < RULES_VERSION; v++) if (from(v)) return { old: 1 };
+  if (!from(RULES_VERSION) || Number.isNaN(score) || Number.isNaN(dec(body.slice(0, 6))) || !pair) return null;
   return { seed: body.slice(0, 6), score, start: startText({ fair: 1, powers: pair }) };
 }
 export const dailySeed = day => seedFrom(hash("bright-freight/daily/" + RULES_VERSION + "/" + day));

@@ -57,7 +57,7 @@ const glassTests = {
 };
 const c1 = { "1,2": g("mirror", 0), "1,1": crate() };
 const permitTests = {
-  night() { const w = { "1,2": { wall: 1 }, "2,2": crate() }; assert.equal(run(w).cargo, 0); const r = run(w, { permits: ["night"] }); assert.equal(r.cargo, 10); assert.equal(r.chain, 9); assert.equal(R.shotsAllowed({ permits: ["night"] }), 2); },
+  night() { const w = { "1,2": { wall: 1 }, "2,2": crate() }; assert.equal(run(w).cargo, 0); const r = run(w, { permits: ["night"] }); assert.equal(r.cargo, 10); assert.equal(r.chain, 1 + R.WALL_CHAIN); assert.equal(R.shotsAllowed({ permits: ["night"] }), 2); const both = run(w, { permits: ["night"], powers: ["ram"] }); assert.equal(both.chain, 1 + R.WALL_CHAIN + R.RAM_CHAIN, "the Ram Beam still pays"); assert.deepEqual(both.broken, []); },
   jit() { assert.equal(run(c1, { permits: ["jit"], shot: 0 }).chain, 1); assert.equal(run(c1, { permits: ["jit"], shot: 1 }).chain, 1); assert.equal(run(c1, { permits: ["jit"], shot: 2 }).chain, 6); },
   ftl() { const h = Array(5).fill("red"); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: h }).chain, 7); assert.equal(run(c1, { permits: ["ftl"], placed: 1, hand: h }).chain, 2); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: ["red"] }).chain, 2); },
   wrap() { const w = { "1,2": g("mirror", 0), "1,4": crate() }; assert.equal(run(w).cargo, 0); assert.equal(run(w, { permits: ["wrap"] }).cargo, 10); assert.equal(run(w, { permits: ["wrap"], shot: 2 }).cargo, 0); assert.equal(run({ "2,2": g("splitter"), "2,1": crate(), "2,3": crate() }, { permits: ["wrap"] }).cargo, 30); },
@@ -183,7 +183,7 @@ test("challenge codes survive typing mistakes, and carry the maker's two powers"
   assert.deepEqual(R.readCode(code), want);
   assert.deepEqual(R.readCode(" " + code.toLowerCase().replace(/-/g, " ")), want);
   assert.equal(R.readCode(code.slice(0, -1) + (code.endsWith("0") ? "1" : "0")), null);
-  assert.equal(R.readCode("hello"), null); assert.deepEqual(R.readCode("K8K461-000VRE-N5"), { old: 1 });
+  assert.equal(R.readCode("hello"), null); assert.deepEqual(R.readCode("K8K461-000VRE-N5"), { old: 1 }); assert.deepEqual(R.readCode("7K3QPM-00000M-6MX"), { old: 1 }, "from version 4"); assert.equal(R.readCode("7K3QPM-00000M-6MY"), null);
   for (const had of [[], ["fog"], ["key", "heat"]]) { const s = R.newRun("7K3QPM", R.readCode(R.challengeCode("7K3QPM", 5, had)).start); assert.equal(s.powers.length, 2); assert.ok(had.every(p => s.powers.includes(p)) && s.fair); }
 });
 test("daily runs: two powers for everyone, not always the same two", () => {

@@ -62,7 +62,7 @@ const wideRoom = () => innerWidth >= innerHeight && innerHeight >= 640, tall = (
 const look = o => ({ quality: set.quality === "auto" && (set.battery || view.level === "low") ? "low" : set.quality, still: set.still, ...o });
 // The score the player can see. While the light travels it is still the old one, so nothing gives the result away early.
 const seenScore = s => ui.busy && ui.pts !== null ? ui.pts : s.score;
-const raging = s => R.isBoss(s.order) && (ui.busy || s.phase === "play") && seenScore(s) >= R.targetOf(s) / 2;
+const raging = s => !!R.bossOf(s) && (ui.busy || s.phase === "play") && seenScore(s) >= R.targetOf(s) / 2;
 const face = (id, extra = "") => `<canvas width="840" height="470" data-foe="${id}" ${extra}></canvas>`;
 const cards = () => dlg.open ? [...dlg.querySelectorAll("canvas[data-foe]")] : [];
 // What the boss is doing to this shot, in one line with its sign. angry: it has just passed half health.
@@ -188,7 +188,7 @@ function tutorial(then) { tut = { i: 0, kept: run, then, practice: false, focuse
 const step = () => tut && !tut.practice ? STEPS[tut.i] : null;
 const allow = (want, what) => { const q = step(); if (!q || (q.want === want && (what === undefined || what === (q.card ?? q.cell)))) return true; snd.play("no"); const e = $("point"); e.classList.remove("nudge"); void e.offsetWidth; e.classList.add("nudge"); return false; };
 const advance = () => { if (step()) tut.i++; };
-function practice() { tut.practice = true; ui.plan = null; run = { mode: "tut", seed: PRACTICE, moves: [], s: R.newRun(PRACTICE), done: false }; enter(); }
+function practice() { tut.practice = true; ui.plan = null; const base = { ...R.newRun(PRACTICE), goal: 90 }; run = { mode: "tut", seed: PRACTICE, moves: [], base, s: base, done: false }; enter(); }   // its own target: three plain shots make 60, and must not be enough
 function leaveTutorial() { if (tut) { run = tut.kept; tut = null; } delete B.dataset.tut; $("point").hidden = true; }
 function endTutorial() { const then = tut.then; set.learned = true; saveSet(); view.reset(); ui.busy = false; clearTimeout(ui.after); ui.after = null; leaveTutorial(); title(); if (then) startWith(then); }
 function tutorialAfter() {
@@ -261,7 +261,7 @@ function fire() {
     calc(true); if (foe.id && sim.score) { feel("hit", 0.7); snd.play("bonk"); } if (!foe.id) { showScore(post.score, tg); if (post.score >= tg) $("bar").parentNode.classList.add("done"); }
     if (frail.length) { view.shatter(frail); snd.play("shatter"); buzz([15, 25, 15]); if (pre.permits.includes("fragile")) for (const c of $("hud").querySelectorAll('canvas[data-id="fragile"], .side .all')) c.classList.add("flash"); }
     say(t("saidShot", num(sim.cargo), num(sim.chain), num(sim.score), num(post.score)));
-    const stats = record("stats"); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
+    const stats = myStats(); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
     const left = !frail.length ? pre : { ...pre, board: { ...pre.board, cells: pre.board.cells.map((c, i) => frail.includes(i) ? null : c) } };   // glass that broke does not ride the train
     const land = wait => { ui.land = () => settle(left, post); ui.after = setTimeout(ui.land, wait); };
     if (foe.id && sim.score) drain(pre.score, post.score, tg, () => land(post.score >= tg ? 60 : view.shotFast ? 100 : 350)); else land(view.shotFast ? 250 : 750);
@@ -311,7 +311,7 @@ const quick = () => !!window.BFquick;   // the browser tests skip the scenes the
 // Pictures with one line each, over the whole screen. Next or a tap on the picture goes on; Skip or Back ends it.
 function story(list, done) {
   if (quick()) return done(); let i = -1; const many = list.length > 1; lastShot(false); foeSync(); snd.tune(many ? "pass1" : "title"); snd.music(true); list.slice(0, 2).forEach(p => picture(p[0]));
-  const end = () => { closeSheet(); band(); done(); }, show = () => {
+  const end = () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); done(); }, show = () => {
     if (++i >= list.length) return end(); const [src, line, a, b, y = 45] = list[i], e = $("sb").querySelector(".scenepic"); e.innerHTML = ""; const im = new Image(); im.alt = ""; im.style.setProperty("--a", a + "%"); im.style.setProperty("--b", b + "%"); im.style.setProperty("--y", y + "%"); im.onload = () => im.classList.add("on"); im.src = src; e.append(im);
     $("sb").querySelector(".caption").textContent = t(line); if (list[i + 1]) picture(list[i + 1][0]); $("sb").querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k <= i)); if (many && line === "open2") snd.play("dark"); if (line === "open6") snd.play("blow");
   };
@@ -399,11 +399,12 @@ function shop(fresh) {
 /* ---------- The end of a run ---------- */
 const shippedBy = s => s.order + (!s.bonus && ["champion", "won", "shop", "map"].includes(s.phase) ? 1 : 0);
 // Writes a finished run into the scores. Replacing an unfinished run counts too, so the daily run cannot be tried again for a better score.
+const myStats = () => ({ era: 2, ...record("stats") });   // era: which set of rules the bests belong to. Without it the next visit takes them for old ones
 function bank(run) {
-  const s = run.s, won = s.phase === "champion", stats = record("stats"), entry = { v: R.RULES_VERSION, start: run.start || "", seed: run.seed, moves: run.moves, score: s.total, orders: shippedBy(s) };
+  const s = run.s, won = s.phase === "champion", stats = myStats(), entry = { v: R.RULES_VERSION, start: run.start || "", seed: run.seed, moves: run.moves, score: s.total, orders: shippedBy(s) };
   run.done = true; run.fresh = s.total > (stats.best || 0) && (stats.runs || 0) > 0;
   stats.runs = (stats.runs || 0) + 1; stats.wins = (stats.wins || 0) + (won ? 1 : 0);
-  if (s.total > (stats.best || 0)) { stats.best = s.total; store.set("bestEntry", entry); } store.set("stats", stats);
+  if (s.total > (stats.best || 0) || store.get("bestEntry", null)?.v !== entry.v) store.set("bestEntry", entry); stats.best = Math.max(stats.best || 0, s.total); store.set("stats", stats);   // a best from other rules cannot go on the board, so the first run with new ones takes its place there
   if (run.mode === "daily" && !run.practice) { store.set("daily", { day: run.day, score: s.total, orders: entry.orders }); store.set("dailyEntry", { ...entry, day: run.day }); if (Online.joined) Online.queue({ ...entry, day: run.day }); } else if (Online.joined) Online.queue(entry);
   saveRun(); Online.flush().catch(() => { });
 }
