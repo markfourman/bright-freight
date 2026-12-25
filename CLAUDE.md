@@ -2,7 +2,7 @@
 
 **Version 1.1 is on the branch `claude/kind-brown-6069v6` only.** The website (`main`) and the Android test still run version 1.0 (rules 10). Don't put 1.1 on `main` until Mark says so: the website and the app's testers would no longer share leaderboards.
 
-`PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. The store title is **Bright Freight: Light Puzzle** for 1.0; `store/` proposes **Bright Freight: Beam Roguelike** for 1.1, which is Mark's to decide.
+`PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. The full title is **Bright Freight: Beam Roguelike** from 1.1 on, chosen by Mark in December 2026 (1.0 was "Light Puzzle"). It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
 ## Rules that must hold
 

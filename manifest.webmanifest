@@ -1,8 +1,8 @@
 {
   "id": "/bright-freight/",
-  "name": "Bright Freight: Light Puzzle",
+  "name": "Bright Freight: Beam Roguelike",
   "short_name": "Bright Freight",
-  "description": "Aim a train's headlight through glass, light the crates and set off fireworks. Free, with no ads and no account.",
+  "description": "Bend a train's headlight through glass, light the crates and beat the bosses. Free, with no ads and no account.",
   "lang": "en-CA",
   "start_url": "./",
   "scope": "./",

@@ -1,6 +1,6 @@
 # Putting Bright Freight on Google Play
 
-Every step in order, with the text to paste. These are the steps for version 1.0, which is in closed testing. For version 1.1, see "Later updates" near the end.
+Every step in order, with the text to paste. Parts A and B set up version 1.0, which is in closed testing. **To send version 1.1, go to "Updating to version 1.1" near the end.**
 
 **⚠ marks an answer to check**, because Google's wording or rules leave room for doubt. Button names can differ a little from what you see, as Google changes the Play Console often.
 
@@ -33,7 +33,7 @@ Play Console > **Home** > **Create app**.
 
 | Question | Answer |
 |---|---|
-| App name | `Bright Freight: Light Puzzle` |
+| App name | `Bright Freight: Beam Roguelike` (1.0 was sent in as "Light Puzzle") |
 | Package name, if asked | `io.github.markfourman.brightfreight` |
 | Default language | English (Canada) |
 | App or game | Game |
@@ -215,17 +215,53 @@ Tick these three types, and nothing else:
 
 ---
 
-## Later updates
+## Updating to version 1.1
 
-1. The version code must go up by one each time (`versionCode` in `android/app/build.gradle`).
-2. Build it with your upload key: see `docs/ANDROID.md`.
-3. Upload it to internal testing first, then promote it.
+You need `bright-freight-1.1.0.aab` (version code 2, sent to you in the chat) and the pictures in `store/`.
 
-**For version 1.1** (version code 2), also change the store page, under **Grow users** > **Store presence** > **Store listings**:
+### 1. Wait until the 1.0 review is finished
 
-- **App name:** `Bright Freight: Beam Roguelike` (30 of 30 characters). ⚠ Your choice. "Light Puzzle" is shared by many near-identical games; see `docs/V1.1.md`
-- **Descriptions, icon and screenshots:** from `store/`
-- **Release notes:**
+Open **Publishing overview**. If anything is still "in review", wait. Google says a change sent during a review can put the app at the back of the queue (Google, n.d.-g). Once 1.0 is approved, testers can join, and their 14 days start.
+
+### 2. Upload 1.1 to the closed test
+
+1. **Test and release** > **Testing** > **Closed testing** > **Manage track** on your current track. Don't create a new track, or testers would have to join again.
+2. **Create new release**.
+3. Upload `bright-freight-1.1.0.aab`. Version 1 (1.0.0) should show as no longer included. That is correct.
+4. Release name: `1.1.0`
+5. Release notes: below. The tags must match the languages of your store page, so leave out the ones you don't use.
+6. **Next** > check for errors > **Save**. Warnings don't block a release; errors do (Google, n.d.-h).
+
+### 3. Change the store page
+
+**Grow users** > **Store presence** > **Store listings** > edit the main listing.
+
+| What | Use |
+|---|---|
+| App name | `Bright Freight: Beam Roguelike` (30 of 30 characters) |
+| Short and full description | `store/en/listing.txt`. Replace the old text completely |
+| App icon | `store/icon-512.png` |
+| Feature graphic | No change |
+| Phone screenshots | Delete the old ones, then add all eight from `store/en/phone` in number order |
+| Tablet screenshots, 7-inch and 10-inch | Delete the old ones, then add the five from `store/en/tablet` to both |
+| Unfolded phones, if shown | The four from `store/en/unfolded` |
+
+**Save**. The package name, privacy policy, data safety, content rating and target age stay the same. Version 1.1 collects nothing new.
+
+### 4. Send both together
+
+**Publishing overview** > check that the release and the store page are both listed > **Send for review**.
+
+### 5. On the day Google approves it
+
+- Switch the website to 1.1 the same day. The rules changed, so the website and the app would otherwise have separate leaderboards.
+- Testers do nothing. The Play Store updates the app for them (Google, n.d.-b), and their lamp parts and bests stay. An unfinished run carries on, but doesn't count for the leaderboards. Old challenge codes stop working.
+- The Firebase rules don't change.
+- ⚠ Google's page doesn't say whether an update restarts the 14 days. It does encourage fixing problems during the test, and it counts how long testers stay opted in (Google, n.d.-a). Watch the count on your **Dashboard** after the update.
+
+**Your own phone:** someone who joined the internal test can't get the closed test until they leave the internal one (Google, n.d.-b). A copy installed from an `.apk` must be uninstalled first, which erases its saves.
+
+### Release notes
 
 ```
 <en-CA>
@@ -239,6 +275,12 @@ Une ligne plus longue : des parties de quinze commandes à travers cinq zones su
 </ru-RU>
 ```
 
+## Any later update
+
+1. Raise `versionCode` by one and set `versionName` in `android/app/build.gradle`.
+2. Build it with your upload key: see `docs/ANDROID.md`.
+3. Follow steps 1, 2 and 4 above.
+
 ## Sources
 
 Archive links look up the nearest saved copy. They could not be opened from here, so check that each has a copy.
@@ -249,3 +291,5 @@ Archive links look up the nearest saved copy. They could not be opened from here
 - Google. (n.d.-d). *Provide information for Google Play's Data safety section*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/10787469 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/10787469))
 - Google. (n.d.-e). *Manage target audience and app content settings*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9867159 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9867159))
 - Google. (n.d.-f). *Required information to create a Play Console developer account*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/13628312 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/13628312))
+- Google. (n.d.-g). *Control when app changes are reviewed and published*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9859654 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9859654))
+- Google. (n.d.-h). *Prepare and roll out a release*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9859348 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9859348))

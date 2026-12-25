@@ -1,6 +1,6 @@
 # The Android app
 
-Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.1.0 (version code 2) is being prepared on a branch and has not been sent anywhere. `docs/PLAY-STORE.md` has every step.
+Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.1.0 (version code 2) is built, signed and ready to send. `docs/PLAY-STORE.md` has every step.
 
 ## In short
 
@@ -38,7 +38,7 @@ Everything is in `android/`, and the code is one file, `MainActivity.java`.
 
 The rules change from version 10 to 11, so the website and the app must change together, or players land on separate leaderboards.
 
-1. Finish the 14-day closed test on 1.0 first, or send 1.1 to the same closed test. Google's page on testing doesn't say that an update restarts the 14 days, but it doesn't rule it out either.
+1. Send 1.1 to the same closed test once the 1.0 review is finished: `docs/PLAY-STORE.md`, "Updating to version 1.1". Google's page on testing doesn't say whether an update restarts the 14 days.
 2. Merge the branch into `main` on the day Google approves the update.
 3. Unfinished 1.0 runs carry over with their own targets, and stay off the leaderboards. Lamp parts and bests are kept. Old challenge codes stop working.
 

@@ -45,6 +45,6 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 5-shop: The Company Store: six cards with glass, permits and Remove a piece, each with its price in coins.
 6-train: The train leaves with its cargo under fireworks after an order is beaten.
 7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares.
-8-before-a-run: Choosing a Relaxed or Normal ride, an engine such as the Paint Train, and a lamp part to take along.
+8-before-a-run: Choosing a Relaxed or Normal ride, an engine such as The Paintbox, and a lamp part to take along.
 play-banner: The Great Lamp shining from its tower over the railway, beside the game's name.
 icon: The front of a teal steam engine with one large, glowing headlight.

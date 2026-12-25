@@ -1,6 +1,6 @@
 # Play Store page
 
-For **version 1.1**. Don't paste it while the store still offers 1.0, which has six areas and ten orders. `docs/PLAY-STORE.md` says where each thing goes, step by step.
+For **version 1.1**. Send the store page and the 1.1 app for review together: 1.0 has six areas and ten orders. `docs/PLAY-STORE.md`, "Updating to version 1.1", says where each thing goes.
 
 | What | Where |
 |---|---|
