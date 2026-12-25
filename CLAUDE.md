@@ -14,6 +14,8 @@
 - A run is ten orders: three areas of three, then the Director. `AREAS` in `rules.js` says who guards each area, what opens it and where it leads. `s.area` is the area, `s.boss` who is met there. After an area's boss comes the shop, then the phase `map`. With the Clock Tower sealed, the run is won at the third boss.
 - A run starts from a short text (`startText`): the powers owned, a colon, the powers taken, and `:e` for a Relaxed ride. `*` means every area is open (daily runs and challenge codes). It is saved as `run.start` and must be passed to `newRun` and `replay`, or the replay goes wrong.
 - Each area has one danger (`board.points`, `hot`, `tide`, `turn`, or ice on crates), drawn by `marks` in `view.js` and explained once, in the hint line (`meetArea`). Guests only come once the area's own boss has given up his power.
+- The Twin Headlight must never lower a score (tested on 12,000 random boards). The main light runs as if alone: the second never shares its path list, Wraparound pass or Ram Beam, and ice it thaws early never costs the main light its double.
+- The Fog Lamp does not reach into boarded squares, unless Night shift lets light through them.
 - Five lamp powers (`POWERS`): Ram Beam, Switch Key, Fog Lamp, Heat Beam, Twin Headlight. Two (`CARRY`) are chosen before a run (`pickRide` in `main.js`) and shown beside the hint line (`#lamps`). The key (move `["k",side]`) and the twin (`["w"]`) are used by hand, once an order, and can be undone. The preview must show what a power will do: cracks on the wall that breaks, dashed frames on crates Fog reaches.
 - Daily runs and challenge codes give everyone the same two powers (`dailyStart`, or the pair inside the code). Codes have 15 characters; 14 means an old version.
 - Beating an area's boss gives its power for good, even in a daily run. It is saved the moment the shot is fired (`relight` in `main.js`), before any animation.
@@ -25,7 +27,7 @@
 - Before an order's last shot the band falls silent and a heart beats (`lastShot`). `snd.hush(false)` must follow whenever the game leaves that moment.
 - A shot that ends within 12% of the target, above or below, slows before its last crate. It must be both, or the slowing gives the result away.
 - The browser tests set `window.BFquick`, which skips all scenes. The "story and scenes" check and the full runs play them.
-- `RULES_VERSION` goes up whenever a rule or the saved state changes. Old codes are then refused. An unfinished run is carried over if `carryOver` in `save.js` can do it, and stays off the leaderboards. When it goes up, keep a copy of the old rules in `tools/` so `verify.mjs` can still check old scores (it reads `proof.v`).
+- `RULES_VERSION` goes up whenever a rule or the saved state changes. Old codes are then refused. An unfinished run is carried over if `carryOver` in `save.js` can do it, and stays off the leaderboards. `verify.mjs` only checks today's version; for older boards, use the commit that had those rules.
 - Relaxed rides (`s.easy`, targets in `EASY`) never reach the leaderboards, a daily run or a challenge code (tested). Their best is `stats.easy`. Relaxed is suggested after three losses in a row (`slump`).
 - Always read a target with `targetOf` or `targetAt`, never from `TARGETS`.
 - The tip after a loss (`src/tips.js`) comes from replaying that run and must be true (tested).
@@ -53,7 +55,6 @@
 | File | Job |
 |---|---|
 | `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
-| `tools/rules-v1.js`, `tools/rules-v5.js` | Old rules, kept only so old leaderboard scores can still be checked |
 | `tools/shots.mjs` | Takes the Play Store screenshots |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
@@ -100,16 +101,17 @@ Changed because of the auto-player's results or Mark's later message:
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
 - Targets are in `TARGETS` in `rules.js` (70 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
-- Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
+- Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier (not from walls either) and breaks no walls, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
 - Shop numbers were set by playing the same run twice, with a permit or with its price in coins (`docs/balance.md`). Night shift no longer costs a shot: it adds two walls to each order and 7 multiplier per wall passed (10 for the first with the Ram Beam, which breaks nothing then). Mystery load is one of the first 12 pieces. Fragile adds 4. Return lanes let light through as well with Backhaul. Full truckload adds 9. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
 - Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
 
 ## Leaderboards (on)
 
-- Anything that saves `stats` must start from `myStats()`, which marks the era. Without the mark, the next visit takes the bests for first-edition ones and clears them (tested).
-- Two sets. Scores from the first rules stay in `best`, `daily` and `proof`, and are shown read-only as "First edition". Never delete them. New scores go under `adventure/`.
+- Each version of the rules has its own boards: `boards/v<RULES_VERSION>/best`, `daily` and `proof`. The Firebase rules accept any version number, so raising `RULES_VERSION` needs no new paste.
+- `bf.sent` holds the best score sent under each version (tested), so a lower best after a rules change is still sent. "Take me off" uses it to clear every version's board.
+- There is no First edition board. It was removed before release, with its code and Firebase paths.
 - A score is saved with the text its run started from (`p`: powers owned and taken), because the replay needs it.
-- The new boards stay hidden until Firebase accepts them (`probe` in `online.js`). That needs Mark to paste the new `firebase-rules.json` into the console; no code change.
+- The boards stay hidden until Firebase accepts them (`probe` in `online.js`). That needs Mark to paste `firebase-rules.json` into the console once; no code change.
 - Live since December 2026 in Mark's Firebase project `bright-freight` (free plan, us-central1, anonymous sign-in, no Analytics). The two values in `online.json` are public by design; never commit a service account key.
 - To switch leaderboards off everywhere, empty both values in `online.json`. The Android app is meant to read the same file from the website, so no app update is needed.
 - If `firebase-rules.json` changes, Mark must paste it into the console again. The file alone changes nothing.

@@ -12,7 +12,7 @@ export function goodSettings(saved, def, lists) {
   const out = { ...def }; for (const k in def) { const v = saved?.[k]; if (typeof v !== typeof def[k] || (typeof v === "number" && !(v >= 0 && v <= 1)) || (lists[k] && !lists[k].includes(v))) continue; out[k] = v; } return out;
 }
 // A run saved by the last version goes on under today's rules. Its moves no longer replay, so it starts again from where it stood (base) and stays off the leaderboards.
-export function carryOver(r, version) { if (!goodRun(r, 5) || r.done) return null; const s = { ...r.s, v: version, turn: [] }; return { ...r, moves: [], base: s, s }; }
+export function carryOver(r, version) { if (!(r?.s?.v >= 5 && r.s.v < version) || !goodRun(r, r.s.v) || r.done) return null; const s = { ...r.s, v: version, turn: [] }; return { ...r, moves: [], base: s, s }; }
 export function goodRun(r, version) {
   const s = r?.s, list = (...a) => a.every(Array.isArray), whole = (...a) => a.every(n => Number.isInteger(n) && n >= 0);
   return !!s && s.v === version && typeof r.seed === "string" && ["play", "won", "missed", "shop", "map", "lost", "champion"].includes(s.phase) && list(r.moves, s.deck, s.permits, s.route, s.own, s.powers, s.beaten, s.spent, s.held, s.hand, s.pile, s.seen, s.turn, s.board?.cells) && s.board.cells.length === 25 && !!s.board.dock && whole(s.order, s.score, s.total, s.best, s.coins, s.shot, s.swaps, s.placed, s.fires) && s.order < 10 && typeof s.boss === "string" && typeof s.area === "string" && (r.start === undefined || typeof r.start === "string") && (s.phase !== "shop" || list(s.shop?.items));

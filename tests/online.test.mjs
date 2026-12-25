@@ -1,0 +1,14 @@
+// The leaderboard code against a stand-in server, and the shape of the Firebase rules.
+import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync, writeFileSync, mkdtempSync, cpSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+const disk = {}; globalThis.localStorage = { getItem: k => disk[k] ?? null, setItem: (k, v) => { disk[k] = v; }, removeItem: k => { delete disk[k]; } };
+const src = new URL("../src/", import.meta.url).pathname, db = {};
+globalThis.fetch = async (url, o = {}) => { const u = new URL(url), ok = v => ({ ok: true, json: async () => v }); if (u.pathname.endsWith("online.json")) return ok({ databaseURL: "https://fake.example", apiKey: "K" }); if (u.host.startsWith("identity")) return ok({ localId: "me", idToken: "T", refreshToken: "R", expiresIn: "3600" }); if (o.method === "PATCH") { for (const [k, v] of Object.entries(JSON.parse(o.body))) if (v === null) delete db[k]; else db[k] = v; return ok({}); } return ok(null); };
+// The same game under other rules: a copy of the source with another version number.
+const game = async v => { const dir = mkdtempSync(join(tmpdir(), "bf-")); cpSync(src, dir, { recursive: true, filter: f => !f.includes("/art") }); writeFileSync(join(dir, "package.json"), '{"type":"module"}'); writeFileSync(join(dir, "rules.js"), readFileSync(join(dir, "rules.js"), "utf8").replace(/RULES_VERSION = \d+/, "RULES_VERSION = " + v)); const { Online } = await import(join(dir, "online.js")); await Online.init("https://x.example/online.json"); return Online; };
+const run = (v, score) => ({ v, start: "", seed: "7K3QPM", moves: [["f"]], score, orders: 1 }), bests = () => Object.entries(db).filter(([k]) => /best\/me$/.test(k) && !k.includes("proof")).map(([k, e]) => [k, e.s]);
+test("after a rules change a lower best is still sent, to that version's own board", async () => {
+  const a = await game(40); disk["bf.bestEntry"] = JSON.stringify(run(40, 20000)); await a.join("Lamp"); assert.deepEqual(bests().map(x => x[1]), [20000]); a.queue(run(40, 9000)); await a.flush(); assert.deepEqual(bests().map(x => x[1]), [20000], "a lower score under the same rules is not sent");
+  const b = await game(41); b.queue(run(41, 15000)); await b.flush(); assert.deepEqual(bests(), [["boards/v40/best/me", 20000], ["boards/v41/best/me", 15000]]); b.queue(run(41, 12000)); await b.flush(); assert.equal(bests()[1][1], 15000); b.queue(run(41, 16000)); await b.flush(); assert.equal(bests()[1][1], 16000);
+  await b.leave(); assert.deepEqual(Object.keys(db), [], "Take me off clears every version's board");
+});
+test("the Firebase rules: no First edition boards, and any version number", () => { const { rules } = JSON.parse(readFileSync(new URL("../firebase-rules.json", import.meta.url))); assert.deepEqual(Object.keys(rules), ["boards"]); assert.deepEqual(Object.keys(rules.boards), ["$version"]); });

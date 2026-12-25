@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -180,7 +180,7 @@ export function isLastShot(s) { return s.shot >= shotsAllowed(s) - 1; }
 // Works out one shot. Changes nothing. events are in time order, one tick per square.
 export function simulate(s) {
   const has = p => s.permits.includes(p), plan = s.plan || {};
-  const { cells, dock } = s.board, shut = new Set(plan.walls), thawed = new Set(), can = p => s.powers.includes(p), gone = new Set();   // shut: boarded up for this shot only. gone: walls the Ram Beam has broken
+  const { cells, dock } = s.board, shut = new Set(plan.walls), thawed = new Set(), mine = new Set(), can = p => s.powers.includes(p), gone = new Set();   // shut: boarded up for this shot only. gone: walls the Ram Beam has broken. mine: ice the main light has met
   const worth = (i, v) => v * rate(s, i);
   let ram = can("ram") && !has("night"), walls = 0;
   const events = [], seen = new Set(), first = new Set(), paid = new Set(), litCrates = new Set();
@@ -200,22 +200,22 @@ export function simulate(s) {
   while (beams.length && t < 500) {
     const next = [];
     for (const b of beams) {
-      const i = at(b.x, b.y), key = i + "|" + b.d + b.c;
+      const i = at(b.x, b.y), key = i + "|" + b.d + b.c + (b.two ? "2" : "");   // the two headlights never stop each other
       if (seen.has(key)) continue;
       seen.add(key);
       const cell = cells[i], outs = []; let wall = (!!cell?.wall || shut.has(i)) && !gone.has(i);
-      if (wall && ram) { ram = false; wall = false; gone.add(i); chain += RAM_CHAIN; events.push({ t, k: "smash", i, d: b.d, c: b.c, add: RAM_CHAIN }); }
+      if (wall && ram && !b.two) { ram = false; wall = false; gone.add(i); chain += RAM_CHAIN; events.push({ t, k: "smash", i, d: b.d, c: b.c, add: RAM_CHAIN }); }
       if (wall && !has("night")) { events.push({ t, k: "wall", i, d: b.d, c: b.c }); continue; }
-      if (wall) { const add = WALL_CHAIN + (can("ram") && !walls++ ? RAM_CHAIN : 0); chain += add; events.push({ t, k: "through", i, d: b.d, c: b.c, add }); }   // night shift. The Ram Beam breaks nothing then, but still pays for the first wall
+      if (wall) { let add = WALL_CHAIN + (can("ram") && !b.two && !walls++ ? RAM_CHAIN : 0); if (b.two) add = 0; chain += add; events.push({ t, k: "through", i, d: b.d, c: b.c, add }); }   // night shift. The Ram Beam breaks nothing then, but still pays for the first wall
       let c = b.c, m = b.m; const hue = c === "w" && can("heat") ? "r" : c;   // Heat Beam: white light counts as red
       if (cell?.crate && cell.ice && !thawed.has(i) && hue !== "r" && !can("heat")) {   // ice: the first hit only thaws it, unless the light is red
-        thawed.add(i); events.push({ t, k: "thaw", i, d: b.d, c }); outs.push([b.d, c]);
+        thawed.add(i); if (!b.two) mine.add(i); events.push({ t, k: "thaw", i, d: b.d, c }); outs.push([b.d, c]);
       } else if (cell?.crate) {
         let v = cell.v * m;
         if (cell.crate === hue && hue !== "w") v *= 2;
         if (has("customs")) v = c === "w" ? 0 : v * 2;
-        v = Math.ceil(worth(i, v)); m = 1; thawed.add(i);
-        cargo += v; litCrates.add(i);
+        v = Math.ceil(worth(i, v)); const free = cell.ice && !b.two && !mine.has(i) && thawed.has(i) && hue !== "r"; if (!b.two) mine.add(i); if (!free) m = 1;   // free: the second headlight thawed it, so the main light is paid early and keeps its double
+        cargo += v; if (v || !b.two) litCrates.add(i);
         events.push({ t, k: "crate", i, d: b.d, c, v, match: cell.crate === hue && hue !== "w" });
         outs.push([b.d, c]);
       } else if (cell?.glass) {
@@ -267,7 +267,7 @@ export function simulate(s) {
   }
   // Fog Lamp: crates right beside the light, but not in it, pay half.
   if (can("fog")) {
-    const near = new Map(); for (const e of events) if (/pass|glass|crate|through|smash|thaw/.test(e.k)) { const x = e.i % SIZE, y = Math.floor(e.i / SIZE); DX.forEach((dx, d) => { const X = x + dx, Y = y + DY[d], j = at(X, Y); if (inside(X, Y) && cells[j]?.crate && !cells[j].ice && !litCrates.has(j) && !near.has(j)) near.set(j, e.t); }); }
+    const near = new Map(); for (const e of events) if (/pass|glass|crate|through|smash|thaw/.test(e.k)) { const x = e.i % SIZE, y = Math.floor(e.i / SIZE); DX.forEach((dx, d) => { const X = x + dx, Y = y + DY[d], j = at(X, Y); if (inside(X, Y) && cells[j]?.crate && !cells[j].ice && (!shut.has(j) || gone.has(j) || has("night")) && !litCrates.has(j) && !near.has(j)) near.set(j, e.t); }); }
     for (const [i, t] of near) { const v = Math.ceil(worth(i, cells[i].v / 2)); cargo += v; events.push({ t, k: "fog", i, v }); } events.sort((a, b) => a.t - b.t);
   }
   let factor = 1;
@@ -280,7 +280,7 @@ export function simulate(s) {
 function step(next, events, x, y, d, c, m, t, wrap, two) {
   let nx = x + DX[d], ny = y + DY[d];
   if (!inside(nx, ny)) {
-    if (!wrap.left) { events.push({ t, k: "exit", i: at(x, y), d, c }); return; }
+    if (!wrap.left || two) { events.push({ t, k: "exit", i: at(x, y), d, c }); return; }   // the second headlight never uses up the one free pass
     nx = (nx + SIZE) % SIZE; ny = (ny + SIZE) % SIZE; wrap.left--;
     events.push({ t: t + 1, k: "in", i: at(nx, ny), d, c });
   }

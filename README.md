@@ -18,6 +18,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 - A short tutorial, one tap at a time, with a practice order if you want one
 - Two rides: **Normal**, and **Relaxed** with lower targets and the same story and ending
+- A short, skippable story: the Great Lamp has gone dark, and yours is the last headlight on the Long Line
 - Six painted areas, each with its own danger, and ten bosses who announce every move and get angry at half health
 - Five lamp parts that you keep for good, even after a loss. Two ride along on each run
 - 12 kinds of glass and 12 permits
