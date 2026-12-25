@@ -1,7 +1,7 @@
 // Damaged saves, full storage, odd names, and what is sent with a score.
 import test from "node:test"; import assert from "node:assert/strict"; import * as R from "../src/rules.js";
 const disk = {}; let full = false; globalThis.localStorage = { getItem: k => disk[k] ?? null, setItem: (k, v) => { if (full) throw new Error("full"); disk[k] = v; }, removeItem: k => { delete disk[k]; } };
-const { store, record, goodSettings, goodRun } = await import("../src/save.js"), { nameOk } = await import("../src/names.js"), { tidy } = await import("../src/online.js");
+const { store, record, goodSettings, goodRun, carryOver } = await import("../src/save.js"), { nameOk } = await import("../src/names.js"), { tidy } = await import("../src/online.js");
 test("with storage full, the newest value wins, and saving resumes when there is room", () => { store.set("a", 1); full = true; store.set("a", 2); assert.equal(store.get("a"), 2); full = false; store.set("a", 3); assert.equal(store.get("a"), 3); assert.equal(disk["bf.a"], "3"); });
 test("junk in storage falls back to a safe value", () => { for (const bad of ["{oops", "null", "5", "[]", '"x"', ""]) { disk["bf.stats"] = bad; assert.deepEqual(record("stats"), {}, bad); } });
 test("odd settings are replaced one by one, good ones kept", () => { const def = { lang: "en", music: 0.3, vib: true }, out = goodSettings({ lang: "xx", music: "loud", vib: false, extra: 1 }, def, { lang: ["en", "fr"] }); assert.deepEqual(out, { lang: "en", music: 0.3, vib: false }); assert.deepEqual(goodSettings(null, def, {}), def); assert.equal(goodSettings({ music: 7 }, def, {}).music, 0.3); });
@@ -11,3 +11,14 @@ test("a real run is accepted at every step, a damaged one is not", () => {
 });
 test("names must be visible and tidy", () => { for (const n of ["Lamp", "Émile", "Ёжик", "42", "⭐"]) assert.ok(nameOk(n), n); for (const n of ["", "   ", "\u200b\u200b", "\u3164", "\u202eabc", "a\u0301\u0302\u0303\u0304", "...", "x".repeat(15)]) assert.ok(!nameOk(n), JSON.stringify(n)); });
 test("leaving out full turns never changes the score", () => { const r = R.rng("tidy"); for (let k = 0; k < 60; k++) { const seed = R.seedFrom(Math.floor(r() * 2 ** 30)), moves = []; let s = R.newRun(seed); for (let i = 0; i < 150 && s.phase === "play"; i++) { const m = r() < 0.3 ? ["p", Math.floor(r() * 5), Math.floor(r() * 25)] : r() < 0.93 ? ["t", Math.floor(r() * 25)] : ["f"], n = R.act(s, m); if (n) { s = n; moves.push(m); } } const z = R.replay(seed, tidy(moves)); assert.deepEqual([z.total, z.phase, z.board], [s.total, s.phase, s.board]); assert.ok(tidy(moves).length <= moves.length + 150); } });
+
+test("a run saved by the last version goes on, and undo still works", async () => {
+  const V5 = await import("../tools/rules-v5.js"); let s = V5.newRun("BCBQSM", "r:r"); const e = s.board.cells.findIndex(c => !c); s = V5.act(s, ["p", 0, e]); const r = carryOver(JSON.parse(JSON.stringify({ seed: "BCBQSM", start: "r:r", mode: "free", moves: [["p", 0, e]], s, done: false })), R.RULES_VERSION);
+  assert.ok(goodRun(r, R.RULES_VERSION)); assert.deepEqual([r.s.board, r.s.hand, r.moves.length, R.canUndo(r.s)], [s.board, s.hand, 0, false]); let n = r.s; for (let i = 0; i < 40 && !["lost", "champion"].includes(n.phase); i++) { const m = n.phase === "play" ? ["f"] : n.phase === "shop" ? ["n"] : n.phase === "map" ? ["g", R.nextAreas(n)[0]] : ["o"]; n = R.act(n, m); assert.ok(n, m[0]); } assert.equal(carryOver({ ...r, s: { ...r.s, v: 4 } }, 6), null); assert.equal(carryOver(null, 6), null);
+});
+test("every lost run gets a tip that is true", async () => {
+  const { tipFor } = await import("../src/tips.js"), { playRun } = await import("../src/bot.js"), { LANGS } = await import("../src/text.js"), seen = new Set(); let last = "";
+  for (let i = 0; i < 160; i++) { const start = ["", "rk:rk", "*:kt", "rkfh:fh:e"][i % 4], g = playRun(R.seedFrom(R.hash("tip" + i)), { skill: [0.03, 0.12, 0.5][i % 3], start }); if (g.won) continue; const run = { seed: g.state.seed, start, moves: g.moves }, tip = tipFor(run, last); assert.ok(tip); for (const l in LANGS) assert.ok(LANGS[l]["tip_" + tip[0]], tip[0]); seen.add(tip[0]); last = tip[0];
+    if (tip[0] === "piece") { let s = R.newRun(run.seed, start); for (const m of g.moves.slice(0, -1)) s = R.act(s, m); const at = (tip[2] - 1) * 5 + tip[3] - 1, k = s.hand.findIndex(h => h === tip[1] || h === "any"); let q = R.act(s, s.hand[k] === "any" ? ["p", k, at, tip[1]] : ["p", k, at]), best = 0; for (let r = 0; r < 3 && q; r++) { best = Math.max(best, R.simulate(q).score); q = R.act(q, ["t", at]); } assert.ok(best >= R.targetOf(s) - s.score, "that piece would have shipped it"); } }
+  assert.ok(seen.size > 6, [...seen].join());
+});

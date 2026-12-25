@@ -4,19 +4,24 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 **Play in your browser:** https://markfourman.github.io/bright-freight/
 
-![Three screens: placing glass, firing the beam, and the train leaving under fireworks](docs/screens.jpg)
+![Three screens: bending light in the Frozen Pass, fighting Triple-Engine Cerberus, and the train leaving under fireworks](docs/screens.jpg)
 
 ## How it plays
 
 1. Place up to 3 pieces of glass on the 5 by 5 board. Tap a mirror or prism to turn it.
 2. Fire. Crates add cargo, glass raises your multiplier, and your score is cargo times multiplier.
 3. Beat the target within 3 shots. The lit crates load onto the train and it leaves under the fireworks.
-4. Spend your coins on stranger glass and permits that bend the rules. Beat 9 orders to win.
+4. Spend your coins on stranger glass and permits that bend the rules. Every third order is a boss.
+5. Pick your route on the map, win the five lamp parts and reach the Clock Tower. A full run is 10 orders, with Director Clockwork at the end.
 
 ## What it does
 
-- A guided tutorial before your first run, one tap at a time, then a practice order with a Show me button
-- 12 kinds of glass, 12 permits, 6 painted bosses, each with an angry second form, and three places: a loading dock, a night yard and a harbour
+- A short tutorial, one tap at a time, with a practice order if you want one
+- Two rides: **Normal**, and **Relaxed** with lower targets and the same story and ending
+- Six painted areas, each with its own danger, and ten bosses who announce every move and get angry at half health
+- Five lamp parts that you keep for good, even after a loss. Two ride along on each run
+- 12 kinds of glass and 12 permits
+- After a loss: how close you were, and a tip worked out from that run
 - Works in portrait and landscape, left or right handed: tap to place, or slide your thumb from a piece
 - Plays with a keyboard or a TV remote's arrows, too
 - Saves after every move, and works offline after the first visit
@@ -31,8 +36,8 @@ Leaderboards (daily best and all-time best) are optional: nothing is sent until 
 ## How it was tested
 
 - Automatic rule tests cover every piece of glass, permit and boss rule.
-- A computer player ran 3,000 games for each of five kinds of player to set the targets. The results, and what they can't tell you, are in [docs/balance.md](docs/balance.md).
-- Full winning runs were played in a real browser at three screen sizes, both ways up, in all three languages.
+- A computer player plays thousands of runs at six levels of skill to set the targets and prices. The results, and what they can't tell you, are in [docs/balance.md](docs/balance.md).
+- Full runs are played in a real browser at three screen sizes, both ways up, in all three languages.
 
 ## More from my portfolio
 

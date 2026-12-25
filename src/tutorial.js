@@ -1,13 +1,11 @@
-// The tutorial's script: one small order, one action at a time, then a practice order.
+// The tutorial's script: one small order, one action at a time, then a practice order for those who want one.
 // want: "next" (read, then tap Next), "pick" a card, "place" on a cell, "turn" a cell, or "fire".
 import * as R from "./rules.js";
 export const PRACTICE = "FW9MZF";   // one mirror ships this order in one shot
 export const GOAL = 250;
 export const STEPS = [
-  { want: "next", at: "train" }, { want: "next", at: 6 }, { want: "fire" },
-  { want: "next", at: "#sc" }, { want: "next", at: ".pips" },
-  { want: "pick", card: 0 }, { want: "place", cell: 9 }, { want: "turn", cell: 9 }, { want: "fire" },
-  { want: "next" }, { want: "next", at: 9 },
+  { want: "fire" }, { want: "next", at: "#sc" },
+  { want: "pick", card: 0 }, { want: "place", cell: 9 }, { want: "turn", cell: 9 }, { want: "fire" }, { want: "next", at: 9 },
   { want: "pick", card: 0 }, { want: "place", cell: 7 }, { want: "fire" },
 ];
 export function startState() {

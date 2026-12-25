@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 5;
+export const RULES_VERSION = 6;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -35,18 +35,18 @@ export const GLASS = {
 export const GLASS_IDS = Object.keys(GLASS);
 
 export const PERMITS = {
-  night:    { cost: 3 },
+  night:    { cost: 6 },
   jit:      { cost: 7 },
   ftl:      { cost: 4 },
   wrap:     { cost: 8 },
   customs:  { cost: 5 },
-  fragile:  { cost: 9 },
+  fragile:  { cost: 10 },
   bulk:     { cost: 7 },
   light:    { cost: 3 },
   backhaul: { cost: 4 },
   split:    { cost: 6 },
   overtime: { cost: 5 },
-  mystery:  { cost: 8 },
+  mystery:  { cost: 10 },
 };
 export const PERMIT_IDS = Object.keys(PERMITS);
 
@@ -69,6 +69,7 @@ export const AREAS = {
 export const AREA_IDS = Object.keys(AREAS);
 
 export const TARGETS = [70, 100, 160, 320, 520, 850, 1400, 2200, 3600, 5000];
+export const EASY = [50, 75, 110, 220, 350, 560, 920, 1420, 2200, 3000];   // the Relaxed ride
 
 export const START_DECK = ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "green", "blue", "express", "double"];
 export const START_COINS = 3;
@@ -79,7 +80,11 @@ export const REROLL_COST = 1;
 export const SCRAP_COST = 2;
 export const SAFETY_STEP = 10;
 export const RAM_CHAIN = 3;            // Ram Beam: the wall it breaks
-export const WALL_CHAIN = 12;           // night shift: each wall the light goes through
+export const WALL_CHAIN = 7;            // night shift: each wall the light goes through
+export const NIGHT_WALLS = 2;          // night shift: walls it adds to each order
+export const BACK_CHAIN = 5, BACK_LANES = 1;   // backhaul
+export const FTL_CHAIN = 9, FRAGILE_CHAIN = 4;
+export const WILD_IN = 12;             // mystery load: which of the first pieces in the pile can be the free choice
 
 /* ---------- Seeded numbers ---------- */
 export function hash(s) {
@@ -169,7 +174,7 @@ const TURN = [
   [3, 2, 1, 0], // "/"  right->up, down->left, left->down, up->right
   [1, 0, 3, 2], // "\"  right->down, down->right, left->up, up->left
 ];
-export function shotsAllowed(s) { return (s.permits.includes("night") ? 2 : SHOTS) + (s.extra ? 1 : 0); }
+export function shotsAllowed(s) { return SHOTS + (s.extra ? 1 : 0); }
 export function isLastShot(s) { return s.shot >= shotsAllowed(s) - 1; }
 
 // Works out one shot. Changes nothing. events are in time order, one tick per square.
@@ -186,7 +191,7 @@ export function simulate(s) {
   let cargo = 0, chain = 1;
   const wrap = { left: has("wrap") && !isLastShot(s) ? 1 : 0 };   // wraparound route: only the first beam to leave, and never on the last shot (it won far too often)
   const bonus = [];
-  if (has("ftl") && s.placed === 0 && s.hand.length + (s.held?.length || 0) >= s.handSize) { chain += 5; bonus.push({ permit: "ftl", chain: 5 }); }
+  if (has("ftl") && s.placed === 0 && s.hand.length + (s.held?.length || 0) >= s.handSize) { chain += FTL_CHAIN; bonus.push({ permit: "ftl", chain: FTL_CHAIN }); }
   if (has("light")) { cargo += empty; bonus.push({ permit: "light", cargo: empty }); }
 
   const [sx, sy] = dockCell(dock);
@@ -217,9 +222,9 @@ export function simulate(s) {
         const g = cell.glass;
         let add = g === "express" ? 3 : g === "prism" || g === "cross" ? 2 : 1, pay = 0, to = null;
         if (g === "convoy") add += DX.reduce((n, dx, k) => n + (inside(b.x + dx, b.y + DY[k]) && cells[at(b.x + dx, b.y + DY[k])]?.glass ? 1 : 0), 0);
-        if (g === "back" && has("backhaul")) add += 5;
+        if (g === "back" && has("backhaul")) add += BACK_CHAIN;
         if (has("bulk")) add += count[g] - 1;
-        if (has("fragile")) add += 4;
+        if (has("fragile")) add += FRAGILE_CHAIN;
         if (b.two) add = 0;                                  // the second headlight brings cargo, not multiplier
         first.add(i);
         if (g === "mirror") outs.push([TURN[cell.rot][b.d], c]);
@@ -230,7 +235,7 @@ export function simulate(s) {
         else if (g === "prism") {
           if (c === "w") ["r", "g", "b"].forEach((q, k) => outs.push([(b.d + 3 + ((k + cell.rot) % 3)) % 4, q]));
           else outs.push([b.d, c]);
-        } else if (g === "back") outs.push([(b.d + 2) % 4, c]);
+        } else if (g === "back") { outs.push([(b.d + 2) % 4, c]); if (has("backhaul")) outs.push([b.d, c]); }
         else if (g === "cross") {
           // Pairs are made in the order placed: first with second, third with fourth.
           const mates = crossAt.slice().sort((p, q) => cells[p].n - cells[q].n), k = mates.indexOf(i), mate = mates[k ^ 1];
@@ -285,16 +290,16 @@ function step(next, events, x, y, d, c, m, t, wrap, two) {
 /* ---------- A run ---------- */
 // phase: "play" | "won" (order beaten, coins shown) | "missed" (a bonus fight lost) | "shop" | "map" (choose the next area) | "lost" | "champion"
 // start: the powers owned, a colon, then the powers taken along, one letter each. "*" for the owned ones opens every area.
-export const startText = ({ own = [], powers = [], fair }) => `${fair ? "*" : POWERS.filter(p => own.includes(p)).map(p => LETTER[p]).join("")}:${POWERS.filter(p => powers.includes(p)).map(p => LETTER[p]).join("")}`;
+export const startText = ({ own = [], powers = [], fair, easy }) => `${fair ? "*" : POWERS.filter(p => own.includes(p)).map(p => LETTER[p]).join("")}:${POWERS.filter(p => powers.includes(p)).map(p => LETTER[p]).join("")}${easy ? ":e" : ""}`;
 export function readStart(text = "") {
-  const [a = "", b = "", more] = String(text).split(":"), list = q => POWERS.filter(p => q.includes(LETTER[p])), fair = a === "*", own = fair ? [] : list(a), powers = list(b);
-  return more !== undefined || (!fair && a.length !== own.length) || b.length !== powers.length || powers.length > CARRY || (!fair && powers.some(p => !own.includes(p))) ? null : { own, powers, fair };
+  const [a = "", b = "", mode, more] = String(text).split(":"), list = q => POWERS.filter(p => q.includes(LETTER[p])), fair = a === "*", own = fair ? [] : list(a), powers = list(b);
+  return more !== undefined || (mode !== undefined && mode !== "e") || (!fair && a.length !== own.length) || b.length !== powers.length || powers.length > CARRY || (!fair && powers.some(p => !own.includes(p))) ? null : { own, powers, fair, easy: mode === "e" };
 }
 export function newRun(seed, start = "") {
   const from = readStart(start); if (!from) return null;
   const s = {
     v: RULES_VERSION, seed, order: 0, phase: "play", coins: START_COINS, deck: START_DECK.slice(), permits: [],
-    own: from.own, powers: from.powers, fair: from.fair ? 1 : 0, area: "warehouse", route: ["warehouse"], beaten: [], bonus: 0, total: 0, best: 0, fires: 0,
+    own: from.own, powers: from.powers, fair: from.fair ? 1 : 0, ...(from.easy ? { easy: 1 } : {}), area: "warehouse", route: ["warehouse"], beaten: [], bonus: 0, total: 0, best: 0, fires: 0,
   };
   const r = rng(`${seed}/ray`); s.ray = (s.fair || s.own.length) && r() < 0.4 ? 1 + Math.floor(r() * 2) : 0;   // Runaway Ray stops some runs on the way to the second or third area
   meetBoss(s); return startOrder(s);
@@ -304,17 +309,19 @@ function meetBoss(s) {
   const A = AREAS[s.area], r = rng(`${s.seed}/guest/${s.area}`), met = s.fair || s.own.includes(A.power); s.boss = met && A.guests.length && r() < (A.guests.length > 1 ? 0.6 : 0.45) ? pick(r, A.guests) : A.boss;
 }
 export const bossOf = s => (s.bonus ? "ray" : isBoss(s.order) ? s.boss : null);
-export const targetOf = s => s.goal || TARGETS[s.order - (s.bonus ? 1 : 0)];   // goal: only the tutorial sets its own. Ray asks for what the last boss did
+export const targetAt = (s, order) => (s.easy ? EASY : TARGETS)[order];
+export const targetOf = s => s.goal || targetAt(s, s.order - (s.bonus ? 1 : 0));   // goal: only the tutorial sets its own. Ray asks for what the last boss did
 
 function startOrder(s) {
   const tag = s.order + (s.bonus ? "ray" : ""); s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = SWAPS; s.placed = 0; s.n = 0;
   s.twin = 0; s.spent = [];                              // spent: powers already used in this order
   s.board = makeBoard(s.seed, s.order, s.bonus ? "ray" : s.area);
+  if (s.permits.includes("night")) { const r = rng(`${s.seed}/night/${tag}`), keep = lineOf(s.board.dock)[0]; for (let k = 0; k < NIGHT_WALLS; k++) s.board.cells[pick(r, cellsWhere(s, (c, i) => !c && i !== keep && !s.board.points?.includes(i) && !s.board.hot?.includes(i)))] = { wall: 1 }; }
   s.seen = [];                                           // crates lit so far, for the boss that hides colours
   s.handSize = HAND; s.held = [];                        // held: pieces a boss has taken from the hand until the next shot
   s.pile = shuffle(rng(`${s.seed}/deck/${tag}`), s.deck);
-  // Mystery load: one of the first eight pieces dealt becomes any glass you like.
-  if (s.permits.includes("mystery")) s.pile[Math.floor(rng(`${s.seed}/mystery/${tag}`)() * Math.min(8, s.pile.length))] = "any";
+  // Mystery load: one of the first twelve pieces in the pile becomes any glass you like.
+  if (s.permits.includes("mystery")) s.pile[Math.floor(rng(`${s.seed}/mystery/${tag}`)() * Math.min(WILD_IN, s.pile.length))] = "any";
   s.hand = [];
   refill(s); makePlan(s);
   s.turn = [];                                           // moves since the last shot, for undo
@@ -445,7 +452,7 @@ export function act(state, move) {
       const it = s.shop.items[a];
       if (!it || it.sold || it.cost > s.coins || (it.kind === "permit" && s.permits.length >= PERMIT_MAX)) return null;
       s.coins -= it.cost; it.sold = 1;
-      if (it.kind === "glass") s.deck.push(...(it.id === "cross" ? ["cross", "cross"] : [it.id])); else { s.permits.push(it.id); if (it.id === "backhaul") s.deck.push("back"); }   // backhaul comes with a return lane
+      if (it.kind === "glass") s.deck.push(...(it.id === "cross" ? ["cross", "cross"] : [it.id])); else { s.permits.push(it.id); if (it.id === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); }   // backhaul comes with a return lane
       return s;
     }
     if (k === "r") { if (s.coins < REROLL_COST) return null; s.coins -= REROLL_COST; s.shop.rolls++; s.shop = makeShop(s); return s; }

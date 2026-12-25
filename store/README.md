@@ -1,0 +1,23 @@
+# Play Store page
+
+Ready to paste, for when the Android app is built.
+
+| What | Where |
+|---|---|
+| Name, short and full description | `en/listing.txt`, `fr/listing.txt`, `ru/listing.txt` |
+| Phone screenshots, 1080 x 1920 | `en/phone`, `fr/phone`, `ru/phone` (eight each, in order) |
+| Unfolded phone screenshots, 1840 x 2208 | `en/unfolded` |
+| Tablet screenshots, 1920 x 1200 | `en/tablet` |
+| Banner, 1024 x 500 | `play-banner-1024x500.png` |
+
+- The screenshots come from the real game. To take them again after a change: `node tools/shots.mjs`.
+- Still to make: the 512 x 512 app icon.
+- French and Russian have not been read by a fluent speaker yet.
+
+## Google's limits
+
+The name can have 30 characters and the short description 80 (Google, n.d.-b). The full description can have 4,000 (Google, n.d.-c). Phones need two to eight screenshots, and Google says unfolded phones will need three from April 2027 (Google, n.d.-a). Check these in the Play Console before uploading, as they change.
+
+- Google. (n.d.-a). *Add preview assets to showcase your app*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9866151 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9866151))
+- Google. (n.d.-b). *Create and set up your app*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9859152 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9859152))
+- Google. (n.d.-c). *Best practices for your store listing*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/13393723 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/13393723))

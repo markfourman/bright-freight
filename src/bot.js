@@ -1,5 +1,5 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, REROLL_COST, simulate, act, targetOf, newRun, canPlace, canTurn, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SIZE, BACK_LANES, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, REROLL_COST, simulate, act, targetOf, newRun, canPlace, canTurn, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep) {
@@ -34,7 +34,7 @@ export function bestStep(s, rand = () => 0, keep = 1) {
 }
 
 // skill: share of the options the player notices at each step (1 = all of them)
-export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random" } = {}) {
+export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random", gift = null } = {}) {
   const rand = rng(seed + "/bot/" + skill), moves = [], log = { orders: [], permits: new Set(), glass: {} };
   let s = newRun(seed, start);
   const go = m => { const n = act(s, m); if (!n) throw new Error("illegal " + JSON.stringify(m)); s = n; moves.push(m); };
@@ -48,8 +48,11 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
           for (let d = 0; d < 4; d++) { const n = act(s, ["k", d]); if (n) { const v = worth(n); if (v > base * 1.3 && v > (top?.v || 0)) top = { d, v }; } } if (top) go(["k", top.d]);
         }
         if (s.placed === 0 && isLastShot(s) && canUse(s, "twin") && rand() < skill * 3) go(["w"]);   // Twin Headlight: kept for the last shot, unless it ends the order sooner
-        let now = simulate(s).score, step = bestStep(s, rand, skill);
-        while (step && step.score > now) { step.move.forEach(go); now = simulate(s).score; step = bestStep(s, rand, skill); }
+        // Full truckload: builds first, and holds back only when that wins the order now or beats what building gives on the last shot.
+        const ftl = s.permits.includes("ftl"), bare = q => ftl ? { ...q, permits: q.permits.filter(p => p !== "ftl") } : q, idle = simulate(s).score, plan = []; let q = s;
+        let now = simulate(bare(q)).score, step = bestStep(bare(q), rand, skill);
+        while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = simulate(bare(q)).score; step = bestStep(bare(q), rand, skill); }
+        if (ftl && plan.length && simulate(q).score < idle && (isLastShot(s) || idle >= targetOf(s) - s.score)) now = idle; else plan.forEach(go);
         const need = targetOf(s) - s.score; if (now < need && canUse(s, "twin") && simulate(act(s, ["w"])).score >= need && rand() < skill * 3) go(["w"]);
         if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length) { go(["s"]); continue; }
         go(["f"]);
@@ -58,6 +61,7 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
     } else if (s.phase === "won" || s.phase === "missed") go(["o"]);
     else if (s.phase === "map") { const ways = nextAreas(s); go(["g", typeof route === "function" ? route(ways, s) : ways[Math.floor(rand() * ways.length)]]); }
     else {
+      if (gift && s.order === gift.order) { if (gift.permit) { if (!s.permits.includes(gift.permit)) s.permits.push(gift.permit); if (gift.permit === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); s.shop.items.forEach(it => { if (it.id === gift.permit) it.sold = 1; }); } else if (gift.glass) s.deck.push(gift.glass); else s.coins += gift.coins; gift = null; }   // balance tests: the same run with a permit or a piece of glass, or with coins instead
       for (let tries = 0; tries < 6; tries++) {
         const can = s.shop.items.map((it, i) => ({ it, i })).filter(({ it }) => !it.sold && it.cost <= s.coins && it.id !== ban && (it.kind === "glass" || s.permits.length < PERMIT_MAX));
         if (!can.length) { if (s.coins >= REROLL_COST + 4 && tries < 5) { go(["r"]); continue; } break; }

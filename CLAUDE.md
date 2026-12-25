@@ -12,9 +12,9 @@
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
 - A run is ten orders: three areas of three, then the Director. `AREAS` in `rules.js` says who guards each area, what opens it and where it leads. `s.area` is the area, `s.boss` who is met there. After an area's boss comes the shop, then the phase `map`. With the Clock Tower sealed, the run is won at the third boss.
-- A run starts from a short text (`startText`): the powers owned, a colon, the powers taken. `*` means every area is open (daily runs and challenge codes). It is saved as `run.start` and must be passed to `newRun` and `replay`, or the replay goes wrong.
+- A run starts from a short text (`startText`): the powers owned, a colon, the powers taken, and `:e` for a Relaxed ride. `*` means every area is open (daily runs and challenge codes). It is saved as `run.start` and must be passed to `newRun` and `replay`, or the replay goes wrong.
 - Each area has one danger (`board.points`, `hot`, `tide`, `turn`, or ice on crates), drawn by `marks` in `view.js` and explained once, in the hint line (`meetArea`). Guests only come once the area's own boss has given up his power.
-- Five lamp powers (`POWERS`): Ram Beam, Switch Key, Fog Lamp, Heat Beam, Twin Headlight. Two (`CARRY`) are chosen before a run (`pickLamps` in `main.js`) and shown beside the hint line (`#lamps`). The key (move `["k",side]`) and the twin (`["w"]`) are used by hand, once an order, and can be undone. The preview must show what a power will do: cracks on the wall that breaks, dashed frames on crates Fog reaches.
+- Five lamp powers (`POWERS`): Ram Beam, Switch Key, Fog Lamp, Heat Beam, Twin Headlight. Two (`CARRY`) are chosen before a run (`pickRide` in `main.js`) and shown beside the hint line (`#lamps`). The key (move `["k",side]`) and the twin (`["w"]`) are used by hand, once an order, and can be undone. The preview must show what a power will do: cracks on the wall that breaks, dashed frames on crates Fog reaches.
 - Daily runs and challenge codes give everyone the same two powers (`dailyStart`, or the pair inside the code). Codes have 15 characters; 14 means an old version.
 - Beating an area's boss gives its power for good, even in a daily run. It is saved the moment the shot is fired (`relight` in `main.js`), before any animation.
 - Bosses act. `makePlan` in `rules.js` works out the boss's move at the start of each shot (`s.plan`), and a second one at half health (`plan.mad`). The plan is always announced in the hint line (`moveLine`) and marked on the board (`under` and `over` in `view.js`) before any glass is placed. Whatever is shown must be true: never let a move surprise the player.
@@ -25,7 +25,13 @@
 - Before an order's last shot the band falls silent and a heart beats (`lastShot`). `snd.hush(false)` must follow whenever the game leaves that moment.
 - A shot that ends within 12% of the target, above or below, slows before its last crate. It must be both, or the slowing gives the result away.
 - The browser tests set `window.BFquick`, which skips all scenes. The "story and scenes" check and the full runs play them.
-- `RULES_VERSION` goes up whenever a rule or the saved state changes. Old saved runs are then dropped quietly, and old codes are refused.
+- `RULES_VERSION` goes up whenever a rule or the saved state changes. Old codes are then refused. An unfinished run is carried over if `carryOver` in `save.js` can do it, and stays off the leaderboards. When it goes up, keep a copy of the old rules in `tools/` so `verify.mjs` can still check old scores (it reads `proof.v`).
+- Relaxed rides (`s.easy`, targets in `EASY`) never reach the leaderboards, a daily run or a challenge code (tested). Their best is `stats.easy`. Relaxed is suggested after three losses in a row (`slump`).
+- Always read a target with `targetOf` or `targetAt`, never from `TARGETS`.
+- The tip after a loss (`src/tips.js`) comes from replaying that run and must be true (tested).
+- New things are explained when they first matter: the shop on the first visit (`told.shop`), swapping on order 2 (`swapNew`). Don't add them back to the tutorial.
+- Sideways, ordinary orders fill the side panel (`land` in `main.js`): area, next boss, permits in words. On the smallest phones four or more permits take the whole panel. Both ways up use the same painted map.
+- Store screenshots come from `node tools/shots.mjs`. Take them again when the look changes.
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
 - Replacing an unfinished run banks its score (`bank` in `main.js`), so the daily run can't be restarted for a better one.
@@ -47,11 +53,12 @@
 | File | Job |
 |---|---|
 | `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
-| `tools/rules-v1.js` | The first rules, kept only so old leaderboard scores can still be checked |
+| `tools/rules-v1.js`, `tools/rules-v5.js` | Old rules, kept only so old leaderboard scores can still be checked |
+| `tools/shots.mjs` | Takes the Play Store screenshots |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
 | `src/world.js` | The map of the Long Line, and what the player keeps between runs (`bf.world`): lamp powers won, areas relit, dangers met |
-| `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
+| `src/tutorial.js` | The tutorial's board and its 10 steps; the words are `tut1` to `tut10` |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces; backgrounds; fireworks |
 | `src/train.js` | The train, from the side and from above, in separate parts. `PAINTED` swaps a part for a painted picture |
@@ -63,8 +70,9 @@
 | `src/art/places/*.webp` | The six painted backgrounds, by area id; `src/scene.js` fits them to the screen and moves their lamp light |
 | `src/pics.js` | Loads each picture just before it is needed, and saves the rest quietly for offline play |
 | `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, the map, and the story's seven pictures |
-| `store/` | Pictures for the Play Store page only |
+| `store/` | Words and pictures for the Play Store page only; see its README |
 | `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
+| `src/tips.js` | Works out the tip shown after a loss |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
 | `src/lang/*.js`, `src/text.js` | Words |
 | `tools/build.mjs` | Makes the single `index.html` and `sw.js` |
@@ -93,7 +101,7 @@ Changed because of the auto-player's results or Mark's later message:
 - Targets are in `TARGETS` in `rules.js` (70 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
 - Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
-- Night shift also adds 12 chain for each wall passed (15 for the first one with the Ram Beam, which breaks nothing then). Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
+- Shop numbers were set by playing the same run twice, with a permit or with its price in coins (`docs/balance.md`). Night shift no longer costs a shot: it adds two walls to each order and 7 multiplier per wall passed (10 for the first with the Ram Beam, which breaks nothing then). Mystery load is one of the first 12 pieces. Fragile adds 4. Return lanes let light through as well with Backhaul. Full truckload adds 9. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
 - Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
 
 ## Leaderboards (on)

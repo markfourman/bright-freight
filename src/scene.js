@@ -11,6 +11,7 @@ const PLACES = {
   pass: { sky: "#1c4058", moss: "#cfe6f2", src: pass, lamps: [[0.36, 0.07, 26, "70,240,200", 1], [0.62, 0.06, 26, "90,200,255", 1], [0.905, 0.205, 3, "255,80,70", 1]] },
   tower: { sky: "#3a2f22", moss: "#6b5a3a", src: tower, lamps: [[0.315, 0.955, 8, warm], [0.5, 0.295, 24, "255,236,180", 1]] },
 };
+export const placeSrc = area => PLACES[area].src;
 export const placePics = Object.values(PLACES).map(p => p.src), warmPlace = area => PLACES[area] && pic(PLACES[area].src), mossOf = area => PLACES[area].moss;
 // Fills the screen, keeping the top of the picture, where the skyline is.
 const fit = (im, W, H) => { const k = Math.max(W / im.naturalWidth, H / im.naturalHeight); return [(W - im.naturalWidth * k) / 2, im.naturalWidth * k, im.naturalHeight * k]; };

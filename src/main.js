@@ -4,20 +4,20 @@ import * as D from "./draw.js"; import * as T from "./train.js";
 import { bestStep } from "./bot.js";
 import { View } from "./view.js";
 import { Sound } from "./sound.js";
-import { store, record, goodSettings, goodRun } from "./save.js";
+import { store, record, goodSettings, goodRun, carryOver } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
-import { paintBoss, hasFriend, warm, bossPics } from "./boss.js"; import { warmPlace, placePics } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
-import { world, saveWorld, mapHtml, tellHtml, drawMap, mapPic, opens, areaOf } from "./world.js";
+import { paintBoss, hasFriend, warm, bossPics } from "./boss.js"; import { warmPlace, placePics, placeSrc } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
+import { world, saveWorld, mapHtml, tellHtml, drawMap, mapPic, opens, areaOf, lookAt } from "./world.js";
 import shopPic from "./art/scenes/shop.webp"; import lostPic from "./art/scenes/lost.webp";
-import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, storyPics, entrance } from "./drama.js";
+import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, storyPics, entrance } from "./drama.js";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
 const EMAIL = "markfourman@proton.me";
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", learned: false };
-const CHOICES = { lang: Object.keys(LANGS), quality: ["auto", "low", "medium", "high"], theme: ["cream", "night"], hand: ["left", "right"] };
+const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", ride: "normal", learned: false };
+const CHOICES = { lang: Object.keys(LANGS), quality: ["auto", "low", "medium", "high"], theme: ["cream", "night"], hand: ["left", "right"], ride: ["normal", "relaxed"] };
 let set = goodSettings(store.get("set", null), DEF, CHOICES);
 const view = new View($("cv")), snd = new Sound();
 view.level = ["low", "medium", "high"].find(l => l === store.get("level", "high")) || "high"; view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
@@ -41,7 +41,7 @@ function toast(s) { // takes the place of the hint line or the sheet's heading, 
 const C = () => lang() === "fr" ? " : " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
 // Shrinks a label a little if a translation is too wide for its button.
-function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.tool span,.good b,.good small,.tabbar span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
+function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
 
 /* ---------- Title ---------- */
 function title() {
@@ -58,7 +58,7 @@ function nav() {
 /* ---------- Bosses ---------- */
 // The boss stands above the board on tall phones, in the open part of the side panel on computers and tablets, and in a small frame where there is no room.
 const foe = { id: null, mood: "idle", until: 0, t: 0.9, timer: 0, wait: 0, gap: 16, n: 0, ups: 0 };
-const wideRoom = () => innerWidth >= innerHeight && innerHeight >= 640, tall = () => (innerHeight > innerWidth && innerHeight >= 800 && !set.big) || wideRoom();
+const wideRoom = () => innerWidth >= innerHeight && innerHeight >= 640, tall = () => (innerHeight > innerWidth && innerHeight >= Math.max(800, innerWidth * 1.45) && !set.big) || wideRoom();
 const look = o => ({ quality: set.quality === "auto" && (set.battery || view.level === "low") ? "low" : set.quality, still: set.still, ...o });
 // The score the player can see. While the light travels it is still the old one, so nothing gives the result away early.
 const seenScore = s => ui.busy && ui.pts !== null ? ui.pts : s.score;
@@ -81,7 +81,7 @@ function foeSync() {
     } e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const g = $("tag"); g.hidden = !!slot && h < 130; view.dirty = true; g.dataset.id = id; g.textContent = t(id); g.title = t(id + "_d"); g.setAttribute("aria-label", t(id) + ". " + t(id + "_d")); g.style.cssText = w > h * 1.9 ? `left:auto;right:${innerWidth - x - w + 6}px;top:${y + h - 5}px;max-width:${w / 2}px;transform:translateY(-100%)` : `left:${x + w / 2}px;top:${y + h}px;max-width:${w - 8}px`; const k = Math.min(2, devicePixelRatio || 1); if (e.width !== Math.round(w * k) || e.height !== Math.round(h * k)) { e.width = Math.round(w * k); e.height = Math.round(h * k); } }
   foeDraw(); const on = id || cards().length; if (on && !foe.timer) { foe.now = performance.now(); foe.last = 0; foe.timer = requestAnimationFrame(foeTick); } if (!on && foe.timer) { cancelAnimationFrame(foe.timer); foe.timer = 0; }
 }
-onPic(src => { foeDraw(); if (src === mapPic && ui.map) drawMap(ui.map); if (src === shopPic || src === lostPic) dress(); });
+onPic(src => { foeDraw(); mug(); const spot = $("hud").querySelector(".spot"); if (spot && src === placeSrc(spot.dataset.area)) spot.style.backgroundImage = `url("${src}")`; if (src === mapPic && ui.map) drawMap(ui.map); if (src === shopPic || src === lostPic) dress(); });
 const dress = () => { for (const [src, name] of [[shopPic, "--shop"], [lostPic, "--lost"]]) if (picture(src)) B.style.setProperty(name, `url("${src}")`); const had = B.classList.contains("stocked"); if (B.classList.toggle("stocked", !!picture(shopPic)) !== had && dlg.open) fit(dlg); };   // pictures used by the style sheet
 // Bosses move at the screen's own speed. If frames come late for a while they step down to 30, then 20 a second, and try again when things are calm.
 function foeTick(now) {
@@ -101,18 +101,25 @@ function band() { const s = run?.s; if (B.dataset.screen !== "game" || !s) retur
 
 /* ---------- Starting and saving a run ---------- */
 const freshSeed = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return R.seedFrom(a[0]); };
-function begin(o) { if (run && !tut && !run.done && run.moves.length) bank(run); run = { mode: "free", moves: [], ...o, s: R.newRun(o.seed, o.start), done: false }; saveRun(); enter(); curtain(); }
+const started = () => !!run && !run.done && (run.moves.length > 0 || !!run.base);
+function begin(o) { if (!tut && started()) bank(run); run = { mode: "free", moves: [], ...o, s: R.newRun(o.seed, o.start), done: false }; saveRun(); enter(); curtain(); }
 // The story's opening plays once, before anything else.
 const afterOpening = fn => { if (quick() || record("told").open) return fn(); opening(() => { store.set("told", { ...record("told"), open: 1 }); fn(); }); };
-function startWith(o) { if (!quick() && !record("told").open) return afterOpening(() => startWith(o)); if (!set.learned) return tutorial(o); if (run && !run.done && run.moves.length) ask(t("replaceRun"), t("start"), () => begin(o)); else begin(o); }
-const ownStart = () => { const w = world(); return R.startText({ own: w.powers, powers: w.pick.slice(0, R.CARRY) }); }, startFree = () => { if (!quick() && !record("told").open) return afterOpening(startFree); if (!set.learned || !world().powers.length) return startWith({ seed: freshSeed(), start: ownStart() }); if (run && !run.done && run.moves.length) ask(t("replaceRun"), t("tutNext"), () => pickLamps(begin)); else pickLamps(begin); };
-// The two lamp parts that ride along are chosen before each run. The last choice is remembered.
-function pickLamps(go) {
-  const w = world(), have = w.powers, few = have.length <= R.CARRY; let pick = few ? have.slice() : w.pick.filter(p => have.includes(p)).slice(0, R.CARRY);
+function startWith(o) { if (!quick() && !record("told").open) return afterOpening(() => startWith(o)); if (!set.learned) return tutorial(o); if (started()) ask(t("replaceRun"), t("start"), () => begin(o)); else begin(o); }
+const ownStart = () => { const w = world(); return R.startText({ own: w.powers, powers: w.pick.slice(0, R.CARRY), easy: set.ride === "relaxed" }); }, ownRun = () => ({ seed: freshSeed(), start: ownStart() });
+function startFree() { if (!quick() && !record("told").open) return afterOpening(startFree); if (!set.learned) return tutorial("free"); if (started()) ask(t("replaceRun"), t("tutNext"), () => pickRide(begin)); else pickRide(begin); }
+// Relaxed has lower targets and keeps its scores to itself. The game suggests it after three lost runs in a row.
+const slump = () => (myStats().slump || 0) >= 3;
+const rides = now => `<div class="rides">${["relaxed", "normal"].map(k => `<button class="item ride" data-ride="${k}" ${now ? "" : `aria-pressed="${set.ride === k}"`}><b>${t(k)}${k === "relaxed" && slump() ? ` <em>${t("suggested")}</em>` : ""}</b><span>${t(k + "_d")}</span></button>`).join("")}</div>`;
+const takeRide = k => { set.ride = k; store.set("set", set); };
+// The ride and the two lamp parts that come along are chosen before each run. The last choice is remembered.
+function pickRide(go) {
+  const w = world(), have = w.powers, few = have.length <= R.CARRY; if (quick() && !have.length) return go(ownRun()); let pick = few ? have.slice() : w.pick.filter(p => have.includes(p)).slice(0, R.CARRY);
   const row = p => { const own = have.includes(p); return `<button class="item lampcard ${own ? "" : "none"}" data-lamp="${p}" ${own ? `aria-pressed="${pick.includes(p)}"` : "disabled"}>${pic("permit", p)}<div><b>${t(p)}</b><span>${own ? t(p + "_d") : t("lampAt", t(R.AREAS[areaOf(p)].boss + "_n"))}</span></div><i class="tick"></i></button>`; };
-  sheet(t(few ? "yourLamps" : "pickTwo"), `<p>${t(few ? "fewNote" : "pickNote")}</p><div class="lampset">${[...have, ...R.POWERS.filter(p => !have.includes(p))].map(row).join("")}</div>`, {
+  sheet(t("pickRide"), `${rides()}${have.length ? `<h3>${t(few ? "yourLamps" : "pickTwo")}</h3><p>${t(few ? "fewNote" : "pickNote")}</p><div class="lampset">${[...have, ...R.POWERS.filter(p => !have.includes(p))].map(row).join("")}</div>` : ""}`, {
+    ride: k => { takeRide(k); snd.play("place"); for (const b of $("sb").querySelectorAll("[data-ride]")) b.setAttribute("aria-pressed", b.dataset.ride === k); },
     lamp: p => { if (few) return snd.play("tap"); if (pick.includes(p)) pick = pick.filter(q => q !== p); else pick = [...pick, p].slice(-R.CARRY); snd.play("place"); for (const b of $("sb").querySelectorAll("[data-lamp]:not(:disabled)")) b.setAttribute("aria-pressed", pick.includes(b.dataset.lamp)); ready(); },
-    do: () => { const n = world(); n.pick = pick; saveWorld(n); go({ seed: freshSeed(), start: ownStart() }); },
+    do: () => { const n = world(); n.pick = pick; saveWorld(n); go(ownRun()); },
   }, { cls: "pick", foot: `<button class="btn go" data-do="go">${t("startRun")}</button>` });
   const ready = () => { $("sf").querySelector(".btn").disabled = pick.length < Math.min(R.CARRY, have.length); }; ready();
 }
@@ -135,22 +142,28 @@ const zone = () => R.zoneOf(run.s.order), nextBoss = s => R.isBoss(s.order + 1) 
 const shown = s => ({ ...s, hideColours: !!s.plan?.dark });
 function paint() {
   if (!tut) { warm(run.s.boss); picture(shopPic); if (run.s.order % 3 === 2) { picture(mapPic); picture(lostPic); } }   // what is coming next
-  B.classList.toggle("arena", !tut && !!insp() && wideRoom()); B.classList.toggle("ringside", !tut && !!insp() && !tall()); const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = tut ? null : insp(), duel = boss && !tall(), pts = seenScore(s), hp = Math.max(0, tg - pts), roomy = wideRoom() && innerWidth >= 900, named = roomy || s.permits.length <= 2, told = roomy && !boss && !set.big && s.permits.length <= (innerHeight >= 860 ? 5 : 3);   // named: permits show their names; told: and what they do
+  B.classList.toggle("arena", !tut && !!insp() && wideRoom()); B.classList.toggle("ringside", !tut && !!insp() && !tall()); const vista = !tut && !insp() && innerWidth > innerHeight; B.classList.toggle("vista", vista); const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = tut ? null : insp(), duel = boss && !tall(), pts = seenScore(s), hp = Math.max(0, tg - pts), roomy = wideRoom() && innerWidth >= 900, named = roomy || s.permits.length <= 2, told = roomy && !boss && !set.big && s.permits.length <= (innerHeight >= 860 ? 5 : 3);   // named: permits show their names; told: and what they do
   lastShot(!tut && !ui.busy && s.phase === "play" && shots - s.shot === 1);
-  if (tut) B.dataset.tut = tut.practice ? "free" : tut.i < 3 ? "a" : tut.i < 5 ? "b" : "c"; else delete B.dataset.tut;   // shows each part of the screen when it is explained
+  if (tut) B.dataset.tut = tut.practice ? "free" : tut.i < 1 ? "a" : tut.i < 2 ? "b" : "c"; else delete B.dataset.tut;   // shows each part of the screen when it is explained
   const purse = `<div class="purse box" role="img" title="${t("coins")}" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</div>`;
-  const menuBtn = `<button class="ic plate" data-a="menu" title="${t("menu")}" aria-label="${t("menu")}">${svg("menu")}</button>`, bill = `<div class="plate bill ${duel ? "duel" : ""}"><div class="in"><div class="line"><div class="where"><b>${t(tut ? "tutorial" : boss ? boss + "_n" : s.area)}</b>${duel ? "" : `<span>${tut ? tut.practice ? t("practice") : `${tut.i + 1} / ${STEPS.length}` : s.bonus ? t("bonusFight") : t("orderOf", s.order + 1, R.ordersOf(s))}${run.mode === "daily" ? `<em> · ${t(run.practice ? "practice" : "daily")}</em>` : ""}</span>`}</div><div class="score" title="${t(boss ? "health" : "target")}"><b id="sc">${num(boss ? hp : pts)}</b><span>/ ${num(tg)}</span></div></div><div class="bar ${boss ? "hp" : pts >= tg ? "done" : ""}"><i id="bar" style="width:${boss ? 100 * hp / tg : Math.min(100, 100 * pts / tg)}%"></i></div></div></div>`;
+  const menuBtn = `<button class="ic plate" data-a="menu" title="${t("menu")}" aria-label="${t("menu")}">${svg("menu")}</button>`, bill = `<div class="plate bill ${duel ? "duel" : ""}"><div class="in"><div class="line"><div class="where"><b>${t(tut ? "tutorial" : boss ? boss + "_n" : s.area)}</b>${duel ? "" : `<span>${tut ? tut.practice ? t("practice") : `${tut.i + 1} / ${STEPS.length}` : s.bonus ? t("bonusFight") : t("orderOf", s.order + 1, R.ordersOf(s))}${s.easy ? `<em> · ${t("relaxed")}</em>` : ""}${run.mode === "daily" ? `<em> · ${t(run.practice ? "practice" : "daily")}</em>` : ""}</span>`}</div><div class="score" title="${t(boss ? "health" : "target")}"><b id="sc">${num(boss ? hp : pts)}</b><span>/ ${num(tg)}</span></div></div><div class="bar ${boss ? "hp" : pts >= tg ? "done" : ""}"><i id="bar" style="width:${boss ? 100 * hp / tg : Math.min(100, 100 * pts / tg)}%"></i></div></div></div>`;
   // Small screens: the boss gets the middle of the header, or the open part of the side panel, with coins and permits beside it.
   if (duel) $("hud").innerHTML = `<div class="ring">${menuBtn}${bill}<button id="fslot" data-a="about" data-id="${boss}" data-k="bad" aria-label="${t(boss + "_n")}. ${t(boss + "_d")}"></button><div class="side">${purse}${s.permits.length ? `<button class="all" data-a="permits" aria-label="${t("permits")}: ${s.permits.map(p => t(p)).join(", ")}"><span>${t("permits")}</span><i>${s.permits.map(p => pic("permit", p)).join("")}</i></button>` : ""}</div></div>`;
   else $("hud").innerHTML = `<div class="top">${menuBtn}${bill}${tut ? `<button class="btn skipt" data-a="skiptut">${t("tutSkip")}</button>` : purse}</div>
-    ${s.permits.length ? `<div class="chips ${told ? "told" : ""}">${!named ? `<button class="all" data-a="permits">${t("permits")}</button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" title="${t(p)}. ${t(p + "_d")}" aria-label="${t(p)}. ${t(p + "_d")}">${pic("permit", p)}${named ? `<span><b>${t(p)}</b>${told ? `<small>${t(p + "_d")}</small>` : ""}</span>` : ""}</button>`).join("")}</div>` : ""}`;
+    ${vista ? land(s, roomy) : s.permits.length ? `<div class="chips ${told ? "told" : ""}">${!named ? `<button class="all" data-a="permits">${t("permits")}</button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" title="${t(p)}. ${t(p + "_d")}" aria-label="${t(p)}. ${t(p + "_d")}">${pic("permit", p)}${named ? `<span><b>${t(p)}</b>${told ? `<small>${t(p + "_d")}</small>` : ""}</span>` : ""}</button>`).join("")}</div>` : ""}`;
   $("hand").setAttribute("aria-label", t("hand")); $("board").setAttribute("aria-label", t("board"));
   $("hand").innerHTML = s.hand.map((g, i) => `<button class="card" data-i="${i}" aria-label="${t(g)}. ${t(g + "_d")}">${pic("glass", g)}</button>`).join("") + (tut ? "" : s.held.map(g => `<div class="card held" role="img" aria-label="${t("heldCard", t(g))}">${pic("glass", g)}${pic("mark", (s.plan?.as || s.plan?.id) === "swipes" ? "feather" : "claw", 'class="grip"')}</div>`).join(""));
   $("lamps").setAttribute("aria-label", t("lampParts")); $("lamps").innerHTML = tut ? "" : s.powers.map(p => { const on = p === "key" ? ui.aim : p === "twin" && s.twin, used = s.spent.includes(p) && !on; return `<button class="tool lamp ${ACTIVE.includes(p) ? "act" : ""} ${on ? "on" : ""} ${used ? "used" : ""}" data-a="lamp" data-id="${p}" title="${t(p)}. ${t(p + "_d")}" aria-label="${t(p)}. ${t(used ? "lampUsed" : p + "_d")}">${pic("permit", p)}<span>${t(p + "_s")}</span></button>`; }).join("");
   const tool = (k, n, name) => `<button class="tool ${k}" data-a="${k}" title="${name || t(k)}" aria-label="${name || t(k)}${n === "" ? "" : ": " + n}">${svg(k)}<span>${t(k)}</span>${n === "" ? "" : `<i>${n}</i>`}</button>`;
   $("acts").innerHTML = `${tool("undo", "")}${tool("swap", s.swaps)}<button class="btn go fire" data-a="fire" aria-label="${t("fire")}. ${t("shots")}: ${shots - s.shot}">${t("fire")}<span class="pips">${Array.from({ length: shots }, (_, i) => `<i class="${i >= s.shot ? "on" : ""}"></i>`).join("")}</span></button>${tut ? "" : tool("deck", s.deck.length, t("yourDeck"))}`;
-  paintPics($("hud")); paintPics($("hand")); paintPics($("lamps")); if (stageMoved()) place(); refresh(); fit($("hud")); fit($("acts")); fit($("lamps")); point(); foeSync(); if (!ui.busy) band();
+  paintPics($("hud")); mug(); paintPics($("hand")); paintPics($("lamps")); if (stageMoved()) place(); refresh(); fit($("hud")); fit($("acts")); fit($("lamps")); point(); foeSync(); if (!ui.busy) band();
 }
+// Sideways, an ordinary order shows where the train is, who comes next and the permits in words, in the open part of the panel.
+function land(s, roomy) {
+  const b = s.boss, src = placeSrc(s.area), at = R.zoneOf(s.order) * 3 + 3, one = p => `${pic("permit", p)}<span><b>${t(p)}</b>${roomy && !set.big && s.permits.length <= (innerHeight >= 860 ? 5 : 3) ? `<small>${t(p + "_d")}</small>` : ""}</span>`;
+  return `<div class="land ${s.permits.length ? s.permits.length > 3 ? "many" : "" : "alone"}"><div class="spot" data-area="${s.area}" ${picture(src) ? `style="background-image:url('${src}')"` : ""}><p><b>${t(s.area)}</b><span>${t(s.area + "_k")}</span></p><button data-a="about" data-id="${b}" data-k="bad" aria-label="${t("nextBoss")}${C()}${t("bossAt", t(b + "_n"), at)}"><canvas width="240" height="180" data-mug="${b}"></canvas><span><small>${t("nextBoss")}</small><b>${t(b + "_n")}</b></span></button></div>${s.permits.length ? `<button class="words" data-a="permits" aria-label="${t("permits")}: ${s.permits.map(p => t(p)).join(", ")}">${s.permits.map(p => `<span class="one">${one(p)}</span>`).join("")}</button>` : ""}</div>`;
+}
+const mug = () => { const c = $("hud").querySelector("[data-mug]"); if (c) paintBoss(c, c.dataset.mug, 0.9, look({ mood: "idle", still: true })); };
 function refresh() { // the light parts: selection, buttons, path of the beam
   const s = run.s, off = ui.busy || s.phase !== "play", Q = step(); lesson();
   document.querySelectorAll("#hand .card").forEach((c, i) => { c.classList.toggle("sel", i === ui.sel); c.setAttribute("aria-pressed", i === ui.sel); c.classList.toggle("glow", !off && ((ui.lesson?.step === 1 && ui.lesson.card === i) || (Q?.want === "pick" && Q.card === i))); });
@@ -161,7 +174,7 @@ function refresh() { // the light parts: selection, buttons, path of the beam
 function info(html) {
   const s = run.s, g = ui.sel >= 0 ? (s.hand[ui.sel] === "any" && ui.any || s.hand[ui.sel]) : null, L = ui.lesson, boss = s.plan;
   if (tut) { const q = step(), txt = q ? t("tut" + (tut.i + 1)) : L ? t("teach" + L.step) : g ? `<b>${t(g)}.</b> ${t(g + "_d")}` : s.shot || s.placed ? t("tutTip2") : t("tutTip1", R.targetOf(s)); $("info").innerHTML = `<div class="coach"><p>${txt}</p>${q?.want === "next" ? `<button class="btn go" data-a="next">${t("tutNext")}</button>` : !q && !L ? `<button class="btn" data-a="showme">${t("tutHelp")}</button>` : ""}</div>`; }
-  else $("info").innerHTML = `<div>${html || (L ? t("teach" + L.step) : ui.aim ? t("keyAsk") : g ? `<b>${t(g)}.</b> ${t(g + "_d")}` : ui.tip || (boss ? moveLine(s) : "") || (s.placed >= R.PLACE_MAX ? t("hintFull") : !s.hand.length ? "" : (s.order === 0 && s.shot === 1) || (s.order === 1 && !s.shot) ? t("teach5") : t("hintPick")))}</div>`;
+  else $("info").innerHTML = `<div>${html || (L ? t("teach" + L.step) : ui.aim ? t("keyAsk") : g ? `<b>${t(g)}.</b> ${t(g + "_d")}` : ui.tip || (boss ? moveLine(s) : "") || (s.placed >= R.PLACE_MAX ? t("hintFull") : !s.hand.length ? "" : (s.order === 0 && s.shot === 1) || (s.order === 1 && !s.shot && s.swaps && !myStats().runs) ? t(s.order ? "swapNew" : "teach5") : t("hintPick")))}</div>`;
   paintPics($("info")); const b = $("info"), d = b.firstChild; let f = parseFloat(getComputedStyle(b).fontSize); for (let n = 0; n < 10 && d.offsetHeight > b.clientHeight; n++) { f *= 0.95; d.style.fontSize = f + "px"; }
 }
 // "Show me" in the practice order: pick this, put it there, turn it, fire.
@@ -184,18 +197,20 @@ function showMe() {
 
 /* ---------- Tutorial ---------- */
 // While it runs, `run` is a stand-in that is never saved. The player's own run waits in tut.kept.
-function tutorial(then) { tut = { i: 0, kept: run, then, practice: false, focused: -1 }; run = { mode: "tut", seed: PRACTICE, moves: [], base: startState(), done: false }; run.s = run.base; ui.plan = null; enter(); }
+function tutorial(then) {  tut = { i: 0, kept: run, then, practice: false, focused: -1 }; run = { mode: "tut", seed: PRACTICE, moves: [], base: startState(), done: false }; run.s = run.base; ui.plan = null; enter(); }
 const step = () => tut && !tut.practice ? STEPS[tut.i] : null;
 const allow = (want, what) => { const q = step(); if (!q || (q.want === want && (what === undefined || what === (q.card ?? q.cell)))) return true; snd.play("no"); const e = $("point"); e.classList.remove("nudge"); void e.offsetWidth; e.classList.add("nudge"); return false; };
 const advance = () => { if (step()) tut.i++; };
 function practice() { tut.practice = true; ui.plan = null; const base = { ...R.newRun(PRACTICE), goal: 90 }; run = { mode: "tut", seed: PRACTICE, moves: [], base, s: base, done: false }; enter(); }   // its own target: three plain shots make 60, and must not be enough
 function leaveTutorial() { if (tut) { run = tut.kept; tut = null; } delete B.dataset.tut; $("point").hidden = true; }
-function endTutorial() { const then = tut.then; set.learned = true; saveSet(); view.reset(); ui.busy = false; clearTimeout(ui.after); ui.after = null; leaveTutorial(); title(); if (then) startWith(then); }
+function endTutorial(ride) {
+  const then = tut.then; set.learned = true; saveSet(); view.reset(); ui.busy = false; clearTimeout(ui.after); ui.after = null; leaveTutorial(); title(); if (!then) return; if (then !== "free") return startWith(then);
+  if (typeof ride !== "string") return startFree(); takeRide(ride); if (started()) ask(t("replaceRun"), t("start"), () => begin(ownRun())); else begin(ownRun());
+}
 function tutorialAfter() {
-  const item = (k, id, head, text) => `<div class="item">${pic(k, id)}<div style="grid-column:2/4"><b>${t(head)}</b><span>${t(text)}</span></div></div>`;
-  if (!tut.practice) return sheet(t("tutShop"), `<p>${t("tutShop1")}</p>${item("glass", "splitter", "glass", "tutShop2")}${item("permit", "light", "permits", "tutShop3")}${item("glass", "mirror", "yourDeck", "tutShop5")}<p>${t("tutShop4")}</p><button class="btn go" data-do="go">${t("tutTry")}</button>`, { do: practice }, { locked: true });
-  if (run.s.phase === "lost") return sheet(t("tutAgain"), `<p>${t("tutAgain1")}</p><button class="btn go" data-do="go">${t("tutRetry")}</button>`, { do: practice }, { locked: true });
-  sheet(t("tutDone"), `<p>${t("tutDone1")}</p><p>${t("tutDone2")}</p><button class="btn go" data-do="go">${t(tut.then ? "tutStart" : "home")}</button>`, { do: endTutorial }, { locked: true });
+  if (tut.practice && run.s.phase === "lost") return sheet(t("tutAgain"), `<p>${t("tutAgain1")}</p><button class="btn go" data-do="go">${t("tutRetry")}</button>`, { do: practice }, { locked: true });
+  const free = tut.then === "free";
+  sheet(t("tutDone"), `<p>${t("tutDone1")}</p>${free ? `<h3>${t("pickRide")}</h3>${rides(true)}` : `<button class="btn go" data-do="go">${t(tut.then ? "tutStart" : "home")}</button>`}<button class="btn" data-do="practice">${t("tutPractice")}</button>`, { ride: endTutorial, do: k => k === "practice" ? practice() : endTutorial() }, { locked: true });
 }
 // The arrow that shows what to tap or look at.
 function point() {
@@ -298,7 +313,7 @@ function after() { point(); if (tut) return tutorialAfter(); const p = run.s.pha
 // run.freed and run.gain wait there until the player has seen him turn friendly, so closing the game loses nothing.
 function relight(pre, post) {
   if (!R.isBoss(pre.order) || pre.bonus || !["won", "champion"].includes(post.phase)) return; const w = world(), p = R.AREAS[pre.area].power, fresh = p && !w.powers.includes(p);
-  run.freed = R.bossOf(pre); if (!w.lit.includes(pre.area)) { w.lit.push(pre.area); w.glow = pre.area; } if (fresh) { w.powers.push(p); run.gain = p; } saveWorld(w); saveRun();
+  run.freed = R.bossOf(pre); if (!w.lit.includes(pre.area)) { w.lit.push(pre.area); w.glow = pre.area; } if (fresh) { w.powers.push(p); run.gain = p; (run.got ||= []).push(p); } saveWorld(w); saveRun();
 }
 // Colour floods back into the scene, the boss says one line, and a new lamp part is handed over.
 function freed() {
@@ -311,11 +326,12 @@ const quick = () => !!window.BFquick;   // the browser tests skip the scenes the
 // Pictures with one line each, over the whole screen. Next or a tap on the picture goes on; Skip or Back ends it.
 function story(list, done) {
   if (quick()) return done(); let i = -1; const many = list.length > 1; lastShot(false); foeSync(); snd.tune(many ? "pass1" : "title"); snd.music(true); list.slice(0, 2).forEach(p => picture(p[0]));
-  const end = () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); done(); }, show = () => {
-    if (++i >= list.length) return end(); const [src, line, a, b, y = 45] = list[i], e = $("sb").querySelector(".scenepic"); e.innerHTML = ""; const im = new Image(); im.alt = ""; im.style.setProperty("--a", a + "%"); im.style.setProperty("--b", b + "%"); im.style.setProperty("--y", y + "%"); im.onload = () => im.classList.add("on"); im.src = src; e.append(im);
+  let clock, turned = 0; const end = () => { clearTimeout(clock); closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); done(); }, show = () => {
+    clearTimeout(clock); if (++i >= list.length) return end(); if (list[i + 1] && !set.still) clock = setTimeout(() => { if (dlg.open && dlg.classList.contains("story")) { turned = Date.now(); show(); } }, 3000);   // the pictures turn by themselves; the last one waits
+    const [src, line, a, b, y = 45] = list[i], e = $("sb").querySelector(".scenepic"); e.innerHTML = ""; const im = new Image(); im.alt = ""; im.style.setProperty("--a", a + "%"); im.style.setProperty("--b", b + "%"); im.style.setProperty("--y", y + "%"); im.onload = () => im.classList.add("on"); im.src = src; e.append(im);
     $("sb").querySelector(".caption").textContent = t(line); if (list[i + 1]) picture(list[i + 1][0]); $("sb").querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k <= i)); if (many && line === "open2") snd.play("dark"); if (line === "open6") snd.play("blow");
   };
-  sheet(t("line"), `<button class="scenepic" data-do="next" tabindex="-1" aria-hidden="true"></button><div class="tale"><div class="dots" aria-hidden="true">${many ? list.map(() => "<i></i>").join("") : ""}</div><p class="caption" aria-live="polite"></p></div>`, { do: k => { snd.play("tap"); k === "skip" ? end() : show(); } }, { cls: "story", locked: true, foot: `<div class="row">${many ? `<button class="btn skip" data-do="skip">${t("tutSkip")}</button>` : ""}<button class="btn go" data-do="next">${t("tutNext")}</button></div>` });
+  sheet(t("line"), `<button class="scenepic" data-do="next" tabindex="-1" aria-hidden="true"></button><div class="tale"><div class="dots" aria-hidden="true">${many ? list.map(() => "<i></i>").join("") : ""}</div><p class="caption" aria-live="polite"></p></div>`, { do: k => { if (k !== "skip" && Date.now() - turned < 400) return; snd.play("tap"); k === "skip" ? end() : show(); } }, { cls: "story", locked: true, foot: `<div class="row">${many ? `<button class="btn skip" data-do="skip">${t("tutSkip")}</button>` : ""}<button class="btn go" data-do="next">${t("tutNext")}</button></div>` });
   show(); if (ui.kbd) $("sf").querySelector(".go").focus();
 }
 const opening = done => story(OPENING, done);
@@ -334,8 +350,8 @@ function curtain() {
 const look2 = (s, o) => ({ lit: world().lit, open: a => s ? R.opened(s, a) : !R.AREAS[a].needs || world().powers.includes(R.AREAS[a].needs), route: s ? s.route : [], ways: [], ...o });
 function mapSheet(v, o = {}) {
   ui.map = v; const badge = p => pic("permit", p), go = () => { const b = $("sf").querySelector("[data-do=go]"); if (b) { b.disabled = !v.ways.includes(v.at); b.textContent = v.ways.includes(v.at) ? t("goTo", t(v.at)) : t("whereTo"); fit($("sf")); } };
-  sheet(o.head || t("line"), mapHtml(v, badge) + `<div id="tell" class="plate" aria-live="polite">${tellHtml(v)}</div>`, { stop: a => { snd.play("tap"); v.at = a; for (const b of $("line").querySelectorAll(".stop")) b.setAttribute("aria-pressed", b.dataset.stop === a); $("tell").innerHTML = tellHtml(v); go(); }, ...o.on }, { cls: "map", locked: o.locked, side: o.side, foot: o.foot });
-  picture(mapPic); go(); drawMap(v); requestAnimationFrame(() => brighten(v, o.from));
+  sheet(o.head || t("line"), mapHtml(v, badge) + `<div id="tell" class="plate" aria-live="polite">${tellHtml(v)}</div>`, { stop: a => { snd.play("tap"); v.at = a; lookAt(a, !set.still); for (const b of $("line").querySelectorAll(".stop")) b.setAttribute("aria-pressed", b.dataset.stop === a); $("tell").innerHTML = tellHtml(v); go(); }, ...o.on }, { cls: "map", locked: o.locked, side: o.side, foot: o.foot });
+  picture(mapPic); go(); drawMap(v); lookAt(v.at); requestAnimationFrame(() => brighten(v, o.from));
 }
 // An area that has just been relit lights up on the map. from: how bright it starts, for an area that was lit before.
 function brighten(v, from) {
@@ -367,12 +383,12 @@ function shop(fresh) {
   foeSync(); band(); if (run.s.order % 3 === 2) { picture(mapPic); R.nextAreas(run.s).forEach(warmPlace); } else warm(run.s.boss); dress(); if (fresh) { ui.scrap = null; ui.shelf = "buy"; ui.look = null; }
   const s = run.s, r = s.reward, n = s.order + 1, boss = nextBoss(s), again = !fresh && dlg.open && dlg.classList.contains("shop"), shelf = ui.shelf ||= "buy";
   const el = again ? document.activeElement : null, at = el && dlg.contains(el) ? Object.entries(el.dataset)[0] : null;
-  const items = s.shop.items; ui.look ??= String(Math.max(0, items.findIndex(it => !it.sold)));
+  const items = s.shop.items; ui.look ??= !record("told").shop ? "new" : String(Math.max(0, items.findIndex(it => !it.sold)));   // the very first shop starts by saying what it is for
   const card = (i, p, name, tag, buy, sold) => `<div class="good ${sold ? "sold" : ""} ${ui.look === String(i) ? "on" : ""} ${i === "cut" ? "cut" : ""}" data-of="${i}"><button data-look="${i}" aria-pressed="${ui.look === String(i)}">${p}<b>${t(name)}</b><small>${t(tag)}</small></button>${buy}</div>`;
   const goods = items.map((it, i) => card(i, pic(it.kind, it.id), it.id, it.id + "_s", `<button class="btn cost ${it.cost > s.coins && !it.sold ? "dear" : ""}" data-buy="${i}" ${it.sold ? "disabled" : ""} aria-label="${t("buy")}: ${t(it.id)}, ${it.cost}">${it.sold ? t("sold") : price(it.cost)}</button>`, it.sold));
   const no = s.shop.scraps ? "removeDone" : s.deck.length <= 8 ? "removeMin" : s.coins < R.SCRAP_COST ? "poor" : null, keep = again ? $("sb").scrollTop : 0;
   goods.push(card("cut", pic("glass", "mirror", 'data-cut="1"'), "removeOne", "scrap_s", `<button class="btn cost" data-shelf="deck" ${no ? "disabled" : ""} aria-label="${t("removeOne")}, ${R.SCRAP_COST}">${price(R.SCRAP_COST)}</button>`));
-  const told = () => { const it = items[ui.look]; return it ? `<b>${t(it.id)}</b><p>${t(it.id + "_d")}</p>` : `<b>${t("removeOne")}</b><p>${t(no || "scrapHelp")}</p>`; };
+  const told = () => { if (ui.look === "new") return `<b>${t("shop")}</b><p>${t("shopNew")}</p>`; const it = items[ui.look]; return it ? `<b>${t(it.id)}</b><p>${t(it.id + "_d")}</p>` : `<b>${t("removeOne")}</b><p>${t(no || "scrapHelp")}</p>`; };
   ui.lookAt = i => { if (ui.look === i) return; ui.look = i; for (const e of $("sb").querySelectorAll(".good")) { const me = e.dataset.of === i; e.classList.toggle("on", me); e.firstChild.setAttribute("aria-pressed", me); } $("desc").innerHTML = told(); };
   sheet(t("shop"), `<div class="shelves" data-on="${shelf}"><section class="buy"><div class="keeper"></div>${fresh && r ? `<p class="paid">${t("won")}${C()}${t("pay")} ${r.base}${r.shots ? `, ${t("unused")} +${r.shots}` : ""}</p>` : ""}
     <div class="goods">${goods.join("")}</div><div id="desc" class="plate" aria-live="polite">${told()}</div>
@@ -389,9 +405,9 @@ function shop(fresh) {
       if (k === "home") { ui.scrap = null; snd.play("tap"); return title(); }
       if (k === "reroll" && act(["r"])) { ui.look = null; snd.play("swap"); shop(); }
       if (k === "scrap" && act(["x", s.deck.indexOf(ui.scrap)])) { const g = ui.scrap; ui.scrap = null; snd.play("swap"); shop(); toast(t("removed", t(g))); }
-      if (k === "next" && act(["n"])) { if (run.s.phase === "map") pickWay(); else setOff(); }
+      if (k === "next" && act(["n"])) { store.set("told", { ...record("told"), shop: 1 }); if (run.s.phase === "map") pickWay(); else setOff(); }
     },
-  }, { locked: true, keep, again, cls: "shop", side: `<i class="face"></i>${purse(s)}`, foot: `<div class="ahead plate">${boss ? face(boss, 'class="mug"') : ""}<p><b>${t("nextUp")}${C()}${boss ? t(boss + "_n") : s.order % 3 === 2 ? t("whereTo") : t(s.area)}</b><br><span>${t("orderOf", n + 1, R.ordersOf(s))}. ${t("target")}${C()}${num(R.TARGETS[n])}.</span>${boss ? ` <span class="rule">${t(boss + "_d")}</span>` : ""}</p></div><div class="row"><button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button><button class="btn go" data-do="next">${t(s.order % 3 === 2 ? "map" : "next")}</button></div>` });
+  }, { locked: true, keep, again, cls: "shop", side: `<i class="face"></i>${purse(s)}`, foot: `<div class="ahead plate">${boss ? face(boss, 'class="mug"') : ""}<p><b>${t("nextUp")}${C()}${boss ? t(boss + "_n") : s.order % 3 === 2 ? t("whereTo") : t(s.area)}</b><br><span>${t("orderOf", n + 1, R.ordersOf(s))}. ${t("target")}${C()}${num(R.targetAt(s, n))}.</span>${boss ? ` <span class="rule">${t(boss + "_d")}</span>` : ""}</p></div><div class="row"><button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button><button class="btn go" data-do="next">${t(s.order % 3 === 2 ? "map" : "next")}</button></div>` });
   const paid = $("sb").querySelector(".paid"); if (paid && shelf === "buy" && !paid.offsetParent) toast(`${t("pay")} ${r.base}${r.shots ? `, ${t("unused")} +${r.shots}` : ""}`);   // no room for the line on small phones
   if (ui.kbd && at) { const same = dlg.querySelector(`[data-${at[0]}="${at[1]}"]:not(:disabled)`); (same || dlg.querySelector("[data-do=next]")).focus({ preventScroll: !!same }); }   // keyboard and screen reader users stay where they were
 }
@@ -402,23 +418,28 @@ const shippedBy = s => s.order + (!s.bonus && ["champion", "won", "shop", "map"]
 const myStats = () => ({ era: 2, ...record("stats") });   // era: which set of rules the bests belong to. Without it the next visit takes them for old ones
 function bank(run) {
   const s = run.s, won = s.phase === "champion", stats = myStats(), entry = { v: R.RULES_VERSION, start: run.start || "", seed: run.seed, moves: run.moves, score: s.total, orders: shippedBy(s) };
-  run.done = true; run.fresh = s.total > (stats.best || 0) && (stats.runs || 0) > 0;
+  const top = s.easy ? "easy" : "best"; run.done = true; run.fresh = s.total > (stats[top] || 0) && (stats.runs || 0) > 0; if (run.mode === "free") stats.slump = won ? 0 : s.phase === "lost" && !s.easy ? (stats.slump || 0) + 1 : stats.slump || 0;
   stats.runs = (stats.runs || 0) + 1; stats.wins = (stats.wins || 0) + (won ? 1 : 0);
-  if (s.total > (stats.best || 0) || store.get("bestEntry", null)?.v !== entry.v) store.set("bestEntry", entry); stats.best = Math.max(stats.best || 0, s.total); store.set("stats", stats);   // a best from other rules cannot go on the board, so the first run with new ones takes its place there
-  if (run.mode === "daily" && !run.practice) { store.set("daily", { day: run.day, score: s.total, orders: entry.orders }); store.set("dailyEntry", { ...entry, day: run.day }); if (Online.joined) Online.queue({ ...entry, day: run.day }); } else if (Online.joined) Online.queue(entry);
+  const ranked = !s.easy && !run.base;   // Relaxed runs, and runs begun under older rules, never go to the leaderboards
+  if (ranked && (s.total > (stats.best || 0) || store.get("bestEntry", null)?.v !== entry.v)) store.set("bestEntry", entry); stats[top] = Math.max(stats[top] || 0, s.total); store.set("stats", stats);   // a best from other rules cannot go on the board, so the first run with new ones takes its place there
+  if (run.mode === "daily" && !run.practice) { store.set("daily", { day: run.day, score: s.total, orders: entry.orders }); if (ranked) store.set("dailyEntry", { ...entry, day: run.day }); if (ranked && Online.joined) Online.queue({ ...entry, day: run.day }); } else if (ranked && Online.joined) Online.queue(entry);
   saveRun(); Online.flush().catch(() => { });
 }
 const TALES = 8;   // lines of story, one after each lost run
 function ended() {
   const s = run.s, won = s.phase === "champion", shipped = shippedBy(s);
-  if (!run.done) { if (s.phase === "lost") { const told = record("told"); run.tale = (told.tale || 0) % TALES + 1; store.set("told", { ...told, tale: run.tale }); } bank(run); if (!won) { snd.rest(3); snd.play("lose"); } }
+  if (!run.done) { if (s.phase === "lost") { const told = record("told"); run.tale = (told.tale || 0) % TALES + 1; run.tip = tipFor(run, told.tip); store.set("told", { ...told, tale: run.tale, tip: run.tip?.[0] }); } bank(run); if (!won) { snd.rest(3); snd.play("lose"); } }
   const nemesis = s.phase === "lost" ? insp() : null, sealed = won && s.order < R.LAST; dress(); foeSync(); snd.tune("title");
   const d = Number.isFinite(run.toBeat) ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total, s.powers);
-  sheet(won ? t(sealed ? "sealedWin" : "relitAll") : s.phase === "lost" ? t("lost") : t("runTotal"), `${nemesis ? `<div class="fell">${face(nemesis, 'data-mood="laugh"')}</div><p class="gloat">${t(nemesis + "_n")}${C()}${quote(t("gloat"))}</p>` : s.phase === "lost" ? `<div class="fell"></div>` : ""}${s.phase === "lost" ? `<p>${t("lostBy", num(R.targetOf(s) - s.score))}</p>` : ""}${s.phase === "lost" && run.tale ? `<p class="told">${t("tale" + run.tale)}</p>` : ""}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${sealed ? `<p>${t("sealedWhy")}</p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
+  // A lost run: how close it was, what was won, and one tip.
+  const lost = s.phase === "lost", tg = R.targetOf(s), got = run.got || [], own = world().powers, prize = [s.area, ...R.AREA_IDS].find(a => R.AREAS[a].power && !own.includes(R.AREAS[a].power) && (!R.AREAS[a].needs || own.includes(R.AREAS[a].needs))), tip = run.tip, pct = Math.min(99, Math.floor(100 * s.score / tg));
+  const near = lost ? `<div class="near"><p><b>${t("howClose", pct)}</b> ${t("lostBy", num(tg - s.score))}</p><div class="bar"><i style="width:${pct}%"></i></div></div>` : "", won2 = got.length ? `<h3>${t("wonNow")}</h3>${got.map(p => `<div class="item">${pic("permit", p)}<div style="grid-column:2/4"><b>${t(p)}</b><span>${opens(p) ? t("opens", t(opens(p))) : t(p + "_d")}</span></div></div>`).join("")}` : lost && !s.fair && prize ? `<p>${t("nextWin", t(R.AREAS[prize].power), t(R.AREAS[prize].boss + "_n"))}</p>` : "";
+  const hint = lost && tip ? `<div class="tip"><b>${t("tip")}</b><p>${t("tip_" + tip[0], ...tip.slice(1).map(q => typeof q === "string" ? t(q) : num(q)))}</p></div>` : "", ease = lost && !s.easy && run.mode === "free" && slump() ? `<div class="item ease"><span>${t("tryNote")}</span><button class="btn" data-do="ease">${t("tryRelaxed")}</button></div>` : "";
+  sheet(won ? t(sealed ? "sealedWin" : "relitAll") : lost ? t("lost") : t("runTotal"), `${lost ? `<div class="missed"><div>${nemesis ? `<div class="fell">${face(nemesis, 'data-mood="laugh"')}</div><p class="gloat">${t(nemesis + "_n")}${C()}${quote(t("gloat"))}</p>` : `<div class="fell"></div>`}</div><div class="facts">${near}${hint}${won2}</div></div>${ease}` : won2}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${sealed ? `<p>${t("sealedWhy")}</p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
     <div class="stats"><div><span>${t("runTotal")}</span><b>${num(s.total)}</b></div><div><span>${t("bestShot")}</span><b>${num(s.best)}</b></div><div><span>${t("reached")}</span><b>${shipped} / ${R.ordersOf(s)}</b></div></div>
-    <button class="btn go" data-do="again">${t("again")}</button><h3>${t("code")}</h3><div class="code">${code}</div><p class="note">${t("codeHelp")}</p><button class="btn" data-do="copy">${t("copy")}</button><div class="row"><button class="btn" data-do="same">${t("sameAgain")}</button><button class="btn" data-do="home">${t("home")}</button></div>`, {
-    do: k => { if (k === "again") { if (world().powers.length) { run = null; saveRun(); title(); pickLamps(begin); } else begin({ seed: freshSeed(), start: ownStart() }); } if (k === "same") begin({ seed: run.seed, start: run.start, mode: run.mode === "daily" ? "daily" : "code", day: run.day, practice: true, toBeat: s.total }); if (k === "copy") copy(code); if (k === "home") { run = null; saveRun(); title(); } },
-  }, { locked: true });
+    ${lost && run.tale ? `<p class="told">${t("tale" + run.tale)}</p>` : ""}${s.easy ? "" : `<h3>${t("code")}</h3><div class="code">${code}</div><p class="note">${t("codeHelp")}</p><button class="btn" data-do="copy">${t("copy")}</button>`}<div class="row"><button class="btn" data-do="same">${t("sameAgain")}</button><button class="btn" data-do="home">${t("home")}</button></div>`, {
+    do: k => { if (k === "again") { run = null; saveRun(); title(); pickRide(begin); } if (k === "ease") { takeRide("relaxed"); begin(ownRun()); } if (k === "same") begin({ seed: run.seed, start: run.start, mode: run.mode === "daily" ? "daily" : "code", day: run.day, practice: true, toBeat: s.total }); if (k === "copy") copy(code); if (k === "home") { run = null; saveRun(); title(); } },
+  }, { locked: true, cls: "over", foot: `<button class="btn go" data-do="again">${t("again")}</button>` });
 }
 async function copy(s) { try { await navigator.clipboard.writeText(s); toast(t("copied")); } catch { const r = document.createRange(); r.selectNodeContents(dlg.querySelector(".code")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand?.("copy") && toast(t("copied")); } }
 
@@ -466,7 +487,7 @@ let tab = "daily", drawn = 0;
 if (store.get("stats", null) && record("stats").era !== 2) { const s = record("stats"); store.set("stats", { ...s, era: 2, best: 0, shot: 0, first: { best: s.best || 0, shot: s.shot || 0 } }); for (const k of ["bestEntry", "dailyEntry", "daily"]) store.del(k); }
 async function scores() {
   const open = Online.open, tabs = open ? ["daily", "best", "old"] : ["old"]; if (!tabs.includes(tab)) tab = tabs[0]; const s = record("stats"), d = record("daily", null), nick = store.get("nick", null), me = ++drawn;
-  sheet(t("scores"), `<h3>${t("yourBest")}</h3><div class="stats">${[["runTotal", s.best], ["bestShot", s.shot], ["dailyDone", d?.day === dayNumber() ? d.score : 0], ["runs", s.runs], ["wins", s.wins]].map(([k, v]) => `<div><span>${t(k)}</span><b>${num(v || 0)}</b></div>`).join("")}</div>${Online.ready ? `<div class="seg" style="justify-self:start">${tabs.map(k => `<button data-tab="${k}" aria-pressed="${tab === k}">${t({ daily: "today", best: "allTime", old: "oldBoard" }[k])}</button>`).join("")}</div>${tab === "old" ? `<p class="note">${t("oldNote")}${s.first?.best ? ` ${t("yourBest")}${C()}${num(s.first.best)}.` : ""}</p>` : ""}${nick || !open ? "" : `<label for="ni"><b>${t("nick")}</b></label><input id="ni" type="text" maxlength="14" autocomplete="off"><p class="note" id="ne">${t("nickHelp")}</p><button class="btn go" data-do="join">${t("join")}</button>`}<div id="lb"><p class="note">${t("loading")}</p></div>${nick ? `<button class="btn" data-do="leave">${t("leave")}</button>` : ""}` : ""}`, {
+  sheet(t("scores"), `<h3>${t("yourBest")}</h3><div class="stats">${[["runTotal", s.best], ["bestShot", s.shot], ["dailyDone", d?.day === dayNumber() ? d.score : 0], ["runs", s.runs], ["wins", s.wins], ...(s.easy ? [["relaxedBest", s.easy]] : [])].map(([k, v]) => `<div><span>${t(k)}</span><b>${num(v || 0)}</b></div>`).join("")}</div>${Online.ready ? `<div class="seg" style="justify-self:start">${tabs.map(k => `<button data-tab="${k}" aria-pressed="${tab === k}">${t({ daily: "today", best: "allTime", old: "oldBoard" }[k])}</button>`).join("")}</div>${tab === "old" ? `<p class="note">${t("oldNote")}${s.first?.best ? ` ${t("yourBest")}${C()}${num(s.first.best)}.` : ""}</p>` : ""}${nick || !open ? "" : `<label for="ni"><b>${t("nick")}</b></label><input id="ni" type="text" maxlength="14" autocomplete="off"><p class="note" id="ne">${t("nickHelp")}</p><button class="btn go" data-do="join">${t("join")}</button>`}<div id="lb"><p class="note">${t("loading")}</p></div>${nick ? `<button class="btn" data-do="leave">${t("leave")}</button>` : ""}` : ""}`, {
     tab: k => { tab = k; scores(); },
     do: async (k, b) => { b.disabled = true; try { if (k === "join") { const n = $("ni").value.trim(); if (!nameOk(n)) { $("ne").textContent = t("badName"); b.disabled = false; return; } await Online.join(n); toast(t("joined")); } else { await Online.leave(); toast(t("left")); } } catch { toast(t("offline")); } if (dlg.open && $("lb")) scores(); },   // not if the player has moved on
  
@@ -567,12 +588,12 @@ document.addEventListener("pointerdown", () => { ui.kbd = false; snd.start(); },
 
 /* ---------- Start ---------- */
 const ALL_PICS = [shopPic, mapPic, ...placePics, ...bossPics, lostPic, ...storyPics];
-let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(() => { if (B.dataset.screen === "game") { place(); if (!ui.busy) { paint(); } } else fit($("nav")); if (dlg.open) { fit(dlg); if (ui.map) drawMap(ui.map); } }, 60); };
+let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(() => { if (B.dataset.screen === "game") { place(); if (!ui.busy) { paint(); } } else fit($("nav")); if (dlg.open) { fit(dlg); if (ui.map) { drawMap(ui.map); lookAt(ui.map.at); } } }, 60); };
 addEventListener("resize", onSize); addEventListener("orientationchange", onSize);
 document.addEventListener("visibilitychange", () => snd.sleep(document.hidden));
 // A new day: refresh the title so the daily button is right.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && B.dataset.screen === "title" && !dlg.open) title(); });
-{ const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; }
+{ const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; else if (run = carryOver(r, R.RULES_VERSION)) saveRun(); }
 if (!record("told").open) picture(storyPics[0]);
 applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); } else fit($("nav")); }); title();
 addEventListener("load", () => setTimeout(() => savePics(ALL_PICS), 6000)); addEventListener("online", () => savePics(ALL_PICS));   // after the first screens have had the connection to themselves

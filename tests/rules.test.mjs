@@ -57,9 +57,9 @@ const glassTests = {
 };
 const c1 = { "1,2": g("mirror", 0), "1,1": crate() };
 const permitTests = {
-  night() { const w = { "1,2": { wall: 1 }, "2,2": crate() }; assert.equal(run(w).cargo, 0); const r = run(w, { permits: ["night"] }); assert.equal(r.cargo, 10); assert.equal(r.chain, 1 + R.WALL_CHAIN); assert.equal(R.shotsAllowed({ permits: ["night"] }), 2); const both = run(w, { permits: ["night"], powers: ["ram"] }); assert.equal(both.chain, 1 + R.WALL_CHAIN + R.RAM_CHAIN, "the Ram Beam still pays"); assert.deepEqual(both.broken, []); },
+  night() { const w = { "1,2": { wall: 1 }, "2,2": crate() }; assert.equal(run(w).cargo, 0); const r = run(w, { permits: ["night"] }); assert.equal(r.cargo, 10); assert.equal(r.chain, 1 + R.WALL_CHAIN); assert.equal(R.shotsAllowed({ permits: ["night"] }), 3); { let q = R.newRun("AAAAAA"), n = R.newRun("AAAAAA"); q = R.act({ ...q, phase: "shop", shop: { items: [] }, permits: ["night"] }, ["n"]); n = R.act({ ...n, phase: "shop", shop: { items: [] } }, ["n"]); const w = s => s.board.cells.filter(c => c?.wall).length; assert.equal(w(q), w(n) + R.NIGHT_WALLS, "it brings its own walls"); } const both = run(w, { permits: ["night"], powers: ["ram"] }); assert.equal(both.chain, 1 + R.WALL_CHAIN + R.RAM_CHAIN, "the Ram Beam still pays"); assert.deepEqual(both.broken, []); },
   jit() { assert.equal(run(c1, { permits: ["jit"], shot: 0 }).chain, 1); assert.equal(run(c1, { permits: ["jit"], shot: 1 }).chain, 1); assert.equal(run(c1, { permits: ["jit"], shot: 2 }).chain, 6); },
-  ftl() { const h = Array(5).fill("red"); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: h }).chain, 7); assert.equal(run(c1, { permits: ["ftl"], placed: 1, hand: h }).chain, 2); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: ["red"] }).chain, 2); },
+  ftl() { const h = Array(5).fill("red"); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: h }).chain, 2 + R.FTL_CHAIN); assert.equal(run(c1, { permits: ["ftl"], placed: 1, hand: h }).chain, 2); assert.equal(run(c1, { permits: ["ftl"], placed: 0, hand: ["red"] }).chain, 2); },
   wrap() { const w = { "1,2": g("mirror", 0), "1,4": crate() }; assert.equal(run(w).cargo, 0); assert.equal(run(w, { permits: ["wrap"] }).cargo, 10); assert.equal(run(w, { permits: ["wrap"], shot: 2 }).cargo, 0); assert.equal(run({ "2,2": g("splitter"), "2,1": crate(), "2,3": crate() }, { permits: ["wrap"] }).cargo, 30); },
   customs() { assert.equal(run({ "2,2": crate() }, { permits: ["customs"] }).cargo, 0); assert.equal(run({ "1,2": g("red"), "2,2": crate("r"), "3,2": crate("w") }, { permits: ["customs"] }).cargo, 60); },
   fragile() {
@@ -69,7 +69,7 @@ const permitTests = {
   },
   bulk() { assert.equal(run({ "1,2": g("red"), "2,2": g("red"), "3,2": g("blue") }, { permits: ["bulk"] }).chain, 6); },
   light() { assert.equal(run({ "2,2": crate() }, { permits: ["light"] }).cargo, 34); },
-  backhaul() { assert.equal(run({ "2,2": g("back") }, { permits: ["backhaul"] }).chain, 7); },
+  backhaul() { assert.equal(run({ "2,2": g("back") }, { permits: ["backhaul"] }).chain, 2 + R.BACK_CHAIN); const b = { "2,2": g("back"), "3,2": crate() }; assert.equal(run(b).cargo, 0); assert.equal(run(b, { permits: ["backhaul"] }).cargo, 10, "the light goes on as well"); },
   split() { const b = { "1,2": g("splitter"), "2,2": crate(), "1,1": crate(), "1,3": crate() }; assert.equal(run(b).cargo, 20); assert.equal(run(b, { permits: ["split"] }).cargo, 30); },
   overtime() { let s = R.newRun("AAAAAA"); s.permits = ["overtime"]; s.order = 8; for (let i = 0; i < 3; i++) s = R.act(s, ["f"]); assert.equal(s.phase, "play"); assert.deepEqual(s.permits, []); s = R.act(s, ["f"]); assert.equal(s.phase, "lost"); },
   mystery() {
@@ -236,4 +236,9 @@ test("the tutorial's sums are the ones it tells the player", () => {
   let s = startState(); const go = (...m) => { for (const x of m) { s = R.act(s, x); assert.ok(s); } return s; };
   assert.equal(go(["f"]).last.score, 20); go(["p", 0, 9]); assert.equal(R.simulate(s).cargo, 20, "the mirror first points the wrong way"); go(["t", 9], ["f"]); assert.deepEqual(s.last, { score: 80, cargo: 40, chain: 2 });
   assert.equal(s.hand[0], "red"); assert.equal(s.phase, "play"); go(["p", 0, 7], ["f"]); assert.equal(s.last.score, 180); assert.equal(s.phase, "won");
+});
+
+test("the Relaxed ride: lower targets, the same boards, and only where it was chosen", () => {
+  const a = R.newRun("BCBQSM", "rk:rk"), b = R.newRun("BCBQSM", "rk:rk:e"); assert.equal(b.easy, 1); assert.equal(a.easy, undefined); assert.deepEqual([b.board, b.hand, b.powers], [a.board, a.hand, a.powers]); R.TARGETS.forEach((t, i) => { assert.ok(R.EASY[i] < t); assert.equal(R.targetAt(b, i), R.EASY[i]); assert.equal(R.targetAt(a, i), t); });
+  assert.ok(R.EASY.every((t, i) => !i || t > R.EASY[i - 1])); for (const bad of ["rk:rk:x", "rk:rk:", "rk:rk:e:e"]) assert.equal(R.readStart(bad), null, bad); for (let d = 0; d < 40; d++) assert.equal(R.newRun("BCBQSM", R.dailyStart("day" + d)).easy, undefined); assert.equal(R.newRun("BCBQSM", R.readCode(R.challengeCode("BCBQSM", 500, b.powers)).start).easy, undefined);
 });
