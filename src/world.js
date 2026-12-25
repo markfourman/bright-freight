@@ -15,6 +15,10 @@ export function mapHtml(v, badge) {
   return `<div class="line" id="line"><div class="paper"><canvas></canvas>${R.AREA_IDS.map(a => { const A = R.AREAS[a], open = v.open(a), lit = v.lit.includes(a), can = v.ways.includes(a), word = lit ? t("relit") : open ? t(a === "warehouse" ? "startHere" : "openNow") : t("needs", t(A.needs));
     return `<button class="stop ${lit ? "lit" : ""} ${open ? "" : "sealed"} ${can ? "can" : ""} ${v.route.includes(a) ? "been" : ""}" data-stop="${a}" aria-pressed="${v.at === a}" aria-label="${t(a)}. ${word}"><b>${t(a)}</b><small>${open ? "" : badge(A.needs)}${word}</small></button>`; }).join("")}</div></div>`;
 }
+// Sideways only part of the painting fits, so all the areas are listed beside it, from the top of the map down. A tap slides the painting there.
+export function placesHtml(v) { return R.AREA_IDS.slice().sort((a, b) => TALL[a][1] - TALL[b][1]).map(a => { const lit = v.lit.includes(a), open = v.open(a); return `<button data-stop="${a}" class="${lit ? "lit" : open ? "" : "sealed"} ${v.ways.includes(a) ? "can" : ""}" aria-pressed="${v.at === a}"><b>${t(a)}</b><small>${lit ? t("relit") : open ? t("openNow") : t("shutNow")}</small></button>`; }).join(""); }
+// Fades the edge of the painting where there is more to see.
+export function edges() { const f = document.getElementById("line"); if (!f) return; f.classList.toggle("up", f.scrollTop > 4); f.classList.toggle("down", f.scrollTop + f.clientHeight < f.scrollHeight - 4); }
 export function tellHtml(v) {
   const a = v.at, A = R.AREAS[a], sealed = !v.open(a), from = sealed && areaOf(A.needs);
   return `<b>${t(a)}</b><p>${sealed ? `${t("needs", t(A.needs))}. ${t(from)}: ${t(R.AREAS[from].boss + "_n")}.` : t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${A.power && opens(A.power) && !sealed ? ` ${t(A.power)} (${t("opens", t(opens(A.power))).replace(/^./, c => c.toLocaleLowerCase())}).` : ""}</p>`;
@@ -40,4 +44,4 @@ export function drawMap(v, pop = {}) {
   if (v.route.length > 1) { x.globalAlpha = 0.95; rail(v.route.map(a => [X + SPOT[a][0] * w, SPOT[a][1] * h]), "#f4b233", 5, true); x.globalAlpha = 1; }
 }
 // Sideways: slides the painting to an area.
-export function lookAt(a, smooth) { const f = document.getElementById("line"), b = f?.querySelector(`[data-stop=${a}]`); if (b) f.scrollTo({ top: b.offsetTop - f.clientHeight * 0.62, behavior: smooth ? "smooth" : "instant" }); }
+export function lookAt(a, smooth) { const f = document.getElementById("line"), b = f?.querySelector(`[data-stop=${a}]`); if (b) f.scrollTo({ top: b.offsetTop - f.clientHeight * 0.62, behavior: smooth ? "smooth" : "instant" }); edges(); }

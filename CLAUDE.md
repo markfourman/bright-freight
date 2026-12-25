@@ -32,7 +32,7 @@
 - Always read a target with `targetOf` or `targetAt`, never from `TARGETS`.
 - The tip after a loss (`src/tips.js`) comes from replaying that run and must be true (tested).
 - New things are explained when they first matter: the shop on the first visit (`told.shop`), swapping on order 2 (`swapNew`). Don't add them back to the tutorial.
-- Sideways, ordinary orders fill the side panel (`land` in `main.js`): area, next boss, permits in words. On the smallest phones four or more permits take the whole panel. Both ways up use the same painted map.
+- Sideways, ordinary orders fill the side panel (`land` in `main.js`): area, next boss, permits in words. On the smallest phones four or more permits take the whole panel. Both ways up use the same painted map. Sideways only part of it fits, so `placesHtml` lists all six areas beside it (a tap slides there) and its edges fade where there is more.
 - Store screenshots come from `node tools/shots.mjs`. Take them again when the look changes.
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
@@ -108,6 +108,7 @@ Changed because of the auto-player's results or Mark's later message:
 ## Leaderboards (on)
 
 - Each version of the rules has its own boards: `boards/v<RULES_VERSION>/best`, `daily` and `proof`. The Firebase rules accept any version number, so raising `RULES_VERSION` needs no new paste.
+- `bf.bestEntry` is the best run under today's rules and is only ever compared with itself; `stats.best` is the player's own record under any rules (tested).
 - `bf.sent` holds the best score sent under each version (tested), so a lower best after a rules change is still sent. "Take me off" uses it to clear every version's board.
 - There is no First edition board. It was removed before release, with its code and Firebase paths.
 - A score is saved with the text its run started from (`p`: powers owned and taken), because the replay needs it.

@@ -9,7 +9,7 @@ import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
 import { paintBoss, hasFriend, warm, bossPics } from "./boss.js"; import { warmPlace, placePics, placeSrc } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
-import { world, saveWorld, mapHtml, tellHtml, drawMap, mapPic, opens, areaOf, lookAt } from "./world.js";
+import { world, saveWorld, mapHtml, placesHtml, tellHtml, drawMap, mapPic, opens, areaOf, lookAt, edges } from "./world.js";
 import shopPic from "./art/scenes/shop.webp"; import lostPic from "./art/scenes/lost.webp";
 import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, storyPics, entrance } from "./drama.js";
 
@@ -41,7 +41,7 @@ function toast(s) { // takes the place of the hint line or the sheet's heading, 
 const C = () => lang() === "fr" ? " : " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
 // Shrinks a label a little if a translation is too wide for its button.
-function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
+function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,.places b,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
 
 /* ---------- Title ---------- */
 function title() {
@@ -350,8 +350,8 @@ function curtain() {
 const look2 = (s, o) => ({ lit: world().lit, open: a => s ? R.opened(s, a) : !R.AREAS[a].needs || world().powers.includes(R.AREAS[a].needs), route: s ? s.route : [], ways: [], ...o });
 function mapSheet(v, o = {}) {
   ui.map = v; const badge = p => pic("permit", p), go = () => { const b = $("sf").querySelector("[data-do=go]"); if (b) { b.disabled = !v.ways.includes(v.at); b.textContent = v.ways.includes(v.at) ? t("goTo", t(v.at)) : t("whereTo"); fit($("sf")); } };
-  sheet(o.head || t("line"), mapHtml(v, badge) + `<div id="tell" class="plate" aria-live="polite">${tellHtml(v)}</div>`, { stop: a => { snd.play("tap"); v.at = a; lookAt(a, !set.still); for (const b of $("line").querySelectorAll(".stop")) b.setAttribute("aria-pressed", b.dataset.stop === a); $("tell").innerHTML = tellHtml(v); go(); }, ...o.on }, { cls: "map", locked: o.locked, side: o.side, foot: o.foot });
-  picture(mapPic); go(); drawMap(v); lookAt(v.at); requestAnimationFrame(() => brighten(v, o.from));
+  sheet(o.head || t("line"), mapHtml(v, badge) + `<div id="beside"><div class="places">${placesHtml(v)}</div><div id="tell" class="plate" aria-live="polite">${tellHtml(v)}</div></div>`, { stop: a => { snd.play("tap"); v.at = a; lookAt(a, !set.still); for (const b of $("sb").querySelectorAll("[data-stop]")) b.setAttribute("aria-pressed", b.dataset.stop === a); $("tell").innerHTML = tellHtml(v); go(); }, ...o.on }, { cls: "map", locked: o.locked, side: o.side, foot: o.foot });
+  picture(mapPic); go(); $("line").addEventListener("scroll", edges, { passive: true }); drawMap(v); lookAt(v.at); requestAnimationFrame(() => brighten(v, o.from));
 }
 // An area that has just been relit lights up on the map. from: how bright it starts, for an area that was lit before.
 function brighten(v, from) {
@@ -421,7 +421,7 @@ function bank(run) {
   const top = s.easy ? "easy" : "best"; run.done = true; run.fresh = s.total > (stats[top] || 0) && (stats.runs || 0) > 0; if (run.mode === "free") stats.slump = won ? 0 : s.phase === "lost" && !s.easy ? (stats.slump || 0) + 1 : stats.slump || 0;
   stats.runs = (stats.runs || 0) + 1; stats.wins = (stats.wins || 0) + (won ? 1 : 0);
   const ranked = !s.easy && !run.base;   // Relaxed runs, and runs begun under older rules, never go to the leaderboards
-  if (ranked && (s.total > (stats.best || 0) || store.get("bestEntry", null)?.v !== entry.v)) store.set("bestEntry", entry); stats[top] = Math.max(stats[top] || 0, s.total); store.set("stats", stats);   // a best from other rules cannot go on the board, so the first run with new ones takes its place there
+  const kept = store.get("bestEntry", null); if (ranked && (kept?.v !== entry.v || s.total > kept.score)) store.set("bestEntry", entry); stats[top] = Math.max(stats[top] || 0, s.total); store.set("stats", stats);   // bestEntry is what the leaderboard gets, so it is compared with the last one under the same rules, never with stats.best, which is the player's own record under any rules
   if (run.mode === "daily" && !run.practice) { store.set("daily", { day: run.day, score: s.total, orders: entry.orders }); if (ranked) store.set("dailyEntry", { ...entry, day: run.day }); if (ranked && Online.joined) Online.queue({ ...entry, day: run.day }); } else if (ranked && Online.joined) Online.queue(entry);
   saveRun(); Online.flush().catch(() => { });
 }
