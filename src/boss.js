@@ -25,9 +25,9 @@ export function paintBoss(c, id, t, o = {}) {
   const k = o.still ? 1 : min(1, (o.since || 0) / 0.5), x = c.getContext("2d"); if (k < 1) scene(c, b, t, { ...o, id, mood: "ko" }); x.globalAlpha = k; scene(c, b, t, { ...o, rage: false }, k); x.globalAlpha = 1;
 }
 function scene(c, b, t, { id, mood = "idle", rage = false, still = false, quality } = {}, fade = 1) {
-  const x = c.getContext("2d"), W = c.width, H = c.height, friend = mood === "friend", v = friend ? b.kind : rage && mood !== "ko" && b.mad && pic(b.mad.src) ? b.mad : b, im = pic(v.src), iw = im?.naturalWidth, ih = im?.naturalHeight;   // until the angry picture is here, the calm one turns red
+  const x = c.getContext("2d"), W = c.width, H = c.height, friend = mood === "friend", v = friend ? b.kind : rage && b.mad && pic(b.mad.src) ? b.mad : b, im = pic(v.src), iw = im?.naturalWidth, ih = im?.naturalHeight;   // until the angry picture is here, the calm one turns red
   x.setTransform(1, 0, 0, 1, 0, 0); if (fade === 1) { x.globalAlpha = 1; x.fillStyle = "#1b1418"; x.fillRect(0, 0, W, H); } if (!iw) { if (id) badge(x, id, W / 2, H / 2, min(W, H) * 0.7, true); return; }   // no picture: the sign of its trick
-  const hit = mood === "hit", ko = mood === "ko", laugh = mood === "laugh", T = still ? 0 : t, u = W / 100;
+  if (mood === "ko") rage = false; const hit = mood === "hit", ko = mood === "ko", laugh = mood === "laugh", T = still ? 0 : t, u = W / 100;
   // Fill the frame, keeping the face in it. Small frames move in closer; wide strips sit higher, so hats and crowns stay in.
   const near = (W / H < 1.5 ? 1.12 : 1) * (W / H > 1.7 && W / H < 1.9 ? 1 : v.zoom || 1), breathe = 1.035 + 0.018 * sin(T * (rage ? 6 : 2.4)) + (laugh ? 0.035 * abs(sin(T * 11)) : 0) + (hit ? 0.05 : 0), k = max(W / iw, H / ih) * near * breathe, w = iw * k, h = ih * k;
   let X = min(0, max(W - w, W / 2 - v.at[0] * w)), Y = min(0, max(H - h, H * (W / H > 2.2 ? 0.6 : 0.46) - v.at[1] * h));

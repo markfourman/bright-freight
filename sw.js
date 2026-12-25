@@ -1,5 +1,5 @@
 // Lets Bright Freight open without internet. It always tries for the newest version first.
-const NAME = "bright-freight-b170691fe6";
+const NAME = "bright-freight-5d3b0eb377";
 const FILES = ["./", "manifest.webmanifest", "privacy.html", "icon-192.png", "icon-512.png", "online.json"];
 // Pictures keep their own box, so a new version only downloads the ones that changed.
 const BOX = "bright-freight-pics", PICS = ["pics/warehouse-XQTADNMW.webp", "pics/yard-NOZT4P6A.webp", "pics/harbour-DWRK6JXO.webp", "pics/nomirror-angry-KJ6WK6GC.webp", "pics/nomirror-friend-2GRXS6ON.webp", "pics/hidden-angry-SGN3BID5.webp", "pics/hidden-friend-4WAZB4J4.webp", "pics/blocked-3TJ4JPMB.webp", "pics/hidden-DZ72LBOM.webp", "pics/moving-WIIP6F5J.webp", "pics/nomirror-HKLZKAYE.webp", "pics/small-UIPQEWHZ.webp", "pics/spin-F6JHM7JB.webp", "pics/spin-angry-PASCVJKU.webp", "pics/spin-friend-UEX3IQJQ.webp", "pics/blocked-angry-H2POQF67.webp", "pics/small-angry-XUQYYTOG.webp", "pics/blocked-friend-TNI2ASFZ.webp", "pics/small-friend-QTHYZHKM.webp", "pics/shop-Z3JCJ3KF.webp", "pics/lost-KNWWNLY6.webp"];

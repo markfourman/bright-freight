@@ -22,7 +22,7 @@ const view = new View($("cv")), snd = new Sound();
 view.level = ["low", "medium", "high"].find(l => l === store.get("level", "high")) || "high"; view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
 let run = null;                                  // { seed, mode, day, toBeat, practice, moves, s, done }
 let tut = null;                                  // the tutorial, while it runs
-let ui = { sel: -1, any: null, busy: false, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
+let ui = { sel: -1, any: null, busy: false, pts: null, drain: null, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
 
 const ICON = { menu: "M4 7h16M4 12h16M4 17h16", x: "M6 6l12 12M18 6L6 18", undo: "M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12", swap: "M4 9h14l-4-4M20 15H6l4 4", deck: "M9 4h10v13H9zM6 7H5v13h10v-1", how: "M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18.500v.01", code: "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 10v4M14 10v4", scores: "M6 20v-7M12 20V5M18 20v-10", settings: "M4 8h7M17 8h3M4 16h3M13 16h7M14 5v6M10 13v6" };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
@@ -40,11 +40,11 @@ function toast(s) { // takes the place of the hint line or the sheet's heading, 
 const C = () => lang() === "fr" ? " : " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
 // Shrinks a label a little if a translation is too wide for its button.
-function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.tool span,.good b,.good small,.tabbar span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel") ? 8.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
+function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.tool span,.good b,.good small,.tabbar span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side") ? 8.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
 
 /* ---------- Title ---------- */
 function title() {
-  clearTimeout(ui.after); ui.after = null; leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav();
+  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav();
 }
 function nav() {
   const live = run && !run.done, d = record("daily", null), done = d?.day === dayNumber();
@@ -56,25 +56,32 @@ function nav() {
 
 /* ---------- Bosses ---------- */
 // The boss stands above the board on tall phones, in the open part of the side panel on computers and tablets, and in a small frame where there is no room.
-const foe = { id: null, mood: "idle", until: 0, t: 0.9, timer: 0 };
+const foe = { id: null, mood: "idle", until: 0, t: 0.9, timer: 0, wait: 0, gap: 16, n: 0, ups: 0 };
 const wideRoom = () => innerWidth >= innerHeight && innerHeight >= 640, tall = () => (innerHeight > innerWidth && innerHeight >= 800 && !set.big) || wideRoom();
 const look = o => ({ quality: set.quality === "auto" && (set.battery || view.level === "low") ? "low" : set.quality, still: set.still, ...o });
-const raging = s => R.isBoss(s.order) && s.phase === "play" && s.score >= R.targetOf(s) / 2;
+// The score the player can see. While the light travels it is still the old one, so nothing gives the result away early.
+const seenScore = s => ui.busy && ui.pts !== null ? ui.pts : s.score;
+const raging = s => R.isBoss(s.order) && (ui.busy || s.phase === "play") && seenScore(s) >= R.targetOf(s) / 2;
 const face = (id, extra = "") => `<canvas width="840" height="470" data-foe="${id}" ${extra}></canvas>`;
 const cards = () => dlg.open ? [...dlg.querySelectorAll("canvas[data-foe]")] : [];
 function feel(mood, sec) { foe.mood = mood; foe.until = foe.t + sec; foe.real = performance.now() + sec * 1000; foeDraw(); }
 function foeSync() {
   const e = $("foe"), id = B.dataset.screen === "game" && !tut && run && (run.s.phase === "play" || ui.busy) ? insp() : null;
   if (id !== foe.id) { foe.id = id; foe.mood = "idle"; e.classList.remove("ko"); } e.hidden = !id; $("ko").hidden = true; $("tag").hidden = !id;
-  if (id) { const slot = $("fslot"), S = view.S; let x, y, w, h; if (slot) { const q = slot.getBoundingClientRect(); w = q.width; h = q.height; x = q.left; y = q.top; } else if (wideRoom()) { const a = $("hud").getBoundingClientRect(), low = $("info").getBoundingClientRect().top - 6; h = Math.max(60, Math.min(low - a.bottom - 8, a.width * 0.8)); w = Math.min(h * 1.6, a.width - 16); h = Math.min(h, w / 1.2); x = a.left + (a.width - w) / 2; y = low - h; } else { const top = $("stage").getBoundingClientRect().top + 9, low = view.by - S * 0.2; h = Math.max(40, Math.min(low - top - 3, innerWidth * 0.55)); w = Math.min(h * 2.7, innerWidth - 16); x = innerWidth / 2 - w / 2; y = low - h - 2; const d = run.s.board.dock, c = R.dockCell(d); if (R.DY[d.side] > 0) { const tx = view.cell(R.at(...c))[0]; w = Math.min(w, Math.max(tx, innerWidth - tx) - S * 0.4 - 8); x = innerWidth / 2 - w / 2; x = tx >= innerWidth / 2 ? Math.max(8, Math.min(x, tx - S * 0.4 - w)) : Math.min(innerWidth - w - 8, Math.max(x, tx + S * 0.4)); }   // beside a train that comes in from the top
-      } e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const g = $("tag"); g.hidden = !!slot; g.dataset.id = id; g.textContent = t(id); g.title = t(id + "_d"); g.setAttribute("aria-label", t(id) + ". " + t(id + "_d")); g.style.cssText = `left:${x + w / 2}px;top:${y + h}px;max-width:${w - 8}px`; const k = Math.min(2, devicePixelRatio || 1); if (e.width !== Math.round(w * k) || e.height !== Math.round(h * k)) { e.width = Math.round(w * k); e.height = Math.round(h * k); } }
-  foeDraw(); const on = id || cards().length; if (on && !foe.timer) { foe.now = performance.now(); foe.timer = setInterval(foeTick, 40); } if (!on && foe.timer) { clearInterval(foe.timer); foe.timer = 0; }
+  if (id) { const slot = $("fslot"), S = view.S; let x, y, w, h; view.short = false; if (slot) { const q = slot.getBoundingClientRect(); w = q.width; h = q.height; x = q.left; y = q.top; } else if (wideRoom()) { const a = $("hud").getBoundingClientRect(), low = $("info").getBoundingClientRect().top - 6; h = Math.max(60, Math.min(low - a.bottom - 8, a.width * 0.8)); w = Math.min(h * 1.6, a.width - 16); h = Math.min(h, w / 1.2); x = a.left + (a.width - w) / 2; y = low - h; } else {
+      // Above the board. A train that comes in from the top is cut short and rolls out from under the frame.
+      const down = R.DY[run.s.board.dock.side] > 0, top = $("stage").getBoundingClientRect().top + 9, low = view.by - S * (down ? 0.46 : 0.2); view.short = down; h = Math.max(40, Math.min(low - top - 5, innerWidth * 0.55)); w = Math.min(h * 3.3, innerWidth - 22); x = innerWidth / 2 - w / 2; y = low - h - 4;
+    } e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const g = $("tag"); g.hidden = !!slot && (h < 84 || w < 170); view.dirty = true; g.dataset.id = id; g.textContent = t(id); g.title = t(id + "_d"); g.setAttribute("aria-label", t(id) + ". " + t(id + "_d")); g.style.cssText = w > h * 1.9 ? `left:auto;right:${innerWidth - x - w + 6}px;top:${y + h - 5}px;max-width:${w / 2}px;transform:translateY(-100%)` : `left:${x + w / 2}px;top:${y + h}px;max-width:${w - 8}px`; const k = Math.min(2, devicePixelRatio || 1); if (e.width !== Math.round(w * k) || e.height !== Math.round(h * k)) { e.width = Math.round(w * k); e.height = Math.round(h * k); } }
+  foeDraw(); const on = id || cards().length; if (on && !foe.timer) { foe.now = performance.now(); foe.last = 0; foe.timer = requestAnimationFrame(foeTick); } if (!on && foe.timer) { cancelAnimationFrame(foe.timer); foe.timer = 0; }
 }
 onPic(src => { foeDraw(); if (src === shopPic || src === lostPic) dress(); });
 const dress = () => { for (const [src, name] of [[shopPic, "--shop"], [lostPic, "--lost"]]) if (picture(src)) B.style.setProperty(name, `url("${src}")`); const had = B.classList.contains("stocked"); if (B.classList.toggle("stocked", !!picture(shopPic)) !== had && dlg.open) fit(dlg); };   // pictures used by the style sheet
-function foeTick() {
-  const now = performance.now(); if (document.hidden || now - foe.now < 78) return;   // bosses move at 12 frames a second, like an old cartoon
-  if (!set.still) foe.t += Math.min(0.12, (now - foe.now) / 1000); foe.now = now; if (foe.mood !== "idle" && foe.mood !== "ko" && foe.mood !== "friend" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(true); } else if (!set.still) foeDraw(true); if (!foe.id && !cards().length) foeSync(); }
+// Bosses move at the screen's own speed. If frames come late for a while they step down to 30, then 20 a second, and try again when things are calm.
+function foeTick(now) {
+  foe.timer = requestAnimationFrame(foeTick); const gap = foe.last ? now - foe.last : 0; foe.last = now;
+  if (gap && gap < 250) { foe.gap = foe.gap * 0.95 + gap * 0.05; foe.n++; if (foe.n > 50 && foe.gap > 24 && foe.wait < 50) { foe.wait = foe.wait ? 50 : 33; foe.n = 0; foe.gap = 16; } else if (foe.n > 600 && foe.gap < 18 && foe.wait && foe.ups < 2) { foe.wait = foe.wait > 40 ? 33 : 0; foe.ups++; foe.n = 0; } }
+  if (now - foe.now < Math.max(foe.wait, set.battery ? 33 : 0) - 5) return;
+  if (!set.still) foe.t += Math.max(0, Math.min(0.12, (now - foe.now) / 1000)); foe.now = now; if (foe.mood !== "idle" && foe.mood !== "ko" && foe.mood !== "friend" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(true); } else if (!set.still) foeDraw(true); if (!foe.id && !cards().length) foeSync(); }
 function foeDraw(tick) { const front = cards(); $("tag").classList.toggle("hush", foe.mood === "ko" || foe.mood === "friend"); if (foe.id && !(tick && front.length)) paintBoss($("foe"), foe.id, foe.t, look({ mood: foe.mood, since: (performance.now() - foe.real) / 1000, rage: raging(run.s), glow: !$("fslot") && wideRoom() })); for (const c of front) paintBoss(c, c.dataset.foe, foe.t, look({ mood: c.dataset.mood || "idle", rays: !!c.dataset.rays })); }
 const quote = w => lang() === "en" ? `“${w}”` : lang() === "fr" ? `«\u00a0${w}\u00a0»` : `«${w}»`;
 const ruleBox = id => `<div class="item">${pic("bad", id)}<div style="grid-column:2/4"><b>${t(id)}</b><span>${t(id + "_d")}</span></div></div>`;
@@ -98,20 +105,24 @@ function enter() {
 function act(m) { const n = R.act(run.s, m); if (!n) return false; run.s = n; run.moves.push(m); saveRun(); return true; }
 
 /* ---------- Drawing the play screen ---------- */
-let stageKey = ""; const stageMoved = () => { const r = $("stage").getBoundingClientRect(); return stageKey !== [r.left, r.top, r.width, r.height, innerWidth, innerHeight].join(); };
+const perched = () => !tut && !!run && !!insp() && tall() && !wideRoom();   // the boss stands above the board
+let stageKey = ""; const stageAt = r => [r.left, r.top, r.width, r.height, innerWidth, innerHeight, perched()].join(), stageMoved = () => stageKey !== stageAt($("stage").getBoundingClientRect());
 function place() {
-  const r = $("stage").getBoundingClientRect(); if (!r.width) return; stageKey = [r.left, r.top, r.width, r.height, innerWidth, innerHeight].join(); view.resize({ x: r.left, y: r.top, w: r.width, h: r.height });
+  const r = $("stage").getBoundingClientRect(); if (!r.width) return; stageKey = stageAt(r); view.sink = perched(); view.resize({ x: r.left, y: r.top, w: r.width, h: r.height });
   const b = $("board").style; b.left = view.bx - r.left + "px"; b.top = view.by - r.top + "px"; b.width = b.height = view.bw + "px";
 }
 const zone = () => R.zoneOf(run.s.order), insp = () => R.inspectionOf(run.s);
 const shown = s => ({ ...s, hideColours: R.inspectionOf(s) === "hidden" });
 function paint() {
   if (!tut) { warm(run.s.inspections[zone()]); picture(shopPic); if (run.s.order % 3 === 2) { warmPlace(zone() + 1); picture(lostPic); } }   // what is coming next
-  B.classList.toggle("arena", !tut && !!insp() && wideRoom()); const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = tut ? null : insp(), duel = boss && !tall(), hp = Math.max(0, tg - s.score), roomy = wideRoom() && innerWidth >= 900, named = roomy || s.permits.length <= (duel ? 1 : 2), told = roomy && !boss && !set.big && s.permits.length <= (innerHeight >= 860 ? 5 : 3);   // named: permits show their names; told: and what they do
+  B.classList.toggle("arena", !tut && !!insp() && wideRoom()); B.classList.toggle("ringside", !tut && !!insp() && !tall()); const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = tut ? null : insp(), duel = boss && !tall(), pts = seenScore(s), hp = Math.max(0, tg - pts), roomy = wideRoom() && innerWidth >= 900, named = roomy || s.permits.length <= 2, told = roomy && !boss && !set.big && s.permits.length <= (innerHeight >= 860 ? 5 : 3);   // named: permits show their names; told: and what they do
   if (tut) B.dataset.tut = tut.practice ? "free" : tut.i < 3 ? "a" : tut.i < 5 ? "b" : "c"; else delete B.dataset.tut;   // shows each part of the screen when it is explained
   const purse = `<div class="purse box" role="img" title="${t("coins")}" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</div>`;
-  $("hud").innerHTML = `<div class="top"><button class="ic plate" data-a="menu" title="${t("menu")}" aria-label="${t("menu")}">${svg("menu")}</button><div class="plate bill ${duel ? "duel" : ""}">${duel ? `<button id="fslot" data-a="about" data-id="${boss}" data-k="bad" aria-label="${t(boss + "_n")}. ${t(boss + "_d")}"></button>` : ""}<div class="in"><div class="line"><div class="where"><b>${t(tut ? "tutorial" : boss ? boss + "_n" : "zone" + zone())}</b>${duel ? "" : `<span>${tut ? tut.practice ? t("practice") : `${tut.i + 1} / ${STEPS.length}` : t("orderOf", s.order + 1, R.ORDERS)}${run.mode === "daily" ? `<em> · ${t(run.practice ? "practice" : "daily")}</em>` : ""}</span>`}</div><div class="score" title="${t(boss ? "health" : "target")}"><b id="sc">${num(boss ? hp : s.score)}</b><span>/ ${num(tg)}</span></div></div><div class="bar ${boss ? "hp" : s.score >= tg ? "done" : ""}"><i id="bar" style="width:${boss ? 100 * hp / tg : Math.min(100, 100 * s.score / tg)}%"></i></div></div></div>${tut ? `<button class="btn skipt" data-a="skiptut">${t("tutSkip")}</button>` : duel ? "" : purse}</div>
-    ${duel || s.permits.length ? `<div class="chips ${told ? "told" : ""}">${duel ? purse : ""}${s.permits.length && !named ? `<button class="all" data-a="permits">${t("permits")}</button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" title="${t(p)}. ${t(p + "_d")}" aria-label="${t(p)}. ${t(p + "_d")}">${pic("permit", p)}${named ? `<span><b>${t(p)}</b>${told ? `<small>${t(p + "_d")}</small>` : ""}</span>` : ""}</button>`).join("")}</div>` : ""}`;
+  const menuBtn = `<button class="ic plate" data-a="menu" title="${t("menu")}" aria-label="${t("menu")}">${svg("menu")}</button>`, bill = `<div class="plate bill ${duel ? "duel" : ""}"><div class="in"><div class="line"><div class="where"><b>${t(tut ? "tutorial" : boss ? boss + "_n" : "zone" + zone())}</b>${duel ? "" : `<span>${tut ? tut.practice ? t("practice") : `${tut.i + 1} / ${STEPS.length}` : t("orderOf", s.order + 1, R.ORDERS)}${run.mode === "daily" ? `<em> · ${t(run.practice ? "practice" : "daily")}</em>` : ""}</span>`}</div><div class="score" title="${t(boss ? "health" : "target")}"><b id="sc">${num(boss ? hp : pts)}</b><span>/ ${num(tg)}</span></div></div><div class="bar ${boss ? "hp" : pts >= tg ? "done" : ""}"><i id="bar" style="width:${boss ? 100 * hp / tg : Math.min(100, 100 * pts / tg)}%"></i></div></div></div>`;
+  // Small screens: the boss gets the middle of the header, or the open part of the side panel, with coins and permits beside it.
+  if (duel) $("hud").innerHTML = `<div class="ring">${menuBtn}${bill}<button id="fslot" data-a="about" data-id="${boss}" data-k="bad" aria-label="${t(boss + "_n")}. ${t(boss + "_d")}"></button><div class="side">${purse}${s.permits.length ? `<button class="all" data-a="permits" aria-label="${t("permits")}: ${s.permits.map(p => t(p)).join(", ")}"><span>${t("permits")}</span><i>${s.permits.map(p => pic("permit", p)).join("")}</i></button>` : ""}</div></div>`;
+  else $("hud").innerHTML = `<div class="top">${menuBtn}${bill}${tut ? `<button class="btn skipt" data-a="skiptut">${t("tutSkip")}</button>` : purse}</div>
+    ${s.permits.length ? `<div class="chips ${told ? "told" : ""}">${!named ? `<button class="all" data-a="permits">${t("permits")}</button>` : ""}${s.permits.map(p => `<button data-a="about" data-id="${p}" data-k="permit" title="${t(p)}. ${t(p + "_d")}" aria-label="${t(p)}. ${t(p + "_d")}">${pic("permit", p)}${named ? `<span><b>${t(p)}</b>${told ? `<small>${t(p + "_d")}</small>` : ""}</span>` : ""}</button>`).join("")}</div>` : ""}`;
   $("hand").setAttribute("aria-label", t("hand")); $("board").setAttribute("aria-label", t("board"));
   $("hand").innerHTML = s.hand.map((g, i) => `<button class="card" data-i="${i}" aria-label="${t(g)}. ${t(g + "_d")}">${pic("glass", g)}</button>`).join("");
   const tool = (k, n, name) => `<button class="tool ${k}" data-a="${k}" title="${name || t(k)}" aria-label="${name || t(k)}${n === "" ? "" : ": " + n}">${svg(k)}<span>${t(k)}</span>${n === "" ? "" : `<i>${n}</i>`}</button>`;
@@ -197,23 +208,35 @@ function tapCell(i) {
   if (c) { if (ui.sel >= 0) { snd.play("no"); toast(t("noSquare")); } else { ui.tip = cellName(i, 1); refresh(); } return; }
   ui.tip = t("hintPick"); refresh();
 }
-function cellName(i, short) { const s = run.s, c = s.board.cells[i], hid = insp() === "hidden" && !s.seen.includes(i), what = !c ? t("cellEmpty") : c.wall ? t("cellWall") : c.glass ? t(c.glass) : hid ? t("cellUnknown") : t("cellCrate", t("c_" + c.crate), c.v); return short ? what : t("cell", Math.floor(i / 5) + 1, i % 5 + 1) + ". " + what; }
+function cellName(i, short) { const s = run.s, c = s.board.cells[i], hid = insp() === "hidden" && !s.seen.includes(i), what = !c ? t("cellEmpty") : c.wall ? t("cellWall") : c.glass ? t(c.glass) : hid ? t("cellUnknown") : t("cellCrate", t("c_" + c.crate), c.v); if (c?.glass && view.doomed.has(i)) return (short ? "" : t("cell", Math.floor(i / 5) + 1, i % 5 + 1) + ". ") + what + ". " + t("cellBreak"); return short ? what : t("cell", Math.floor(i / 5) + 1, i % 5 + 1) + ". " + what; }
 const rebuild = moves => moves.reduce((s, m) => R.act(s, m), run.base || R.newRun(run.seed));
 function undo() { const s = run.s; if (ui.busy || step() || !R.canUndo(s)) return; letGo(); run.moves.pop(); ui.plan = null; run.s = rebuild(run.moves); saveRun(); clearSel(); ui.tip = ""; snd.play("tap"); paint(); }
 const canSwap = s => s.swaps > 0 && s.pile.length > 0 && s.hand.some(g => g !== "any");   // "any" pieces stay, so with nothing else in hand a swap would be wasted
 function swap() { if (ui.busy || step()) return; letGo(); ui.plan = null; clearSel(); if (!canSwap(run.s) || !act(["s"])) return toast(t("noSwap")); ui.tip = ""; snd.play("swap"); buzz(15); paint(); if (ui.kbd) focusHand(); }
 function fire() {
   if (ui.busy || run.s.phase !== "play" || !allow("fire")) return; letGo(); snd.start(); ui.plan = null; clearSel(); ui.tip = ""; const pre = run.s, sim = R.simulate(pre), tg = R.targetOf(pre); if (!act(["f"])) return;
-  const post = run.s; ui.busy = true; ui.lesson = null; run.s = pre; refresh(); run.s = post; view.show(shown(pre), R.zoneOf(pre.order), null); $("skip").hidden = false; $("skip").innerHTML = ""; $("skip").setAttribute("aria-label", t("skip"));
+  const post = run.s, frail = pre.permits.includes("fragile") ? sim.glassHit : []; ui.pts = pre.score; ui.busy = true; ui.lesson = null; run.s = pre; refresh(); run.s = post; view.show(shown(pre), R.zoneOf(pre.order), null); $("skip").hidden = false; $("skip").innerHTML = ""; $("skip").setAttribute("aria-label", t("skip"));
   let cargo = sim.bonus.reduce((n, b) => n + (b.cargo || 0), 0), chain = 1 + sim.bonus.reduce((n, b) => n + (b.chain || 0), 0), hits = 0;
   const calc = end => { $("info").innerHTML = `<div class="calc"><small>${t("cargo")}</small>${num(cargo)}<em>×</em><small>${t("chain")}</small><em>${num(end ? sim.chain : chain)}</em>${end ? `<em>= ${num(sim.score)}</em>` : ""}</div>`; fit($("info")); };
   calc(); snd.play("fire"); buzz(25); view.shotFast = 0;
   view.fire(sim, R.zoneOf(pre.order), (e, q) => { cargo += (e.v || 0) + (e.pay || 0); chain += e.add || 0; if (e.k !== "wall") { snd.note(hits++, e.k); snd.heat = chain >= 14 ? 3 : chain >= 8 ? 2 : chain >= 4 ? 1 : 0; if (e.k === "crate") { buzz(12); if (foe.id) feel("hit", 0.35); } } if (q.fast === 1 || q.k === q.hits.length) calc(); }, () => {
-    calc(true); { const left = Math.max(0, tg - post.score); $("sc").textContent = num(foe.id ? left : post.score); $("bar").style.width = (foe.id ? 100 * left / tg : Math.min(100, 100 * post.score / tg)) + "%"; fit($("hud")); } if (foe.id && sim.score) { feel("hit", 0.7); snd.play("bonk"); } if (post.score >= tg && !foe.id) $("bar").parentNode.classList.add("done");
+    calc(true); if (foe.id && sim.score) { feel("hit", 0.7); snd.play("bonk"); } if (!foe.id) { showScore(post.score, tg); if (post.score >= tg) $("bar").parentNode.classList.add("done"); }
+    if (frail.length) { view.shatter(frail); snd.play("shatter"); buzz([15, 25, 15]); for (const c of $("hud").querySelectorAll('canvas[data-id="fragile"], .side .all')) c.classList.add("flash"); }
     say(t("saidShot", num(sim.cargo), num(sim.chain), num(sim.score), num(post.score)));
     const stats = record("stats"); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
-    ui.land = () => settle(pre, post); ui.after = setTimeout(ui.land, view.shotFast ? 250 : 750);
+    const left = !frail.length ? pre : { ...pre, board: { ...pre.board, cells: pre.board.cells.map((c, i) => frail.includes(i) ? null : c) } };   // glass that broke does not ride the train
+    const land = wait => { ui.land = () => settle(left, post); ui.after = setTimeout(ui.land, wait); };
+    if (foe.id && sim.score) drain(pre.score, post.score, tg, () => land(post.score >= tg ? 60 : view.shotFast ? 100 : 350)); else land(view.shotFast ? 250 : 750);
   });
+}
+function showScore(v, tg) { ui.pts = v; const left = Math.max(0, tg - v); $("sc").textContent = num(Math.round(foe.id ? left : v)); $("bar").style.width = (foe.id ? 100 * left / tg : Math.min(100, 100 * v / tg)) + "%"; fit($("hud")); }
+// The health bar runs down, and the boss turns angry as it passes half. A shot that goes from above half to nothing stops there for a moment first.
+function drain(from, to, tg, done) {
+  const half = tg / 2, end = Math.min(to, tg), legs = from < half && to >= tg ? [[from, half, 260], [half, half, 450], [half, end, 420]] : [[from, end, 420]], me = ui.drain = { fast: view.shotFast ? 3 : 1 }; let k = 0, at = 0, last = performance.now(), mad = raging(run.s); $("bar").style.transition = "none";
+  const go = now => { if (ui.drain !== me) return; at += Math.max(0, now - last) * me.fast; last = now; while (k < legs.length && at >= legs[k][2]) at -= legs[k++][2];
+    if (k < legs.length) { const [a, b, d] = legs[k]; showScore(a + (b - a) * at / d, tg); } else showScore(to, tg);
+    if (!mad && raging(run.s)) { mad = true; feel("hit", 0.25); band(); } if (k < legs.length) requestAnimationFrame(go); else { ui.drain = null; done(); } };
+  requestAnimationFrame(go);
 }
 view.fx.onBurst = size => { snd.play("boom", Math.min(1, size / 120)); };
 function settle(pre, post) {
@@ -223,10 +246,13 @@ function settle(pre, post) {
     view.sendOff({ ...pre, seen: post.seen }, lit, 0, () => { B.classList.remove("away"); finishShot(); }, s.phase === "champion");
   } else finishShot();
 }
-function finishShot() { $("skip").hidden = true; ui.busy = false; snd.heat = 0; if (run.s.phase === "play") advance();
+function finishShot() { $("skip").hidden = true; ui.busy = false; ui.pts = null; snd.heat = 0; if (run.s.phase === "play") advance();
   const fought = foe.id && run.s.phase === "play" && !tut; if (fought) { const s = run.s, mad = raging(s), was = s.score - (s.last?.score || 0) >= R.targetOf(s) / 2; ui.tip = `<b>${t(foe.id + "_n")}${C()}</b>${t(mad && !was ? foe.id + "_a" : "taunt" + (1 + s.fires % 3))}`; }
-  paint(); if (fought) { feel("laugh", 1.1); snd.play("laugh"); } if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); }
-function skip() { if (ui.after) { clearTimeout(ui.after); ui.land(); return; } view.shotFast = 1; view.skip(); }
+  // Say what stays and what goes, the first few times.
+  const s2 = run.s, kept = s2.phase === "play" ? s2.board.cells.flatMap((c, i) => c?.glass ? [i] : []) : [], frail = s2.permits.includes("fragile"), word = frail ? "broke" : "stays", told = record("told")[word] || 0;
+  if (!tut && !fought && s2.phase === "play" && (kept.length || (frail && view.broke)) && told < 3) { ui.tip = `<b>${t(word)}</b>`; store.set("told", { ...record("told"), [word]: told + 1 }); }
+  paint(); if (kept.length) view.keepGlow(kept); if (fought) { feel("laugh", 1.1); snd.play("laugh"); } if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); }
+function skip() { if (ui.drain) { ui.drain.fast = 4; view.shotFast = 1; return; } if (ui.after) { clearTimeout(ui.after); ui.land(); return; } view.shotFast = 1; view.skip(); }
 function after() { point(); if (tut) return tutorialAfter(); const p = run.s.phase; if (p === "won") { act(["o"]); snd.play("coin"); shop(true); } else if (p === "shop") shop(false); else ended(); }
 
 /* ---------- Shop and deck ---------- */
@@ -319,7 +345,7 @@ function about(id, k) { if (k === "bad") return sheet(t(id + "_n"), `<div class=
 function menu() { if (tut) return sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="skip">${t("tutSkip")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: k => { if (k === "x") closeSheet(); if (k === "home") title(); if (k === "skip") endTutorial(); } });
   sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="how">${t("how")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="end">${t("abandon")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: k => { if (k === "x") closeSheet(); if (k === "home") title(); if (k === "end") ask(t("abandonAsk"), t("abandon"), () => { view.reset(); ui.busy = false; $("skip").hidden = true; ended(); }); } }); }
 function how() {
-  sheet(t("how"), `<button class="btn go" data-do="lesson">${t("replayLesson")}</button><div class="how">${[1, 2, 3, 4, 5, 6].map(i => `<div><canvas width="280" height="176" data-how="${i}"></canvas><p>${t("how" + i)}</p></div>`).join("")}</div><p class="note">${t("howKeys")}</p><h3>${t("glass")}</h3><p>${t("glassNote")}</p>${R.GLASS_IDS.map(g => `<div class="item">${pic("glass", g)}<div style="grid-column:2/4"><b>${t(g)}</b><span>${t(g + "_d")}</span></div></div>`).join("")}`, { do: () => { closeSheet(); tutorial(null); } });
+  sheet(t("how"), `<button class="btn go" data-do="lesson">${t("replayLesson")}</button><div class="how">${[1, 2, 3, 4, 5, 6, 7].map(i => `<div><canvas width="280" height="176" data-how="${i}"></canvas><p>${t("how" + i)}</p></div>`).join("")}</div><p class="note">${t("howKeys")}</p><h3>${t("glass")}</h3><p>${t("glassNote")}</p>${R.GLASS_IDS.map(g => `<div class="item">${pic("glass", g)}<div style="grid-column:2/4"><b>${t(g)}</b><span>${t(g + "_d")}</span></div></div>`).join("")}`, { do: () => { closeSheet(); tutorial(null); } });
   for (const c of $("sb").querySelectorAll("canvas[data-how]")) drawHow(c.getContext("2d"), +c.dataset.how);
 }
 function drawHow(x, i) { // picture rules
@@ -327,6 +353,7 @@ function drawHow(x, i) { // picture rules
   for (const k of [0, 1, 2]) D.tile(x, X(k) + 2, Y, S, k); const op = { signs: true };
   if (i === 1) { ray([[70, Y], [280, Y]], "w"); D.locoTop(x, 78, Y, S, 0); } if (i === 2) { ray([[0, Y], [X(1), Y], [X(1), 0]], "w"); D.glass(x, "mirror", X(1), Y, S); } if (i === 3) { ray([[0, Y], [X(1), Y]], "w"); ray([[X(1), Y], [280, Y]], "r"); D.glass(x, "red", X(1), Y, S, op); D.crate(x, "r", 10, X(2), Y, S, op); }
   if (i === 4) { D.crate(x, "w", 10, X(0), Y, S, op); D.num(x, "×", X(1), Y, 60, "#ffc95c"); D.glass(x, "express", X(2), Y, S); } if (i === 5) { ray([[0, Y], [280, Y]], "w"); D.glass(x, "express", X(0), Y, S); D.glass(x, "convoy", X(1), Y, S); D.glass(x, "double", X(2), Y, S); } if (i === 6) { D.badge(x, "wrap", X(0), Y, S * 0.9); D.badge(x, "fragile", X(1), Y, S * 0.9); D.badge(x, "split", X(2), Y, S * 0.9); }
+  if (i === 7) { ray([[0, Y], [X(1), Y]], "w"); D.glass(x, "express", X(0), Y, S, { crack: 1 }); D.glass(x, "double", X(1), Y, S, { crack: 2 }); D.glass(x, "convoy", X(2), Y, S); x.strokeStyle = "#ffd35c"; x.lineWidth = 6; D.rr(x, X(2) - 42, Y - 42, 84, 86, 12); x.stroke(); }
 }
 function codeSheet() { sheet(t("challenge"), `<p>${t("codeHelp")}</p><label for="ci"><b>${t("enterCode")}</b></label><input id="ci" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7K3QPM-001F2H-9C"><p id="ce" class="note" role="alert"></p><button class="btn go" data-do="go">${t("start")}</button>`, { do: () => { const c = R.readCode($("ci").value); if (!c) { snd.play("no"); $("ce").textContent = t("badCode"); return; } $("ce").textContent = ""; startWith({ seed: c.seed, mode: "code", toBeat: c.score }); toast(t("toBeat") + C() + num(c.score)); } }); }
 
@@ -345,7 +372,7 @@ async function scores() {
 /* ---------- Settings ---------- */
 function saveSet() { store.set("set", set); applySet(); }
 function applySet() {
-  setLang(set.lang); document.documentElement.lang = lang(); document.documentElement.classList.toggle("big", set.big); B.dataset.theme = set.theme; B.classList.toggle("lefty", set.hand === "left"); B.classList.toggle("calm", set.still);
+  setLang(set.lang); document.documentElement.lang = lang(); document.documentElement.classList.toggle("big", set.big); B.dataset.theme = set.theme; B.classList.toggle("lefty", set.hand === "left"); B.classList.toggle("calm", set.still); B.classList.toggle("noflash", set.calm);
   view.setOptions({ quality: set.quality, battery: set.battery, calm: set.calm, still: set.still, signs: set.signs }); snd.setVolume({ music: set.music, sound: set.sound });
 }
 function settings() {
@@ -443,4 +470,4 @@ applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") 
 addEventListener("load", () => setTimeout(() => savePics([shopPic, ...placePics, ...bossPics, lostPic]), 6000)); addEventListener("online", () => savePics([shopPic, ...placePics, ...bossPics, lostPic]));   // after the first screens have had the connection to themselves
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { });
-window.BF = { foe, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t };   // for the browser tests
+window.BF = { foe, get angry() { return raging(run.s); }, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t };   // for the browser tests

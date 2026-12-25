@@ -22,6 +22,10 @@
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html`, `sw.js` and `pics/` are built files. Edit `src/`, then run `npm run build`, and commit all three.
 - The game must work with any picture missing or late. Ask for one with `pic()` in `src/pics.js`, which returns it or null; never wait for it. The Android app must include all of `pics/`.
+- Nothing may show a shot's result before the light lands. While `ui.busy`, screens read the score with `seenScore`, not `run.s.score`. A boss turns angry only as its bar passes half (`drain` in `main.js`), and always before it is knocked out (tested).
+- Bosses are drawn on every frame, stepping down to 30 or 20 a second only if frames come late (`foeTick`). With "Less motion" they stand still.
+- Glass that will break under Fragile wears the Fragile sign before firing (`view.doomed`). Glass that stays glows after the shot, and rides the train when an order is beaten.
+- On small screens the boss's place is `#fslot` in the header (upright) or side panel (sideways); on tall phones it is above the board, where a train from the top is drawn short. Check sizes with the "bosses are big" test.
 - Runaway Ray keeps his masked handcar driver and the red, ember-filled angry look drawn in code. New versions looked too much like Thomas the Tank Engine.
 
 ## Files

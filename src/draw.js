@@ -19,65 +19,66 @@ export function sign(x, c, X, Y, r, fill = true) {
 /* ---------- Glass ---------- */
 const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90] };
 export const tintOf = id => TINT[id];
-export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
-  const r = S * 0.4, col = TINT[id], u = S / 100, rgb = a => `rgba(${col[0]},${col[1]},${col[2]},${a})`;
+export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0 } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
+  const r = S * 0.4, col = TINT[id], u = S / 100;
   x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
-  // shadow, body, rainbow rim, highlight
-  x.fillStyle = INK; rr(x, -r - 4.5 * u, -r - 4.5 * u, r * 2 + 9 * u, r * 2 + 13 * u, 19 * u); x.fill();
-  const body = x.createLinearGradient(-r, -r, r, r);
-  body.addColorStop(0, rgb(0.42)); body.addColorStop(0.5, rgb(0.12)); body.addColorStop(1, rgb(0.3));
-  x.fillStyle = "#1b3348"; rr(x, -r, -r, r * 2, r * 2, 16 * u); x.fill();
-  x.fillStyle = body; x.fill();
-  const rim = x.createConicGradient ? x.createConicGradient(0.6, 0, 0) : null;
-  if (rim) { ["255,120,130", "255,220,120", "130,255,170", "120,220,255", "210,140,255", "255,120,130"].forEach((c, i) => rim.addColorStop(i / 5, `rgba(${c},.85)`)); x.strokeStyle = rim; } else x.strokeStyle = rgb(0.8);
-  x.lineWidth = 4 * u; rr(x, -r + 2 * u, -r + 2 * u, r * 2 - 4 * u, r * 2 - 4 * u, 14 * u); x.stroke();
-  x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2.4 * u; x.beginPath(); x.moveTo(-r + 13 * u, -r + 7 * u); x.lineTo(-r + 40 * u, -r + 7 * u); x.stroke();
+  // Painted like the crates: ink outline, a darker side, a bright face and a hard streak of light, so it still reads as glass.
+  const mix = (k, to = [22, 40, 58]) => `rgb(${col.map((v, i) => Math.round(v * k + to[i] * (1 - k)))})`, lift = 8 * u;
+  x.fillStyle = INK; rr(x, -r - 4.5 * u, -r - 4.5 * u, r * 2 + 9 * u, r * 2 + lift + 7 * u, 18 * u); x.fill();
+  x.fillStyle = mix(0.3, [14, 22, 34]); rr(x, -r, -r + lift - 2 * u, r * 2, r * 2, 14 * u); x.fill();
+  const body = x.createLinearGradient(-r, -r, r, r); body.addColorStop(0, mix(0.78)); body.addColorStop(1, mix(0.44)); x.fillStyle = body; rr(x, -r, -r, r * 2, r * 2 - 2 * u, 14 * u); x.fill();
+  x.save(); x.clip(); x.fillStyle = "rgba(255,255,255,.17)"; for (const [a, w] of [[-30, 17], [-6, 7]]) { x.beginPath(); x.moveTo(a * u, -r); x.lineTo((a + w) * u, -r); x.lineTo((a + w - 44) * u, r); x.lineTo((a - 44) * u, r); x.fill(); } x.restore();
+  x.lineWidth = 2.6 * u; x.strokeStyle = INK; rr(x, -r, -r, r * 2, r * 2 - 2 * u, 14 * u); x.stroke();
+  x.lineWidth = 3 * u; x.strokeStyle = mix(0.75, [255, 255, 255]); x.beginPath(); x.moveTo(-r + 11 * u, -r + 4.5 * u); x.lineTo(r - 11 * u, -r + 4.5 * u); x.stroke();
 
-  const line = (w, c, pts) => { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); pts.forEach((p, i) => p === null ? 0 : i === 0 || pts[i - 1] === null ? x.moveTo(p[0] * u, p[1] * u) : x.lineTo(p[0] * u, p[1] * u)); x.stroke(); };
-  const ink = "#f4fbff", turned = f => { x.save(); x.rotate(dir * Math.PI / 2); f(); x.restore(); };
+  const inked = w => { const c = x.strokeStyle; x.strokeStyle = INK; x.lineWidth = (w + 7) * u; x.stroke(); x.strokeStyle = c; x.lineWidth = w * u; };   // the outline under a stroke
+  const line = (w, c, pts) => { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); pts.forEach((p, i) => p === null ? 0 : i === 0 || pts[i - 1] === null ? x.moveTo(p[0] * u, p[1] * u) : x.lineTo(p[0] * u, p[1] * u)); inked(w); x.stroke(); };
+  const ink = "#fff6e0", turned = f => { x.save(); x.rotate(dir * Math.PI / 2); f(); x.restore(); };
   if (id === "mirror") {
     const a = rot === 0 ? [[-25, 25], [25, -25]] : [[-25, -25], [25, 25]];
-    line(15, "rgba(6,18,32,.7)", a); line(11, "#8fb4c8", a); line(6, "#e9f8ff", a);
+    line(12, "#7fb0c6", a); x.lineWidth = 5 * u; x.strokeStyle = "#f2fbff"; x.stroke();
   } else if (id === "splitter") {
     turned(() => { line(6, ink, [[-27, 0], [-4, 0], null, [0, -25], [0, 25], null, [-7, -18], [0, -26], [7, -18], null, [-7, 18], [0, 26], [7, 18], ...(three ? [null, [4, 0], [25, 0], null, [18, -7], [26, 0], [18, 7]] : [])]);
-      x.fillStyle = rgb(1); x.beginPath(); x.moveTo(0, -11 * u); x.lineTo(11 * u, 0); x.lineTo(0, 11 * u); x.lineTo(-11 * u, 0); x.fill(); });
+      x.fillStyle = `rgb(${col})`; x.beginPath(); x.moveTo(0, -11 * u); x.lineTo(11 * u, 0); x.lineTo(0, 11 * u); x.lineTo(-11 * u, 0); x.closePath(); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fill(); });
   } else if (id === "red" || id === "green" || id === "blue") {
     const c = id[0], g = x.createRadialGradient(-8 * u, -10 * u, 2 * u, 0, 0, 28 * u);
-    g.addColorStop(0, "#fff"); g.addColorStop(0.25, rgba(c, 1)); g.addColorStop(1, rgba(c, 0.55));
-    x.fillStyle = g; x.beginPath(); x.arc(0, 0, 27 * u, 0, TAU); x.fill();
-    x.lineWidth = 3 * u; x.strokeStyle = "rgba(255,255,255,.8)"; x.stroke();
-    if (signs) { x.fillStyle = "rgba(8,16,28,.85)"; sign(x, c, 0, 0, 13 * u); }
+    g.addColorStop(0, "#fff"); g.addColorStop(0.25, rgba(c, 1)); g.addColorStop(1, mix(0.7));
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, 27 * u, 0, TAU); x.strokeStyle = "#fff6e0"; inked(4); x.stroke(); x.fill();
+    if (signs) { x.fillStyle = INK; sign(x, c, 0, 0, 13 * u); }
   } else if (id === "prism") {
-    const g = x.createLinearGradient(-26 * u, 0, 26 * u, 0); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(190,210,255,.35)");
-    x.fillStyle = g; x.beginPath(); x.moveTo(0, -17 * u); x.lineTo(16 * u, 11 * u); x.lineTo(-16 * u, 11 * u); x.closePath(); x.fill(); x.lineWidth = 3 * u; x.strokeStyle = "#fff"; x.stroke();
+    const g = x.createLinearGradient(-26 * u, 0, 26 * u, 0); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "#9fb4e0");
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, -17 * u); x.lineTo(16 * u, 11 * u); x.lineTo(-16 * u, 11 * u); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fill();
     // each colour's sign sits on the side it leaves by: left of the light, straight on, right of the light
-    ["r", "g", "b"].forEach((c, k) => { const a = (dir + 3 + (k + rot) % 3) * Math.PI / 2; x.fillStyle = rgba(c, 1); sign(x, c, Math.cos(a) * 27 * u, Math.sin(a) * 27 * u, 8 * u); });
+    ["r", "g", "b"].forEach((c, k) => { const a = (dir + 3 + (k + rot) % 3) * Math.PI / 2; x.fillStyle = rgba(c, 1); x.strokeStyle = INK; x.lineWidth = 6 * u; sign(x, c, Math.cos(a) * 27 * u, Math.sin(a) * 27 * u, 8 * u, false); sign(x, c, Math.cos(a) * 27 * u, Math.sin(a) * 27 * u, 8 * u); });
   } else if (id === "express") {
     turned(() => line(8, ink, [[-22, -16], [-6, 0], [-22, 16], null, [0, -16], [16, 0], [0, 16]]));
     num(x, "+3", 17 * u, -20 * u, 20 * u, "#ffd27a");
   } else if (id === "double") {
-    x.lineWidth = 4 * u; x.strokeStyle = ink; x.fillStyle = rgb(0.55);
-    for (const [bx, by] of [[-19, 2], [-11, -22]]) { rr(x, bx * u, by * u, 26 * u, 22 * u, 4 * u); x.fill(); x.stroke(); }
+    x.lineWidth = 5 * u; x.strokeStyle = INK; x.fillStyle = "#ffcf95";
+    for (const [bx, by] of [[-19, 2], [-11, -22]]) { rr(x, bx * u, by * u, 26 * u, 22 * u, 4 * u); x.stroke(); x.fill(); }
     num(x, "×2", 21 * u, 18 * u, 20 * u, "#ffd27a");
   } else if (id === "back") {
     turned(() => {
-    x.lineWidth = 8 * u; x.strokeStyle = ink; x.beginPath(); x.moveTo(-20 * u, 14 * u); x.lineTo(6 * u, 14 * u); x.arc(6 * u, 0, 14 * u, Math.PI / 2, -Math.PI / 2, true); x.lineTo(-18 * u, -14 * u); x.stroke();
-    line(8, ink, [[-9, -24], [-20, -14], [-9, -4]]);
+    x.lineWidth = 8 * u; x.strokeStyle = ink; x.beginPath(); x.moveTo(-20 * u, 14 * u); x.lineTo(6 * u, 14 * u); x.arc(6 * u, 0, 14 * u, Math.PI / 2, -Math.PI / 2, true); x.lineTo(-18 * u, -14 * u); inked(8); x.stroke();
+    line(8, ink, [[-9, -24], [-20, -14], [-9, -4]]); x.beginPath(); x.moveTo(-18 * u, -14 * u); x.lineTo(4 * u, -14 * u); x.stroke();
     });
   } else if (id === "cross") {
-    for (const [q, w] of [[25, 6], [15, 4]]) { x.lineWidth = w * u; x.strokeStyle = q > 20 ? rgba("p", 1) : ink; x.beginPath(); x.arc(0, 0, q * u, 0, TAU); x.stroke(); }
+    for (const [q, w] of [[25, 6], [15, 4]]) { x.lineWidth = w * u; x.strokeStyle = q > 20 ? rgba("p", 1) : ink; x.beginPath(); x.arc(0, 0, q * u, 0, TAU); inked(w); x.stroke(); }
     if (pair) num(x, String(pair), 0, 1 * u, 22 * u, "#fff"); else { x.fillStyle = "#fff"; x.beginPath(); x.arc(0, 0, 5 * u, 0, TAU); x.fill(); }
   } else if (id === "safety") {
-    x.lineWidth = 4 * u; x.strokeStyle = ink; x.fillStyle = rgb(0.45);
-    x.beginPath(); x.moveTo(0, -27 * u); x.lineTo(23 * u, -17 * u); x.lineTo(20 * u, 10 * u); x.lineTo(0, 27 * u); x.lineTo(-20 * u, 10 * u); x.lineTo(-23 * u, -17 * u); x.closePath(); x.fill(); x.stroke();
+    x.strokeStyle = ink; x.fillStyle = "#3f9a63";
+    x.beginPath(); x.moveTo(0, -27 * u); x.lineTo(23 * u, -17 * u); x.lineTo(20 * u, 10 * u); x.lineTo(0, 27 * u); x.lineTo(-20 * u, 10 * u); x.lineTo(-23 * u, -17 * u); x.closePath(); inked(4); x.stroke(); x.fill();
     num(x, label || "+10", 0, 0, 19 * u, "#fff");
   } else if (id === "convoy") {
-    x.fillStyle = rgb(0.8); x.strokeStyle = ink; x.lineWidth = 3 * u; line(5, ink, [[-24, 2], [24, 2]]);
-    x.lineWidth = 3 * u; for (const k of [-1, 0, 1]) { rr(x, (k * 20 - 8) * u, -10 * u, 16 * u, 18 * u, 3 * u); x.fill(); x.stroke(); }
-    x.fillStyle = ink; for (const k of [-1, 0, 1]) { x.beginPath(); x.arc(k * 20 * u, 15 * u, 4.5 * u, 0, TAU); x.fill(); }
+    x.fillStyle = "#8fd2ff"; line(5, ink, [[-24, 2], [24, 2]]);
+    x.lineWidth = 6 * u; x.strokeStyle = INK; for (const k of [-1, 0, 1]) { rr(x, (k * 20 - 8) * u, -10 * u, 16 * u, 18 * u, 3 * u); x.stroke(); x.fill(); }
+    x.fillStyle = ink; for (const k of [-1, 0, 1]) { x.beginPath(); x.arc(k * 20 * u, 15 * u, 4.5 * u, 0, TAU); x.lineWidth = 5 * u; x.stroke(); x.fill(); }
   } else if (id === "any") {
     num(x, "?", 0, 2 * u, 50 * u, "#ffc95c");
   }
+  // Fragile. 1: this piece will break if you fire now. 2: the light has hit it.
+  if (crack === 2) { const z = [[-34, -30], [-16, -12], [-22, 6], [0, 2], [12, 18], [8, 34], null, [0, 2], [16, -12], [12, -26], [30, -34], null, [-22, 6], [-36, 16], null, [12, 18], [34, 14]]; line(3.5, "#ffffff", z); }
+  if (crack === 1) { x.setLineDash([9 * u, 7 * u]); x.strokeStyle = "#ff9a72"; x.lineWidth = 4 * u; rr(x, -r + 3 * u, -r + 3 * u, r * 2 - 6 * u, r * 2 - 8 * u, 12 * u); x.stroke(); x.setLineDash([]); badge(x, "fragile", -25 * u, -25 * u, 40 * u); }
   x.restore();
 }
 export const FONT = '"Sofia Sans Semi Condensed", system-ui, sans-serif';
@@ -128,13 +129,15 @@ export function tile(x, X, Y, S, k) {
   x.fillStyle = "rgba(23,16,14,.45)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
 }
 // The train seen from above. (X, Y) is where its headlight meets the board; d is the way it faces.
-export function locoTop(x, X, Y, S, d, on = 1) {
+export function locoTop(x, X, Y, S, d, on = 1, short = false) {   // short: only the front, where a boss stands above it
   const u = S / 100; x.save(); x.translate(X, Y); x.rotate(d * Math.PI / 2);
   const box = (a, b, w, h, r, c0, c1, line) => { const g = x.createLinearGradient(0, b * u, 0, (b + h) * u); g.addColorStop(0, c0); g.addColorStop(0.45, c1); g.addColorStop(1, c0); x.fillStyle = g; rr(x, a * u, b * u, w * u, h * u, r * u); if (line) { x.strokeStyle = INK; x.lineWidth = 9 * u; x.stroke(); } x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = 2 * u; x.stroke(); } };
-  x.fillStyle = "rgba(2,8,18,.5)"; rr(x, -230 * u, -28 * u, 230 * u, 66 * u, 12 * u); x.fill();
+  x.fillStyle = "rgba(2,8,18,.5)"; rr(x, (short ? -80 : -230) * u, -28 * u, (short ? 80 : 230) * u, 66 * u, 12 * u); x.fill();
+  if (!short) {
   box(-330, -30, 96, 60, 5, "#5a2a22", "#8c4632", "#c9803f");                       // flat car behind
   box(-222, -32, 78, 64, 8, "#8a3423", "#c25a38", "#ffb870");                       // cab roof
   box(-206, -16, 40, 32, 5, "#3c4a5c", "#67788c");
+  }
   box(-146, -25, 118, 50, 14, "#1f3f4c", "#4d8fa0", "#ffcf7a");                     // boiler
   for (const k of [-128, -92, -56]) box(k, -26, 7, 52, 2, "#9a6a24", "#ffd98a");
   x.fillStyle = "#d99c3c"; x.beginPath(); x.arc(-104 * u, 0, 12 * u, 0, TAU); x.fill();
