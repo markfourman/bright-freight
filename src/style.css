@@ -131,3 +131,5 @@ body[data-tut=a] .score,body[data-tut=a] .bar,body[data-tut=a] #hand,body[data-t
 @media (orientation:landscape) and (max-height:560px){dialog.shop{width:min(100vw,56rem)}.shop .goods{grid-template-columns:1fr 1fr}.shop #sf{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center}}
 @media (min-width:900px) and (min-height:561px){dialog.shop{width:min(96vw,66rem)}.shop .tabs,.shop .cut{display:none}.shop .shelves{grid-template-columns:1fr 1fr;gap:1.4rem}.shop .shelves section{display:grid!important}.shop #sf{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:1.4rem}}
 .told span{padding:.15rem 0}
+.calc{min-width:0;max-width:100%}.calc small{font-size:max(.55em,.7rem)}
+@media (min-width:900px) and (min-height:561px) and (max-height:800px){.shop #sb{padding-top:.6rem;padding-bottom:.6rem}.shop .shelves section,.shop .goods{gap:.4rem}.shop .item{padding:.3rem .5rem}.shop .item canvas{width:2.8rem;height:2.8rem}}

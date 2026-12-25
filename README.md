@@ -9,7 +9,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 ## How it plays
 
 1. Place up to 3 pieces of glass on the 5 by 5 board. Tap a mirror or prism to turn it.
-2. Fire. Crates add cargo, glass adds chain, and your score is cargo times chain.
+2. Fire. Crates add cargo, glass raises your multiplier, and your score is cargo times multiplier.
 3. Beat the target within 3 shots. The lit crates load onto the train and it leaves under the fireworks.
 4. Spend your coins on stranger glass and permits that bend the rules. Beat 9 orders to win.
 
