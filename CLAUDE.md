@@ -15,6 +15,7 @@
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
 - Replacing an unfinished run banks its score (`bank` in `main.js`), so the daily run can't be restarted for a better one.
+- The shop shows goods and deck side by side on wide screens without scrolling, and as two tabs on phones. Removing a piece must stay on show. Every icon needs a name or a label (tested).
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html` and `sw.js` are built files. Edit `src/`, then run `npm run build`, and commit both.
 
