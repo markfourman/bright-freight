@@ -68,9 +68,9 @@ export class Sound {
     else if (name === "whistle") for (const [d, l] of [[0, 0.22], [0.3, 0.6]]) for (const f of [587, 740, 880]) this.tone(s, f, at + d, l, 0.09, "square", 0.04, 0.4);
     else if (name === "chuff") for (let i = 0; i < 9; i++) this.hiss(s, at + i * (0.2 - i * 0.012), 0.11, 0.16, 700 + i * 60, 0.7);
     else if (name === "win") [0, 4, 7, 12, 16].forEach((n, i) => this.tone(s, midi(62 + n), at + i * 0.09, 0.7, 0.16, "triangle", 0.004, 0.5)); else if (name === "lose") this.horn([[58, 0, 0.32], [57, 0.38, 0.32], [56, 0.76, 0.32], [55, 1.14, 1.1]], 0.4);   // the sad trombone
-    else if (name === "bonk") { const o = T(520, 0, 0.16, 0.24, "triangle"); o.frequency.exponentialRampToValueAtTime(190, at + 0.13); T(1240, 0, 0.05, 0.12); }
+    else if (name === "bonk") { const o = T(520, 0, 0.16, 0.42, "triangle"); o.frequency.exponentialRampToValueAtTime(190, at + 0.13); T(1240, 0, 0.05, 0.12); }
     else if (name === "laugh") this.horn([[70, 0, 0.1], [67, 0.14, 0.1], [70, 0.28, 0.1], [67, 0.42, 0.1], [63, 0.58, 0.3]], 0.3);
-    else if (name === "boss") { this.horn([[62, 0, 0.13], [62, 0.17, 0.09], [62, 0.3, 0.09], [68, 0.43, 0.75]], 0.4); this.horn([[53, 0.43, 0.75], [59, 0.43, 0.75]], 0.25); this.hiss(s, at + 0.43, 1.2, 0.14, 5200, 0.5); }
+    else if (name === "boss") { this.horn([[62, 0, 0.13], [62, 0.17, 0.09], [62, 0.3, 0.09], [68, 0.43, 0.75]], 0.3); this.horn([[53, 0.43, 0.75], [59, 0.43, 0.75]], 0.17); this.hiss(s, at + 0.43, 1.2, 0.14, 5200, 0.5); }
     else if (name === "ko") { this.hiss(s, at, 1.3, 0.22, 4800, 0.5); const o = T(300, 0.05, 1.1, 0.16); o.frequency.setValueAtTime(300, at + 0.05); o.frequency.exponentialRampToValueAtTime(1900, at + 0.95); this.horn([[65, 0, 0.12], [69, 0.15, 0.12], [72, 0.3, 0.12], [77, 0.45, 0.6]], 0.34); }
   }
   horn(notes, vol) { const keep = this.mus, at = this.ctx.currentTime; this.mus = this.sfx; for (const [n, d, l] of notes) this.voice(midi(n), at + d, l, vol, "sawtooth", 1300, { att: 0.02, end: 800, q: 1.2, vib: 0.02, bend: 0.95, kind: "bandpass" }); this.mus = keep; }

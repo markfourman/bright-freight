@@ -68,10 +68,11 @@ function foeSync() {
 }
 function foeTick() { if (document.hidden) return; if (!set.still) foe.t += 1 / 12; if (foe.mood !== "idle" && foe.mood !== "ko" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(); } else if (!set.still) foeDraw(); if (!foe.id && !cards().length) foeSync(); }
 function foeDraw() { if (foe.id) paintBoss($("foe"), foe.id, foe.t, { mood: foe.mood, rage: raging(run.s) }); for (const c of cards()) paintBoss(c, c.dataset.foe, foe.t, { mood: c.dataset.mood || "idle", rays: !!c.dataset.rays }); }
+const quote = w => lang() === "en" ? `“${w}”` : lang() === "fr" ? `«\u00a0${w}\u00a0»` : `«${w}»`;
 const ruleBox = id => `<div class="item">${pic("bad", id)}<div style="grid-column:2/4"><b>${t(id)}</b><span>${t(id + "_d")}</span></div></div>`;
 function bossCard(id) {
   snd.play("boss"); snd.rest(1.5); buzz([40, 40, 90]);
-  sheet(t("bossFight"), `<div class="vs">${face(id, 'data-rays="1"')}<h3>${t(id + "_n")}</h3><p>“${t(id + "_t")}”</p></div>${ruleBox(id)}<div class="stick"><button class="btn go" data-do="fight">${t("fight")}</button></div>`, { do: () => { snd.play("tap"); closeSheet(); if (ui.kbd) focusHand(); } }, { locked: true });
+  sheet(t("bossFight"), `<div class="vs">${face(id, 'data-rays="1"')}<h3>${t(id + "_n")}</h3><p>${quote(t(id + "_t"))}</p></div>${ruleBox(id)}<div class="stick"><button class="btn go" data-do="fight">${t("fight")}</button></div>`, { do: () => { snd.play("tap"); closeSheet(); if (ui.kbd) focusHand(); } }, { locked: true });
 }
 // Which tune the band plays now.
 function band() { const s = run?.s; if (B.dataset.screen !== "game" || !s) return snd.tune("title"); if (tut) return snd.tune("dock1"); if (s.phase === "shop" || s.phase === "won") return snd.tune("shop"); if (s.phase !== "play") return; const z = zone(); snd.tune(insp() ? "boss" + z : ["dock", "yard", "harbour"][z] + (s.order % 3 + 1), raging(s)); }
@@ -254,7 +255,7 @@ function ended() {
   }
   const nemesis = s.phase === "lost" ? insp() : null; foeSync(); snd.tune("title");
   const d = run.toBeat ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total);
-  sheet(won ? t("champion") : s.phase === "lost" ? t("lost") : t("runTotal"), `${nemesis ? `<div class="vs">${face(nemesis, 'data-rays="1" data-mood="laugh"')}<p>${t(nemesis + "_n")}${C()}“${t("gloat")}”</p></div>` : ""}${s.phase === "lost" ? `<p>${t("lostBy", num(R.targetOf(s) - s.score))}</p>` : ""}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
+  sheet(won ? t("champion") : s.phase === "lost" ? t("lost") : t("runTotal"), `${nemesis ? `<div class="vs">${face(nemesis, 'data-rays="1" data-mood="laugh"')}<p>${t(nemesis + "_n")}${C()}${quote(t("gloat"))}</p></div>` : ""}${s.phase === "lost" ? `<p>${t("lostBy", num(R.targetOf(s) - s.score))}</p>` : ""}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
     <div class="stats"><div><span>${t("runTotal")}</span><b>${num(s.total)}</b></div><div><span>${t("bestShot")}</span><b>${num(s.best)}</b></div><div><span>${t("reached")}</span><b>${shipped} / 9</b></div></div>
     <button class="btn go" data-do="again">${t("again")}</button><h3>${t("code")}</h3><div class="code">${code}</div><p class="note">${t("codeHelp")}</p><button class="btn" data-do="copy">${t("copy")}</button><div class="row"><button class="btn" data-do="same">${t("sameAgain")}</button><button class="btn" data-do="home">${t("home")}</button></div>`, {
     do: k => { if (k === "again") begin({ seed: freshSeed() }); if (k === "same") begin({ seed: run.seed, mode: run.mode === "daily" ? "daily" : "code", day: run.day, practice: true, toBeat: s.total }); if (k === "copy") copy(code); if (k === "home") { run = null; saveRun(); title(); } },
