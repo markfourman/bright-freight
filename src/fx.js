@@ -1,6 +1,7 @@
 // Fireworks and sparks. Simple particles, drawn additively. Nothing here affects the score.
 import { RGB, rgba } from "./draw.js";
 const TAU = Math.PI * 2, R = Math.random;
+let soft = null; function puff() { if (!soft) { soft = document.createElement("canvas"); soft.width = soft.height = 64; const x = soft.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(205,218,230,1)"); g.addColorStop(1, "rgba(205,218,230,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } return soft; }
 export class Fx {
   constructor() { this.p = []; this.shells = []; this.flash = 0; this.lastFlash = -9; this.t = 0; this.max = 1600; this.calm = false; this.still = false; this.onBurst = null; }
   clear() { this.p.length = 0; this.shells.length = 0; this.flash = 0; }
@@ -13,7 +14,7 @@ export class Fx {
   smoke(x, y, unit, n = 1) { if (this.still) return; for (let i = 0; i < n; i++) this.add(x + (R() - 0.5) * unit * 0.2, y, (R() - 0.7) * unit * 0.8, -unit * (0.7 + R() * 0.6), 0.9 + R() * 0.7, "s", unit * (0.16 + R() * 0.14), -unit * 0.2, 0.9, 1); }
   shell(x, y, tx, ty, c, size, shape = "ball", wait = 0) { this.shells.push({ x, y, x0: x, y0: y, tx, ty, c, size, shape, t: -wait, d: 0.42 + R() * 0.12 }); }
   burst(x, y, c, size, shape) {
-    const n = Math.round((this.still ? 26 : 46) * Math.min(2.2, 0.7 + size / 110)), v = size * 2.6, put = (a, k, col = c, life = 1) => this.add(x, y, Math.cos(a) * v * k, Math.sin(a) * v * k, (0.75 + R() * 0.55) * life, col, 1.1 + size / 70, size * 0.55, 1.9);
+    const n = Math.round((this.still ? 30 : 62) * Math.min(2.2, 0.7 + size / 110)), v = size * 2.7, put = (a, k, col = c, life = 1) => this.add(x, y, Math.cos(a) * v * k, Math.sin(a) * v * k, (0.75 + R() * 0.55) * life, col, 1.5 + size / 60, size * 0.55, 1.9);
     const poly = (sides, turn) => { for (let i = 0; i < n; i++) { const f = i / n * sides, s = Math.floor(f), q = f - s, a = turn + s / sides * TAU, b = turn + (s + 1) / sides * TAU, px = Math.cos(a) * (1 - q) + Math.cos(b) * q, py = Math.sin(a) * (1 - q) + Math.sin(b) * q; put(Math.atan2(py, px), Math.hypot(px, py)); } };
     if (shape === "triangle") poly(3, -Math.PI / 2);
     else if (shape === "square") poly(4, Math.PI / 4);
@@ -41,12 +42,12 @@ export class Fx {
   draw(x, dim = 1, mirrorY = null, wobble = 0) {
     const groups = {};
     for (const p of this.p) {
-      if (p.kind) { if (mirrorY === null) { x.globalCompositeOperation = "source-over"; const k = p.life / p.max; x.fillStyle = `rgba(190,205,220,${0.2 * k})`; x.beginPath(); x.arc(p.x, p.y, p.size * (1.9 - k), 0, TAU); x.fill(); } continue; }
+      if (p.kind) { if (mirrorY === null) { const k = p.life / p.max, s = p.size * (2.4 - k); x.globalCompositeOperation = "source-over"; x.globalAlpha = 0.34 * k; x.drawImage(puff(), p.x - s, p.y - s, s * 2, s * 2); x.globalAlpha = 1; } continue; }
       let k = p.life / p.max; if (k < 0.4 && p.tw > 0.55) k *= 0.5 + R(); const b = Math.min(3, Math.floor(k * 4)), w = p.size > 2 ? 1 : 0; (groups[p.c + b + w] ||= []).push(p);
     }
     x.globalCompositeOperation = "lighter"; x.lineCap = "round";
     for (const key in groups) {
-      const c = key[0], b = +key[1], list = groups[key], tail = 0.045;
+      const c = key[0], b = +key[1], list = groups[key], tail = 0.085;
       x.beginPath();
       for (const p of list) { let y = p.y, vy = p.vy, X = p.x; if (mirrorY !== null) { y = mirrorY + (mirrorY - y) * 0.7; vy = -vy * 0.7; if (y < mirrorY) continue; X += Math.sin(y * 0.09 + this.t * 3) * wobble; } x.moveTo(X, y); x.lineTo(X - p.vx * tail, y - vy * tail); }
       x.strokeStyle = rgba(c in RGB ? c : "w", [0.25, 0.5, 0.8, 1][b] * dim); x.lineWidth = list[0].size * (b > 1 ? 1.5 : 1.1); x.stroke();

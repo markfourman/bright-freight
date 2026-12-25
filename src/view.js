@@ -22,7 +22,7 @@ export class View {
     this.S = Math.floor(Math.min(rect.w / (SIZE + PAD * 2), rect.h / (SIZE + PAD * 2 - 0.12)));
     const bw = this.S * SIZE; this.bx = Math.round(rect.x + (rect.w - bw) / 2); this.by = Math.round(rect.y + rect.h - bw - this.S * (PAD - 0.12)); this.bw = bw;
     this.by = Math.round(Math.max(rect.y + this.S * PAD, this.by - Math.max(0, (this.by - rect.y - this.S * PAD) * 0.35)));
-    this.hz = this.by + this.S * 0.35; this.sky = [Math.max(24, this.H * 0.06), Math.max(60, this.by - this.S * 0.35)];
+    this.hz = Math.max(this.by - this.S * 0.34, this.H * 0.13); this.sky = [Math.max(26, rect.y + 12), Math.max(rect.y + 50, this.by - this.S * 0.4)];
     this.light = mk(this.W / 4, this.H / 4); this.bg = null; this.pieces = null; this.dirty = true;
   }
   cell(i) { return [this.bx + (i % SIZE + 0.5) * this.S, this.by + (Math.floor(i / SIZE) + 0.5) * this.S]; }
@@ -53,7 +53,8 @@ export class View {
     this.pieces = null; const [y0, y1] = this.sky, top = Math.min(y0, 40), low = Math.max(y1, this.H * 0.42), span = Math.min(this.W * 0.8, (low - top) * 1.5);
     const kinds = { mirror: "line", splitter: "diamond", prism: "triangle", red: "ring", green: "ring", blue: "ring", back: "ring", cross: "ring", express: "cross", convoy: "cross", double: "square", safety: "square" }, col = { mirror: "c", splitter: "c", prism: "p", red: "r", green: "g", blue: "b", back: "p", cross: "p", express: "w", convoy: "b", double: "w", safety: "g" };
     // The finale is your own board, written in the sky.
-    s.board.cells.forEach((c, i) => { if (!c || c.wall) return; const fx = this.W / 2 + ((i % SIZE) - 2) / 2 * span / 2, fy = top + (Math.floor(i / SIZE) + 0.5) / SIZE * (low - top), wait = 0.25 + Math.random() * (this.opt.still ? 0.5 : 1.3); this.fx.shell(this.W / 2 + (Math.random() - 0.5) * this.W * 0.5, this.H * 0.62, fx, fy, c.glass ? col[c.glass] : c.crate === "w" ? "w" : c.crate, Math.min(this.W, this.H) * (c.glass ? 0.15 : 0.09) * (big ? 1.4 : 1), c.glass ? kinds[c.glass] : "ball", wait); });
+    s.board.cells.forEach((c, i) => { if (!c || c.wall) return; const fx = this.W / 2 + ((i % SIZE) - 2) / 2 * span / 2, fy = top + (Math.floor(i / SIZE) + 0.5) / SIZE * (low - top), wait = 0.25 + Math.random() * (this.opt.still ? 0.5 : 1.3); this.fx.shell(this.W / 2 + (Math.random() - 0.5) * this.W * 0.5, this.H * 0.62, fx, fy, c.glass ? col[c.glass] : c.crate === "w" ? "w" : c.crate, Math.min(this.W, this.H) * (c.glass ? 0.24 : 0.17) * (big ? 1.3 : 1), c.glass ? kinds[c.glass] : "ball", wait); });
+    for (let i = 0; i < 7; i++) this.fx.shell(this.W * (0.15 + Math.random() * 0.7), this.H * 0.62, this.W * (0.1 + 0.8 * ((i * 0.618 + 0.2) % 1)), top + Math.random() * (low - top) * 0.7, "wcrgbpw"[i], Math.min(this.W, this.H) * (0.2 + Math.random() * 0.12), "ball", 0.2 + i * 0.2);
     if (big) for (let i = 0; i < 14; i++) this.fx.shell(Math.random() * this.W, this.H * 0.7, Math.random() * this.W, this.H * (0.08 + Math.random() * 0.4), "rgbwpc"[i % 6], Math.min(this.W, this.H) * 0.22, "ball", 0.3 + i * 0.16);
   }
 
@@ -76,7 +77,7 @@ export class View {
         const e = q.hits[q.k++], [x, y] = this.cell(e.i); q.lit.set(e.i, this.t);
         if (e.k === "glass") { q.chain += e.add; this.fx.sparks(x, y, e.c, 7, S * 3, S); }
         else if (e.k === "wall") this.fx.sparks(x - DX[e.d] * S * 0.45, y - DY[e.d] * S * 0.45, e.c, 6, S * 2, S);
-        else if (e.k === "crate") { const [a, b] = this.sky, c = e.c === "w" ? this.s.board.cells[e.i]?.crate || "w" : e.c; this.fx.shell(x, y, clamp(x + (Math.random() - 0.5) * this.W * 0.35, 30, this.W - 30), a + Math.random() * (b - a) * 0.75, c, Math.min(Math.min(this.W, this.H) * 0.3, 34 + q.chain * 5 + (e.match ? 16 : 0))); this.fx.sparks(x, y, c, 6, S * 2.4, S); }
+        else if (e.k === "crate") { const [a, b] = this.sky, c = e.c === "w" ? this.s.board.cells[e.i]?.crate || "w" : e.c; this.fx.shell(x, y, clamp(x + (Math.random() - 0.5) * this.W * 0.35, 30, this.W - 30), a + Math.random() * (b - a) * 0.75, c, Math.min(this.W, this.H) * Math.min(0.42, 0.13 + q.chain * 0.014 + (e.match ? 0.05 : 0))); this.fx.sparks(x, y, c, 6, S * 2.4, S); }
         q.hitFn?.(e, q);
       }
       if (q.fade <= 0) { this.shot = null; this.charge = 0; q.done?.(); }
@@ -92,8 +93,10 @@ export class View {
     // The board is a floating island of paving stones with a grassy edge, like the cover.
     const { bx, by, bw, S } = this, m = S * 0.2; let a = 7; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
     const rim = (d, wob, drop = 0) => { x.beginPath(); const P = []; for (let e = 0; e < 4; e++) for (let i = 0; i < 9; i++) { const f = i / 9 * (bw + d * 2) - d, o = d + (r() - 0.5) * wob; P.push(e === 0 ? [bx + f, by - o] : e === 1 ? [bx + bw + o, by + f] : e === 2 ? [bx + bw - f, by + bw + o + drop * r()] : [bx - o, by + bw - f]); } P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
-    x.fillStyle = "rgba(3,9,18,.55)"; rim(m * 1.6, m * 0.4, S * 0.55); x.fill(); const rock = x.createLinearGradient(0, by, 0, by + bw + S * 0.5); rock.addColorStop(0, "#3d4652"); rock.addColorStop(1, "#262c3a"); x.fillStyle = rock; rim(m * 1.25, m * 0.4, S * 0.4); x.fill();
-    x.fillStyle = ["#3c6b46", "#3d5a4c", "#3a6d58"][this.zone]; rim(m * 0.95, m * 0.5); x.fill(); x.fillStyle = "#16212d"; D.rr(x, bx - 3, by - 3, bw + 6, bw + 6, S * 0.1); x.fill();
+    x.fillStyle = "rgba(3,9,18,.55)"; rim(m * 1.6, m * 0.4, S * 0.55); x.fill(); const rock = x.createLinearGradient(0, by, 0, by + bw + S * 0.5); rock.addColorStop(0, "#353f4c"); rock.addColorStop(1, "#2a2836"); x.fillStyle = rock; rim(m * 1.25, m * 0.4, S * 0.4); x.fill();
+    // edge stones, some of them mossy
+    const moss = ["#4f7d4c", "#4b6a55", "#46795f"][this.zone]; for (let e = 0; e < 4; e++) { let p = -m; while (p < bw + m * 0.5) { const w = S * (0.28 + r() * 0.3), d = m * (0.9 + r() * 0.35), g = r() < 0.42, l = Math.min(w, bw + m - p) - 2, box = e === 0 ? [bx + p, by - d, l, d] : e === 1 ? [bx + bw, by + p, d, l] : e === 2 ? [bx + p, by + bw, l, d] : [bx - d, by + p, d, l], tone = r() * 14; x.fillStyle = g ? moss : `rgb(${74 + tone},${88 + tone},${104 + tone})`; D.rr(x, ...box, S * 0.05); x.fill(); x.fillStyle = "rgba(255,255,255,.1)"; x.fillRect(box[0] + 2, box[1] + 1, box[2] - 4, 1.5); if (g) { x.strokeStyle = "#7fae5e"; x.lineWidth = 1.4; x.beginPath(); for (let k = 0; k < 4; k++) { const gx = box[0] + r() * box[2], gy = box[1] + r() * box[3]; x.moveTo(gx, gy + 2); x.lineTo(gx + (r() - 0.5) * 4, gy - 4 - r() * 3); } x.stroke(); } p += w; } }
+    x.fillStyle = "#16212d"; D.rr(x, bx - 3, by - 3, bw + 6, bw + 6, S * 0.1); x.fill();
     for (let i = 0; i < 25; i++) { const [X, Y] = this.cell(i); D.tile(x, X, Y, S, i % 5 + Math.floor(i / 5)); }
     this.bg = c;
   }
@@ -127,14 +130,14 @@ export class View {
     if (!z) { D.locoTop(x, ex, ey, S, d.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2))); x.globalCompositeOperation = "lighter"; this.spot(x, "w", ex - DX[d.side] * S * 0.2, ey - DY[d.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }
     if (this.preview && !q && !z) { x.globalAlpha = 0.5; this.strokeSegs(x, this.preview, null, S * 0.1, 0.35); this.strokeSegs(x, this.preview, null, S * 0.045, 0.85, true); x.globalAlpha = 1; }
     const hint = this.hint; if (hint && !q && !z) { const [X, Y] = this.cell(hint.i), a = 0.55 + 0.45 * Math.sin(this.t * 5); x.strokeStyle = hint.ok ? `rgba(90,255,150,${a})` : `rgba(255,201,92,${a})`; x.lineWidth = S * 0.07; D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); x.globalCompositeOperation = "lighter"; this.spot(x, hint.ok ? "g" : "w", X, Y, S * 0.9, 0.3 * a); x.globalCompositeOperation = "source-over"; }
-    if (q) { const f = Math.max(0, q.fade); x.globalCompositeOperation = "lighter"; for (const e of q.segs) if (q.t > e.t0 && e.t1 - e.t0 === 0.5) this.spot(x, e.c, (e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2, S * 0.95, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.3, 0.22 * f); this.strokeSegs(x, q.segs, q.t, S * 0.15, 0.6 * f); this.strokeSegs(x, q.segs, q.t, S * 0.065, f, true); x.globalCompositeOperation = "source-over"; }
+    if (q) { const f = Math.max(0, q.fade); x.globalCompositeOperation = "lighter"; for (const e of q.segs) if (q.t > e.t0 && e.t1 - e.t0 === 0.5) this.spot(x, e.c, (e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2, S * 0.95, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.32, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.17, 0.4 * f); this.strokeSegs(x, q.segs, q.t, S * 0.06, f, true); x.globalCompositeOperation = "source-over"; }
     if (z) x.globalAlpha = clamp(1 - z.t * 1.6, 0.22, 1);
     x.drawImage(this.pieces, this.bx - S, this.by - S, this.bw + S * 2, this.bw + S * 2); x.globalAlpha = 1;
     if (q) { x.globalCompositeOperation = "lighter"; const f = Math.max(0, q.fade); for (const [i, when] of q.lit) { const [X, Y] = this.cell(i), age = this.t - when, c = this.s.board.cells[i]; if (!c || c.wall) continue; this.spot(x, c.crate || "w", X, Y, S * (0.62 + 0.4 * Math.exp(-age * 7)), (0.3 + 0.6 * Math.exp(-age * 6)) * f); } if (this.s.hideColours && q.lit.size !== this.litN) { this.litN = q.lit.size; this.pieces = null; } x.globalCompositeOperation = "source-over"; }
     const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); if (m.glass && m.ok) { x.globalAlpha = 0.8; D.glass(x, m.glass, X, Y, S, { signs: this.opt.signs }); x.globalAlpha = 1; } x.strokeStyle = m.ok ? "#8ff7ff" : "#ff9a72"; x.lineWidth = Math.max(3, S * 0.06); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
     if (z) this.drawSend(x, z);
     this.fx.draw(x);
-    if (LEVELS[this.level].bloom && (q || this.fx.p.length)) { const l = this.light.getContext("2d"), f = this.light.width / W; l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, this.light.width, this.light.height); l.setTransform(f, 0, 0, f, 0, 0); l.globalCompositeOperation = "lighter"; if (q) this.strokeSegs(l, q.segs, q.t, S * 0.34, 0.5 * Math.max(0, q.fade)); this.fx.draw(l, 1); x.globalCompositeOperation = "lighter"; x.imageSmoothingQuality = "medium"; x.globalAlpha = 0.55; x.drawImage(this.light, 0, 0, W, H); x.globalAlpha = 0.4; x.drawImage(this.light, -W * 0.006, -H * 0.006, W * 1.012, H * 1.012); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
+    if (LEVELS[this.level].bloom && (q || this.fx.p.length)) { const l = this.light.getContext("2d"), f = this.light.width / W; l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, this.light.width, this.light.height); l.setTransform(f, 0, 0, f, 0, 0); l.globalCompositeOperation = "lighter"; if (q) this.strokeSegs(l, q.segs, q.t, S * 0.3, 0.32 * Math.max(0, q.fade)); this.fx.draw(l, 1); x.globalCompositeOperation = "lighter"; x.imageSmoothingQuality = "medium"; x.globalAlpha = 0.55; x.drawImage(this.light, 0, 0, W, H); x.globalAlpha = 0.4; x.drawImage(this.light, -W * 0.006, -H * 0.006, W * 1.012, H * 1.012); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
     if (this.fx.flash) { x.globalCompositeOperation = "lighter"; x.fillStyle = `rgba(150,190,220,${this.fx.flash * 0.5})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over"; }
   }
   drawSend(x, z) {

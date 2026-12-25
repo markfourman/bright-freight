@@ -1,0 +1,53 @@
+// Plays whole winning runs through the real buttons, at several sizes and in every language,
+// and checks every screen for cut-off or overlapping text. node tests/browser-runs.mjs <out folder> [part] [parts]
+import { chromium, serve } from "./helpers.mjs"; import { mkdirSync } from "node:fs";
+import { playRun } from "../src/bot.js"; import * as R from "../src/rules.js";
+const [out = "/tmp/bf", part = 0, parts = 1] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+export const SIZES = { small: [360, 640], large: [412, 915], tablet: [800, 1280] };
+// Three winning runs that between them meet all six inspections and buy as many different things as possible.
+const wants = [["overtime", "ftl", "night", "light"], ["wrap", "customs", "bulk", "jit"], ["fragile", "split", "backhaul", "mystery"]], pickRuns = () => {
+  const got = [], seen = new Set();
+  for (const w of wants) { let best = null; for (let i = 0; i < 260; i++) { const seed = R.seedFrom(R.hash("tour" + w[0] + i)), shop = { prism: 3, splitter: 2, back: 2, cross: 3, safety: 2, convoy: 2, express: 1, double: 1 }; w.forEach((p, k) => shop[p] = 9 - k); const r = playRun(seed, { skill: 0.5, shop }); if (!r.won) continue; const s = R.newRun(seed), fresh = s.inspections.filter(x => !seen.has(x)).length, val = fresh * 3 + r.log.permits.size + Object.keys(r.log.glass).length * 0.3; if (!best || val > best.val) best = { val, seed, moves: r.moves, insp: s.inspections, permits: [...r.log.permits] }; } best.insp.forEach(x => seen.add(x)); got.push(best); }
+  return got;
+};
+// Finds text that is cut off, off the screen, or on top of other text.
+export const audit = () => {
+  const bad = [], dlg = document.querySelector("dialog[open]"), root = dlg || (document.body.dataset.screen === "title" ? document.querySelector("#title") : document.querySelector("#game")), W = innerWidth, H = innerHeight, boxes = [], sc = dlg?.querySelector("#sb");
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); for (let n; n = walk.nextNode();) {
+    if (!n.data.trim()) continue; const e = n.parentElement, cs = getComputedStyle(e); if (e.closest(".sr") || cs.visibility === "hidden" || !e.offsetParent) continue; const r = document.createRange(); r.selectNodeContents(n);
+    for (const q of r.getClientRects()) { if (q.width < 1) continue; const t = n.data.trim().slice(0, 40); if (q.left < -0.5 || q.right > W + 0.5) bad.push(["off the side", t]); const inSheet = sc?.contains(e); if (inSheet) { const k = sc.getBoundingClientRect(); if (q.top < k.top + 1 || q.bottom > k.bottom - 1) continue; } if (!inSheet && (q.top < -0.5 || q.bottom > H + 0.5) && !e.closest("#title")) bad.push(["off top or bottom", t]);
+      const b = e.closest("button,.btn,.item,.pay,.stats div,#info,dialog>header,#hud"); if (b) { const k = b.getBoundingClientRect(); if (q.left < k.left - 1 || q.right > k.right + 1 || q.top < k.top - 1.5 || q.bottom > k.bottom + 1.5) bad.push(["outside its box", t]); } boxes.push({ q, t, e, stick: !!e.closest(".stick") }); }
+  }
+  for (const e of root.querySelectorAll("*")) if (e.clientWidth && getComputedStyle(e).overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1 && !e.matches("input,#board,.sr")) bad.push(["cut off", e.id || e.className]);
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i], b = boxes[j]; if (a.stick !== b.stick || a.e === b.e) continue; const w = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), h = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top); if (w > 2 && h > 4) bad.push(["overlap", a.t + " / " + b.t]); }
+  if (!dlg && document.body.dataset.screen === "game") { const b = document.querySelector("#board").getBoundingClientRect(), S = b.width / 5; for (const id of ["hud", "ctl"]) { const q = document.querySelector("#" + id).getBoundingClientRect(); if (Math.min(q.right, b.right) - Math.max(q.left, b.left) > 1 && Math.min(q.bottom, b.bottom) - Math.max(q.top, b.top) > 1) bad.push(["board covered by", id]); } if (S < 40) bad.push(["squares under 40 px", S.toFixed(0)]); if (b.left < 0 || b.right > W || b.top < 0 || b.bottom > H) bad.push(["board off screen", ""]); }
+  if (document.body.dataset.screen === "title" && !dlg) for (const e of root.querySelectorAll("button")) { const q = e.getBoundingClientRect(); if (q.bottom > H + 1 || q.top < -1) bad.push(["title button off screen", e.textContent]); }
+  return bad;
+};
+if (import.meta.url === "file://" + process.argv[1]) {
+  const jobs = []; Object.entries(SIZES).forEach(([n, [w, h]], si) => ["en", "ru", "fr"].forEach((lang, li) => [0, 1].forEach(o => jobs.push({ name: `${n}-${o ? "land" : "port"}-${lang}`, w: o ? h : w, h: o ? w : h, lang, run: (si + li + o) % 3 }))));
+  const runs = pickRuns(); if (+part === 0) runs.forEach((r, i) => console.log(`run ${i}: ${r.seed} inspections ${r.insp.join(", ")}; permits ${r.permits.join(", ")}`));
+  const mine = jobs.filter((_, i) => i % parts == part), srv = await serve(), br = await chromium.launch(); let failed = 0;
+  for (const j of mine) {
+    const ctx = await br.newContext({ viewport: { width: j.w, height: j.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: j.lang + "-CA" }), p = await ctx.newPage(), bad = new Map(), errs = [], t0 = Date.now(); p.setDefaultTimeout(5000); p.on("pageerror", e => errs.push(e.message));
+    const look = async (tag, shot) => { for (const b of await p.evaluate(audit)) { const k = b.join(": "); if (!bad.has(k)) bad.set(k, tag); } if (shot) await p.screenshot({ path: `${out}/${j.name}-${tag}.png` }); };
+    await p.addInitScript(s => { if (!localStorage.getItem("bf.set")) localStorage.setItem("bf.set", JSON.stringify(s)); }, { lang: j.lang, taught: true, quality: "low", music: 0 }); await p.goto(srv.url); await p.waitForTimeout(250); await look("title", 1);
+    for (const [a, n] of [["how", "how"], ["settings", "settings"], ["code", "code"], ["scores", "scores"], ["daily", "daily"]]) { await p.tap(`#nav [data-a=${a}]`); await p.waitForTimeout(60); await look(n, a === "settings" || a === "how"); if (n === "settings") { await p.evaluate(() => { const s = document.querySelector("#sb"); s.scrollTop = 9999; }); await look("settings2"); } await p.tap("#sx"); }
+    const { seed, moves } = runs[j.run]; await p.tap("#nav [data-a=code]"); await p.fill("#ci", R.challengeCode(seed, 5000)); await p.tap('[data-do=go]'); await p.waitForTimeout(120);
+    const cell = i => p.evaluate(i => { const [x, y] = BF.view.cell(i); return [x, y]; }, i); let shots = 0, lastPhase = "", order = -1;
+    const st = () => p.evaluate(() => ({ phase: BF.run.s.phase, order: BF.run.s.order, busy: BF.ui.busy, n: BF.run.moves.length, total: BF.run.s.total }));
+    for (const m of moves) {
+      const s = await st(); if (s.order !== order && s.phase === "play") { order = s.order; await look("order" + (order + 1), [0, 2, 5, 8].includes(order)); }
+      const [k, a, b, c] = m;
+      if (k === "o") continue;
+      if (k === "p") { await p.tap(`#hand .card:nth-child(${a + 1})`); if (c) { await p.waitForTimeout(320); await look("mystery", 1); await p.tap(`[data-any=${c}]`); } await look("picked"); await p.touchscreen.tap(...await cell(b)); await look("placed"); }
+      if (k === "t") await p.touchscreen.tap(...await cell(a)); if (k === "s") await p.tap(".swap");
+      if (k === "f") { await p.tap(".fire"); await p.waitForTimeout(40); if (shots++ < 3 || shots % 5 === 0) await look("firing"); for (let q = 0; q < 200; q++) { if (!(await st()).busy) break; await p.evaluate(() => { const s = document.querySelector("#skip"); if (!s.hidden) s.click(); }); if (shots === 2) await look("calc"); await p.waitForTimeout(50); } const e = await st(); if (e.phase !== "play") { await p.waitForSelector("dialog[open]"); await look(e.phase + (e.phase === "shop" ? e.order + 1 : ""), [0, 5].includes(e.order) || e.phase !== "shop"); } }
+      if (k === "b") await p.tap(`[data-buy="${a}"]`); if (k === "r") await p.tap("[data-do=reroll]"); if (k === "v") await p.tap(`[data-sell="${a}"]`);
+      if (k === "x") { await p.tap(`[data-glass=mirror]`); await look("scrap"); await p.tap("[data-do=scrap]"); } if (k === "n") { await look("shop-after"); await p.tap("[data-do=next]"); await p.waitForTimeout(60); }
+    }
+    const e = await st(), want = R.replay(seed, moves); const ok = e.phase === "champion" && e.total === want.total && !errs.length && !bad.size; if (!ok) failed++;
+    await p.tap("[data-do=home]"); await look("title2"); console.log(`${ok ? "PASS" : "FAIL"} ${j.name} run ${j.run}: ${e.phase}, score ${e.total}, ${shots} shots, ${((Date.now() - t0) / 1000).toFixed(0)} s`, errs.slice(0, 3).join(" | ")); for (const [k, v] of [...bad].slice(0, 14)) console.log("   ", v, "->", k); await ctx.close();
+  }
+  await br.close(); srv.close(); process.exit(failed ? 1 : 0);
+}

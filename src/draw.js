@@ -1,5 +1,5 @@
 // Pieces, crates, walls, icons. Draws shapes only: knows nothing about whose turn it is.
-export const RGB = { w: [255, 226, 160], r: [255, 82, 92], g: [74, 232, 128], b: [70, 176, 255], p: [198, 112, 255], c: [79, 227, 240] };
+export const RGB = { w: [255, 198, 104], r: [255, 82, 92], g: [74, 232, 128], b: [70, 176, 255], p: [198, 112, 255], c: [79, 227, 240] };
 export const rgba = (c, a = 1) => { const [r, g, b] = RGB[c] || c; return `rgba(${r},${g},${b},${a})`; };
 const TAU = Math.PI * 2;
 
