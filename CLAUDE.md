@@ -11,6 +11,10 @@
 - Nothing may cover the board while placing. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
+- A run is ten orders: three areas of three, then the Director. `AREAS` in `rules.js` says who guards each area, what opens it and where it leads. `s.area` is the area, `s.boss` who is met there. After an area's boss comes the shop, then the phase `map`. With the Clock Tower sealed, the run is won at the third boss.
+- A run starts from a short text (`startText`): the powers owned, a colon, the powers taken. `*` means every area is open (daily runs and challenge codes). It is saved as `run.start` and must be passed to `newRun` and `replay`, or the replay goes wrong.
+- Each area has one danger (`board.points`, `hot`, `tide`, `turn`, or ice on crates), drawn by `marks` in `view.js` and explained once, in the hint line (`meetArea`). Guests only come once the area's own boss has given up his power.
+- Beating an area's boss gives its power for good, even in a daily run. It is saved the moment the shot is fired (`relight` in `main.js`), before any animation.
 - Bosses act. `makePlan` in `rules.js` works out the boss's move at the start of each shot (`s.plan`), and a second one at half health (`plan.mad`). The plan is always announced in the hint line (`moveLine`) and marked on the board (`under` and `over` in `view.js`) before any glass is placed. Whatever is shown must be true: never let a move surprise the player.
 - Glass a boss has turned is jammed for that shot (`cell.jam`), or turning would be pointless. Use `canPlace` and `canTurn`, never `cells[i]` alone.
 - Each boss picture has a `face` box in `src/boss.js`. All of it must show, even in the thin strip on small phones.
@@ -39,6 +43,7 @@
 | `tools/rules-v1.js` | The first rules, kept only so old leaderboard scores can still be checked |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
+| `src/world.js` | The map of the Long Line, and what the player keeps between runs (`bf.world`): lamp powers won, areas relit, dangers met |
 | `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; backgrounds; fireworks |
@@ -46,9 +51,9 @@
 | `src/sound.js` | Plays the band and the effects, all made in code |
 | `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build copies them to `pics/`, with a name that changes when the picture does |
 | `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
-| `src/art/places/*.webp` | The three painted backgrounds; `src/scene.js` fits them to the screen and moves their lamp light |
+| `src/art/places/*.webp` | The six painted backgrounds, by area id; `src/scene.js` fits them to the screen and moves their lamp light |
 | `src/pics.js` | Loads each picture just before it is needed, and saves the rest quietly for offline play |
-| `src/art/scenes/*.webp` | The shopkeeper behind the shop, and the losing screen |
+| `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, and the map |
 | `store/` | Pictures for the Play Store page only |
 | `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
@@ -65,7 +70,8 @@ GitHub Pages serves the `main` branch.
 
 - `npm test`: rules, words, flashing, sheet music (no note on a strong beat clashes with its chord). Seconds.
 - `node tests/browser-checks.mjs [name]`: saving, offline, controls, settings, leaderboard with a stand-in server, send-off time.
-- `node tests/browser-runs.mjs <folder> <part> <parts>`: 18 full runs with screenshots. Use 6 parts side by side.
+- `node tests/browser-runs.mjs <folder> <part> <parts>`: 18 full runs with screenshots, through every area and boss. Use 6 parts side by side.
+- `tests/stand.mjs`: `at({ boss, area, order })` builds a run standing at the start of any order or fight.
 - `node tests/speed.mjs`: frame rate on this computer, not a phone.
 
 Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cloud sessions keep it. Elsewhere, change that line in `tests/helpers.mjs`.
@@ -75,7 +81,7 @@ Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cl
 Changed because of the auto-player's results or Mark's later message:
 
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
-- Targets are 100, 180, 300, 500, 800, 1,300, 2,100, 3,400 and 5,800, not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
+- Targets are in `TARGETS` in `rules.js` (90 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
 - Night shift also adds 8 chain for each wall passed. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
 - Just in time triples the last shot, whichever that is. Overtime works once and is then used up.
@@ -83,6 +89,7 @@ Changed because of the auto-player's results or Mark's later message:
 ## Leaderboards (on)
 
 - Two sets. Scores from the first rules stay in `best`, `daily` and `proof`, and are shown read-only as "First edition". Never delete them. New scores go under `adventure/`.
+- A score is saved with the text its run started from (`p`: powers owned and taken), because the replay needs it.
 - The new boards stay hidden until Firebase accepts them (`probe` in `online.js`). That needs Mark to paste the new `firebase-rules.json` into the console; no code change.
 - Live since December 2026 in Mark's Firebase project `bright-freight` (free plan, us-central1, anonymous sign-in, no Analytics). The two values in `online.json` are public by design; never commit a service account key.
 - To switch leaderboards off everywhere, empty both values in `online.json`. The Android app is meant to read the same file from the website, so no app update is needed.

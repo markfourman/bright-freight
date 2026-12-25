@@ -1,8 +1,8 @@
 // Draws the board, the beam and the send-off. It is told what happened; it never decides anything.
-import { SIZE, DX, DY, dockCell, at, canPlace, payOf } from "./rules.js";
+import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded } from "./rules.js";
 import * as D from "./draw.js";
 import { Fx } from "./fx.js";
-import { paintScene, ambient } from "./scene.js"; import { onPic } from "./pics.js";
+import { paintScene, ambient, mossOf } from "./scene.js"; import { onPic } from "./pics.js";
 const { rgba } = D, PAD = 0.62, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) ** 3;
 const LEVELS = { low: { dpr: 1, max: 450, bloom: 0 }, medium: { dpr: 1.5, max: 900, bloom: 0 }, high: { dpr: 2, max: 1600, bloom: 1 } };
 const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -10,7 +10,7 @@ const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Mat
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.x = canvas.getContext("2d", { alpha: false }); this.fx = new Fx(); this.opt = { quality: "auto", battery: false, calm: false, still: false, signs: true };
-    this.level = "high"; this.s = null; this.zone = 0; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
+    this.level = "high"; this.s = null; this.area = "warehouse"; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
     this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; this.landing = null; onPic(() => { this.bg = null; this.dirty = true; });
     const loop = now => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
   }
@@ -27,7 +27,7 @@ export class View {
   }
   cell(i) { return [this.bx + (i % SIZE + 0.5) * this.S, this.by + (Math.floor(i / SIZE) + 0.5) * this.S]; }
   hit(px, py, slack = 0) { const x = (px - this.bx) / this.S, y = (py - this.by) / this.S; return x < -slack || y < -slack || x >= SIZE + slack || y >= SIZE + slack ? -1 : at(clamp(Math.floor(x), 0, 4), clamp(Math.floor(y), 0, 4)); }
-  show(s, zone, preview) { if (zone !== this.zone) { this.zone = zone; this.bg = null; } this.s = s; if (preview) this.aim(preview); else this.preview = null; this.pieces = null; this.dirty = true; }
+  show(s, area, preview) { if (area !== this.area) { this.area = area; this.bg = null; } this.s = s; if (preview) this.aim(preview); else this.preview = null; this.pieces = null; this.dirty = true; }
   // Shows where the light will go, and turns each piece to face the light that reaches it first.
   aim(sim) { this.doomed = new Set(this.s?.permits?.includes("fragile") ? sim.glassHit : []); this.preview = this.path(sim); const cut = this.s?.plan?.short; if (cut) { const end = sim.ticks - cut; this.preview = this.preview.filter(q => q.t0 < end); this.lost = sim.events.filter(e => e.t === Math.max(0, end - 1) && e.k !== "out" && e.k !== "wall").map(e => e.i); } else this.lost = null; this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
   // The boss's move lands on the board: its marks drop in, in under half a second.
@@ -46,19 +46,19 @@ export class View {
     const out = [], S = this.S;
     for (const e of sim.events) {
       const [x, y] = this.cell(e.i), dx = DX[e.d] * S / 2, dy = DY[e.d] * S / 2;
-      if (e.k === "crate" || e.k === "glass" || e.k === "pass" || e.k === "through" || e.k === "thaw") out.push({ x1: x - dx, y1: y - dy, x2: x, y2: y, t0: e.t, t1: e.t + 0.5, c: e.c });
+      if (e.k === "crate" || e.k === "glass" || e.k === "pass" || e.k === "through" || e.k === "thaw" || e.k === "smash") out.push({ x1: x - dx, y1: y - dy, x2: x, y2: y, t0: e.t, t1: e.t + 0.5, c: e.c });
       else if (e.k === "wall") out.push({ x1: x - dx, y1: y - dy, x2: x - dx * 0.86, y2: y - dy * 0.86, t0: e.t, t1: e.t + 0.1, c: e.c });
       else if (e.k === "out") out.push({ x1: x, y1: y, x2: x + dx, y2: y + dy, t0: e.t + 0.5, t1: e.t + 1, c: e.c });
       else if (e.k === "exit" || e.k === "in") { const f = e.k === "in" ? -1 : 1; out.push({ x1: x + dx * f * (f < 0 ? 1.7 : 1), y1: y + dy * f * (f < 0 ? 1.7 : 1), x2: x + dx * f * (f < 0 ? 1 : 1.7), y2: y + dy * f * (f < 0 ? 1 : 1.7), t0: e.t + (f < 0 ? -0.2 : 1), t1: e.t + (f < 0 ? 0 : 1.3), c: e.c }); }
     }
     return out;
   }
-  fire(sim, zone, hitFn, done) {
+  fire(sim, area, hitFn, done) {
     const hits = sim.events.filter(e => e.k !== "out" && e.k !== "pass" && e.k !== "exit" && e.k !== "in");
     this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map() }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
   }
   skip() { if (this.shot) this.shot.fast = 6; if (this.send) this.send.t = Math.max(this.send.t, this.send.len); }
-  sendOff(s, lit, zone, done, big) {
+  sendOff(s, lit, area, done, big) {
     this.pops = []; const first = Math.max(1, Math.ceil(Math.min(8, lit.length) / 4)), packed = s.board.cells.flatMap((c, i) => c?.glass ? [i] : []).slice(0, 12);
     this.send = { t: 0, len: this.opt.still ? 1.5 : 2.7, done, cars: lit.slice(0, 8).map((i, k) => ({ i, k, c: s.board.cells[i].crate, v: s.board.cells[i].v })), first, wagons: packed.length ? first + 1 : 2, glass: packed.map((i, k) => ({ i, k, ...s.board.cells[i], dir: this.dirs[i] || 0 })), hide: new Set([...lit.slice(0, 8), ...packed]), spin: 0, big };
     this.pieces = null; const [y0, y1] = this.sky, top = Math.min(y0, 40), low = Math.max(y1, this.H * 0.42), span = Math.min(this.W * 0.8, (low - top) * 1.5);
@@ -87,9 +87,10 @@ export class View {
       while (q.k < q.hits.length && q.hits[q.k].t + 0.5 <= q.t) {
         const e = q.hits[q.k++], [x, y] = this.cell(e.i); q.lit.set(e.i, this.t);
         // What this hit is worth: gold for the multiplier, white for cargo, as in the sum below the board.
-        const pop = (n, col) => { const same = this.pops.filter(p => p.i === e.i).length; this.pops.push({ i: e.i, x, y: y - S * (0.12 + 0.26 * Math.min(2, same)), n: "+" + n, col, t: 0 }); }; if (e.add) pop(e.add, "#ffd35c"); if (e.k === "crate" || e.pay) pop(e.k === "crate" ? e.v : e.pay, "#ffffff");
+        const pop = (n, col) => { const same = this.pops.filter(p => p.i === e.i).length; this.pops.push({ i: e.i, x, y: y - S * (0.12 + 0.26 * Math.min(2, same)), n: "+" + n, col, t: 0 }); }; if (e.add) pop(e.add, "#ffd35c"); if (e.v || e.pay) pop(e.v || e.pay, e.k === "fog" ? "#cfe9ff" : "#ffffff");
         if (e.k === "glass") { q.chain += e.add; this.fx.sparks(x, y, e.c, 7, S * 3, S); }
         else if (e.k === "thaw") this.fx.sparks(x, y, "c", 16, S * 3, S);
+        else if (e.k === "smash") { this.fx.sparks(x, y, "w", 18, S * 4, S); if (!this.opt.still) for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, v = S * (1.5 + Math.random() * 2.5); this.shards.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - S * 1.5, a, w: (Math.random() - 0.5) * 12, r: S * 0.16, col: "150,146,150", t: 0 }); } this.s = { ...this.s, board: { ...this.s.board, cells: this.s.board.cells.map((c, i) => i === e.i ? null : c) }, plan: this.s.plan?.walls ? { ...this.s.plan, walls: this.s.plan.walls.filter(i => i !== e.i) } : this.s.plan }; this.pieces = null; }
         else if (e.k === "wall") this.fx.sparks(x - DX[e.d] * S * 0.45, y - DY[e.d] * S * 0.45, e.c, 6, S * 2, S);
         else if (e.k === "crate") { const [a, b] = this.sky, c = e.c === "w" ? this.s.board.cells[e.i]?.crate || "w" : e.c; this.fx.shell(x, y, clamp(x + (Math.random() - 0.5) * this.W * 0.35, 30, this.W - 30), a + Math.random() * (b - a) * 0.75, c, Math.min(this.W, this.H) * Math.min(0.42, 0.13 + q.chain * 0.014 + (e.match ? 0.05 : 0))); this.fx.sparks(x, y, c, 6, S * 2.4, S); }
         q.hitFn?.(e, q);
@@ -103,13 +104,13 @@ export class View {
   glow(c) { if (!this.glows[c]) { const g = mk(128, 128), x = g.getContext("2d"), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, rgba(c, 0.9)); r.addColorStop(0.35, rgba(c, 0.35)); r.addColorStop(1, rgba(c, 0)); x.fillStyle = r; x.fillRect(0, 0, 128, 128); this.glows[c] = g; } return this.glows[c]; }
   spot(x, c, X, Y, r, a) { x.globalAlpha = a; x.drawImage(this.glow(c), X - r, Y - r, r * 2, r * 2); x.globalAlpha = 1; }
   paintBack() {
-    const c = mk(this.W * this.k, this.H * this.k), x = c.getContext("2d"); x.scale(this.k, this.k); paintScene(x, this.W, this.H, this.zone);
+    const c = mk(this.W * this.k, this.H * this.k), x = c.getContext("2d"); x.scale(this.k, this.k); paintScene(x, this.W, this.H, this.area);
     // The board is a floating island of paving stones with a grassy edge, like the cover.
     const { bx, by, bw, S } = this, m = S * 0.2; let a = 7; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
     const rim = (d, wob, drop = 0) => { x.beginPath(); const P = []; for (let e = 0; e < 4; e++) for (let i = 0; i < 9; i++) { const f = i / 9 * (bw + d * 2) - d, o = d + (r() - 0.5) * wob; P.push(e === 0 ? [bx + f, by - o] : e === 1 ? [bx + bw + o, by + f] : e === 2 ? [bx + bw - f, by + bw + o + drop * r()] : [bx - o, by + bw - f]); } P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
     x.fillStyle = "rgba(3,9,18,.55)"; rim(m * 1.6, m * 0.4, S * 0.55); x.fill(); const rock = x.createLinearGradient(0, by, 0, by + bw + S * 0.5); rock.addColorStop(0, "#353f4c"); rock.addColorStop(1, "#2a2836"); x.fillStyle = rock; rim(m * 1.25, m * 0.4, S * 0.4); x.fill(); x.lineJoin = "round"; x.strokeStyle = D.INK; x.lineWidth = Math.max(2, S * 0.05); x.stroke();
     // edge stones, some of them mossy
-    const moss = ["#4f7d4c", "#4b6a55", "#46795f"][this.zone]; for (let e = 0; e < 4; e++) { let p = -m; while (p < bw + m * 0.5) { const w = S * (0.28 + r() * 0.3), d = m * (0.9 + r() * 0.35), g = r() < 0.42, l = Math.min(w, bw + m - p) - 2, box = e === 0 ? [bx + p, by - d, l, d] : e === 1 ? [bx + bw, by + p, d, l] : e === 2 ? [bx + p, by + bw, l, d] : [bx - d, by + p, d, l], tone = r() * 14; x.fillStyle = g ? moss : `rgb(${74 + tone},${88 + tone},${104 + tone})`; D.rr(x, ...box, S * 0.05); x.fill(); x.fillStyle = "rgba(255,255,255,.1)"; x.fillRect(box[0] + 2, box[1] + 1, box[2] - 4, 1.5); if (g) { x.strokeStyle = "#7fae5e"; x.lineWidth = 1.4; x.beginPath(); for (let k = 0; k < 4; k++) { const gx = box[0] + r() * box[2], gy = box[1] + r() * box[3]; x.moveTo(gx, gy + 2); x.lineTo(gx + (r() - 0.5) * 4, gy - 4 - r() * 3); } x.stroke(); } p += w; } }
+    const moss = mossOf(this.area); for (let e = 0; e < 4; e++) { let p = -m; while (p < bw + m * 0.5) { const w = S * (0.28 + r() * 0.3), d = m * (0.9 + r() * 0.35), g = r() < 0.42, l = Math.min(w, bw + m - p) - 2, box = e === 0 ? [bx + p, by - d, l, d] : e === 1 ? [bx + bw, by + p, d, l] : e === 2 ? [bx + p, by + bw, l, d] : [bx - d, by + p, d, l], tone = r() * 14; x.fillStyle = g ? moss : `rgb(${74 + tone},${88 + tone},${104 + tone})`; D.rr(x, ...box, S * 0.05); x.fill(); x.fillStyle = "rgba(255,255,255,.1)"; x.fillRect(box[0] + 2, box[1] + 1, box[2] - 4, 1.5); if (g) { x.strokeStyle = "#7fae5e"; x.lineWidth = 1.4; x.beginPath(); for (let k = 0; k < 4; k++) { const gx = box[0] + r() * box[2], gy = box[1] + r() * box[3]; x.moveTo(gx, gy + 2); x.lineTo(gx + (r() - 0.5) * 4, gy - 4 - r() * 3); } x.stroke(); } p += w; } }
     x.fillStyle = D.INK; D.rr(x, bx - 4, by - 4, bw + 8, bw + 8, S * 0.1); x.fill();
     for (let i = 0; i < 25; i++) { const [X, Y] = this.cell(i); D.tile(x, X, Y, S, i % 5 + Math.floor(i / 5)); }
     this.bg = c;
@@ -117,14 +118,17 @@ export class View {
   paintPieces(only = -1) {   // only: one square, painted over what is there
     const m = this.S, c = only < 0 ? mk((this.bw + m * 2) * this.k, (this.bw + m * 2) * this.k) : this.pieces, x = c.getContext("2d"); x.setTransform(this.k, 0, 0, this.k, (m - this.bx) * this.k, (m - this.by) * this.k);
     const dark = this.s.hideColours ? new Set(this.s.seen) : null, pairs = this.s.board.cells.flatMap((q, i) => q?.glass === "cross" ? [i] : []).sort((a, b) => this.s.board.cells[a].n - this.s.board.cells[b].n);
-    const plan = this.s.plan, fresh = this.landing ? [...(plan?.bricks || []), ...(plan?.ice || [])] : []; if (only < 0) this.under(x, plan);
-    this.s.board.cells.forEach((q, i) => { if (!q || (only >= 0 && i !== only) || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall && !fresh.includes(i)) D.wall(x, X, Y, this.S, q.brick); else if (q.wall) return; else if (q.crate) { D.crate(x, q.crate, plan?.heads ? Math.ceil(q.v * payOf(plan, i)) : q.v, X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); if (q.ice && !fresh.includes(i) && !this.shot?.lit.has(i)) D.ice(x, X, Y, this.S); } else { D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? 1 + (pairs.indexOf(i) >> 1) : 0, crack: !this.doomed.has(i) || this.send ? 0 : this.shot?.lit.has(i) ? 2 : 1 }); if (q.jam) D.turnSign(x, X + this.S * 0.3, Y + this.S * 0.29, this.S * 0.13); } });
+    const plan = this.s.plan, fresh = this.landing ? [...(plan?.bricks || []), ...(plan?.ice || [])] : []; if (only < 0) { this.marks(x); this.under(x, plan); }
+    this.s.board.cells.forEach((q, i) => { if (!q || (only >= 0 && i !== only) || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall && !fresh.includes(i)) D.wall(x, X, Y, this.S, q.brick); else if (q.wall) return; else if (q.crate) { D.crate(x, q.crate, worthOf(this.s, i), X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); if (q.ice && !fresh.includes(i) && !this.shot?.lit.has(i)) D.ice(x, X, Y, this.S); } else { D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? 1 + (pairs.indexOf(i) >> 1) : 0, crack: !this.doomed.has(i) || this.send ? 0 : this.shot?.lit.has(i) ? 2 : 1 }); const S = this.S, bd = this.s.board; if (q.jam) D.turnSign(x, X + S * 0.3, Y + S * 0.29, S * 0.13); else if (!this.send && bd.points?.includes(i)) D.turnSign(x, X + S * 0.3, Y + S * 0.29, S * 0.13, 1, "#d9c2ff"); if (!this.send && bd.hot?.includes(i)) D.flame(x, X + S * 0.31, Y + S * 0.27, S * 0.17); } });
+    if (only < 0 && !this.send && this.s.board.tide) D.tide(x, this.bx, this.by + 4 * this.S, this.bw, this.S, flooded(this.s));
     if (only < 0 && !this.landing && !this.send) this.over(x, plan); this.pieces = c;
   }
+  // The area's danger, painted on the paving: hot plates and railway points.
+  marks(x) { if (this.send) return; const b = this.s.board; for (const i of b.hot || []) D.hot(x, ...this.cell(i), this.S); for (const i of b.points || []) if (!b.cells[i]?.wall) D.points(x, ...this.cell(i), this.S); }
   // The marks of the boss's move: bands under the pieces, signs over them.
   under(x, p) {
     if (!p || this.send) return; const { bx, by, bw, S } = this, col = (c, rgb, dash) => D.band(x, bx + c * S, by, S, bw, S, rgb, dash), row = (r, rgb) => D.band(x, bx, by + r * S, bw, S, S, rgb);
-    for (const c of p.cols || []) col(c, "255,150,60"); p.heads?.forEach((c, k) => k === p.lit ? col(c, "255,211,92", false) : col(c, "150,160,180")); if (p.id === "ymir" && p.row !== undefined) row(p.row, "150,222,255");
+    for (const c of p.cols || []) col(c, "255,150,60"); p.heads?.forEach((c, k) => k === p.lit ? col(c, "255,211,92", false) : col(c, "150,160,180")); if (p.ice && p.row !== undefined) row(p.row, "150,222,255");
   }
   over(x, p, k = 1) {   // k: 0 to 1 while they drop in
     if (!p) return; const S = this.S, z = 1 + (1 - k) * 0.7, put = (i, f) => { const [X, Y] = this.cell(i); x.globalAlpha = Math.min(1, k * 2); f(X, Y, S * z); x.globalAlpha = 1; };
@@ -132,6 +136,7 @@ export class View {
     if (k < 1) { for (const i of p.bricks || []) put(i, (X, Y, s) => D.wall(x, X, Y, s, 1)); for (const i of p.ice || []) put(i, (X, Y, s) => D.ice(x, X, Y, s)); }
     for (const c of p.cols || []) for (let r = 0; r < SIZE; r++) if (canPlace(this.s, at(c, r))) put(at(c, r), (X, Y, s) => D.turnSign(x, X, Y, s * 0.16, 0.75));
     if (p.heads) for (const c of p.heads) for (let r = 0; r < SIZE; r++) if (canPlace(this.s, at(c, r))) put(at(c, r), (X, Y, s) => { x.globalAlpha *= 0.8; D.num(x, c === p.heads[p.lit] ? "×2" : "×½", X, Y, s * 0.3, c === p.heads[p.lit] ? "#ffd35c" : "#c3cbd8"); });
+    for (const i of p.bricks || []) put(i, (X, Y, s) => D.band(x, X - s / 2, Y - s / 2, s, s, s, "255,150,60"));
     if (p.dock) { const [a, b] = dockCell(p.dock), d = p.dock.side; put(at(a, b), (X, Y, s) => D.goHere(x, X - DX[d] * S * 0.86, Y - DY[d] * S * 0.86, s * 0.62, d)); }
   }
   // Coloured light has its own line pattern as well as its colour: red dashes, green dots, blue double line.
@@ -151,9 +156,9 @@ export class View {
     if (!this.bg) this.paintBack(); if (!this.pieces) this.paintPieces();
     x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.bg, 0, 0); x.setTransform(k, 0, 0, k, 0, 0);
     const rim = S * 0.45;
-    if (!this.opt.battery) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx - rim, this.by - rim, this.bw + rim * 2, this.bw + rim * 2); x.clip("evenodd"); ambient(x, W, H, this.zone, this.opt.still ? 0 : this.t); x.restore(); }   // lamp light stays off the board
+    if (!this.opt.battery) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx - rim, this.by - rim, this.bw + rim * 2, this.bw + rim * 2); x.clip("evenodd"); ambient(x, W, H, this.area, this.opt.still ? 0 : this.t); x.restore(); }   // lamp light stays off the board
     // the bare board is part of the background, so keep reflections and rockets off it
-    x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx + this.bw + S * 0.2, this.by - S * 0.2, -this.bw - S * 0.4, this.bw + S * 0.4); x.clip("evenodd"); if (this.level !== "low" && this.fx.p.length) this.fx.draw(x, this.zone === 1 ? 0.18 : 0.42, this.hz, this.zone === 2 ? S * 0.12 : S * 0.03); x.restore();
+    x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx + this.bw + S * 0.2, this.by - S * 0.2, -this.bw - S * 0.4, this.bw + S * 0.4); x.clip("evenodd"); if (this.level !== "low" && this.fx.p.length) this.fx.draw(x, this.area === "yard" ? 0.18 : 0.42, this.hz, /harbour|pass/.test(this.area) ? S * 0.12 : S * 0.03); x.restore();
     // the train and its headlight
     const d = this.s.board.dock, [cx, cy] = dockCell(d), [px, py] = this.cell(at(cx, cy)), ex = px - DX[d.side] * S * 0.54, ey = py - DY[d.side] * S * 0.54;
     if (!z) { D.locoTop(x, ex, ey, S, d.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2)), this.short); x.globalCompositeOperation = "lighter"; this.spot(x, "w", ex - DX[d.side] * S * 0.2, ey - DY[d.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }

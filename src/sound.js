@@ -76,6 +76,9 @@ export class Sound {
     else if (name === "mv_pinch") for (const d of [0.05, 0.17, 0.32]) { this.hiss(s, at + d, 0.04, 0.3, 4200, 1.2); T(980, d, 0.05, 0.14, "square"); }
     else if (name === "mv_swipes") { const o = T(700, 0, 0.3, 0.16, "sine"); o.frequency.exponentialRampToValueAtTime(2300, at + 0.25); [2093, 2637, 3136].forEach((f, i) => T(f, 0.26 + i * 0.05, 0.16, 0.08)); }
     else if (name === "mv_midnight") { for (const f of [196, 233]) { const o = T(f * 1.5, 0, 0.75, 0.13, "sine"); o.frequency.linearRampToValueAtTime(f, at + 0.7); } this.hiss(s, at, 0.6, 0.08, 500, 0.6); }
+    else if (name === "mv_cerberus") for (const [d, f] of [[0.02, 150], [0.2, 190], [0.38, 120]]) { this.hiss(s, at + d, 0.1, 0.26, 700, 0.7); const o = T(f * 2, d, 0.14, 0.3, "sawtooth"); o.frequency.exponentialRampToValueAtTime(f * 0.7, at + d + 0.12); }
+    else if (name === "mv_ymir") { this.hiss(s, at, 0.55, 0.16, 5200, 0.4); [2637, 3136, 2349, 3520].forEach((f, i) => T(f, 0.12 + i * 0.09, 0.3, 0.07, "sine")); T(98, 0.05, 0.5, 0.26, "sine"); }
+    else if (name === "mv_director") { for (let i = 0; i < 4; i++) T(i % 2 ? 1500 : 1900, i * 0.13, 0.03, 0.18, "square"); for (const f of [131, 262, 311]) T(f, 0.52, 0.45, 0.14, "triangle"); }
     else if (name === "mv_ray") { for (let i = 0; i < 4; i++) this.hiss(s, at + i * 0.11, 0.08, 0.2, 760 + i * 70, 0.7); for (const f of [622, 784]) this.tone(s, f, at + 0.42, 0.2, 0.1, "square", 0.03, 0.3); }
     else if (name === "laugh") this.horn([[70, 0, 0.1], [67, 0.14, 0.1], [70, 0.28, 0.1], [67, 0.42, 0.1], [63, 0.58, 0.3]], 0.3);
     else if (name === "boss") { this.horn([[62, 0, 0.13], [62, 0.17, 0.09], [62, 0.3, 0.09], [68, 0.43, 0.75]], 0.3); this.horn([[53, 0.43, 0.75], [59, 0.43, 0.75]], 0.17); this.hiss(s, at + 0.43, 1.2, 0.14, 5200, 0.5); }

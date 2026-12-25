@@ -7,7 +7,7 @@ Mark's request, saved word for word so a later session can pick up where this on
 The version before this work is commit `3d4a572` (`3d4a5727` on `main`). The tag `before-adventure` was made here, but this cloud session is not allowed to push tags, so it is not on GitHub yet.
 
 - [x] Stage 1: bosses that act
-- [ ] Stage 2: six areas and the map
+- [x] Stage 2: six areas and the map
 - [ ] Stage 3: lamp powers
 - [ ] Stage 4: story and drama
 - [ ] Stage 5: test and balance
@@ -99,3 +99,17 @@ choices you made, win rates, and two things I should try first.
 - King Pallet never boards the row the light comes in on, nor the first two squares it crosses.
 - Targets stayed the same: the auto-player showed the moves barely change the difficulty.
 - The new scores go to separate boards, hidden until the new Firebase rules are added. The old scores are kept, under "First edition".
+
+**Stage 2**
+
+- With no lamp parts, a new player goes Warehouse, Night Yard, Ember Forge, because Spike's Switch Key opens the Forge at once. The run is won at the third boss, and the end screen says the Clock Tower still needs the Twin Headlight.
+- If both ways on are sealed, the line loops back to the area you skipped.
+- Guest bosses (Swipes, Baron Brick, The Midnight Express) only stand in once that area's own boss has given you his lamp part, so nobody misses a part. The part is still given if you beat a guest.
+- Runaway Ray is a bonus fight on the way to the second or third area, in about 4 runs in 10, once you own a lamp part. He pays 8 coins. If he gets away, the run goes on.
+- Glass turned by railway points, or by the Clock Tower, stays stuck for one shot, so the turn always matters.
+- Tide: the two shots under water are shots 2 and 3, and at least two crates start in the bottom row.
+- Baron Brick's walls stay for the whole order. He never builds right in front of the train.
+- Cerberus's bright column moves on every shot; under half health the columns change too.
+- The Director halves the multiplier on shots 1 and 3, not on all of them. Under half health he copies the bosses you beat on that run.
+- Targets are lower than before, because the areas are harder: 90, 150, 240, 420, 650, 1,000, 1,600, 2,500, 4,000 and 5,000.
+- Saved runs from the last version are dropped, because the rules changed. Best scores and settings are kept.

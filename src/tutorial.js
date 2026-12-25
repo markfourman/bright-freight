@@ -1,7 +1,7 @@
 // The tutorial's script: one small order, one action at a time, then a practice order.
 // want: "next" (read, then tap Next), "pick" a card, "place" on a cell, "turn" a cell, or "fire".
 import * as R from "./rules.js";
-export const PRACTICE = "BCBQSM";   // one mirror ships this order in one shot
+export const PRACTICE = "FW9MZF";   // one mirror ships this order in one shot
 export const GOAL = 250;
 export const STEPS = [
   { want: "next", at: "train" }, { want: "next", at: 6 }, { want: "fire" },

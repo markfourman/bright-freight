@@ -1,5 +1,5 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, REROLL_COST, simulate, act, targetOf, newRun, canPlace, canTurn, rng } from "./rules.js";
+import { SIZE, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, REROLL_COST, simulate, act, targetOf, newRun, canPlace, canTurn, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep) {
@@ -34,22 +34,29 @@ export function bestStep(s, rand = () => 0, keep = 1) {
 }
 
 // skill: share of the options the player notices at each step (1 = all of them)
-export function playRun(seed, { skill = 1, shop = "random", ban = null } = {}) {
+export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random" } = {}) {
   const rand = rng(seed + "/bot/" + skill), moves = [], log = { orders: [], permits: new Set(), glass: {} };
-  let s = newRun(seed);
+  let s = newRun(seed, start);
   const go = m => { const n = act(s, m); if (!n) throw new Error("illegal " + JSON.stringify(m)); s = n; moves.push(m); };
   while (s.phase !== "lost" && s.phase !== "champion") {
     if (s.phase === "play") {
       const fired = s.fires;
       while (s.fires === fired) {
+        // Switch Key: takes another side when the first piece there would be worth a lot more. Skilled players only.
+        if (s.placed === 0 && canUse(s, "key") && rand() < skill * 2) {
+          const worth = q => Math.max(simulate(q).score, bestStep(q, rand, skill)?.score || 0), base = worth(s); let top = null;
+          for (let d = 0; d < 4; d++) { const n = act(s, ["k", d]); if (n) { const v = worth(n); if (v > base * 1.3 && v > (top?.v || 0)) top = { d, v }; } } if (top) go(["k", top.d]);
+        }
+        if (s.placed === 0 && isLastShot(s) && canUse(s, "twin") && rand() < skill * 3) go(["w"]);   // Twin Headlight: kept for the last shot, unless it ends the order sooner
         let now = simulate(s).score, step = bestStep(s, rand, skill);
         while (step && step.score > now) { step.move.forEach(go); now = simulate(s).score; step = bestStep(s, rand, skill); }
-        const need = targetOf(s) - s.score;
+        const need = targetOf(s) - s.score; if (now < need && canUse(s, "twin") && simulate(act(s, ["w"])).score >= need && rand() < skill * 3) go(["w"]);
         if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length) { go(["s"]); continue; }
         go(["f"]);
       }
-      if (s.phase !== "play") log.orders.push({ score: s.score, shot: s.shot });
-    } else if (s.phase === "won") go(["o"]);
+      if (s.phase !== "play") log.orders.push({ order: s.order, area: s.area, boss: bossOf(s), bonus: s.bonus, score: s.score, shot: s.shot, won: s.phase !== "lost" && s.phase !== "missed" });
+    } else if (s.phase === "won" || s.phase === "missed") go(["o"]);
+    else if (s.phase === "map") { const ways = nextAreas(s); go(["g", typeof route === "function" ? route(ways, s) : ways[Math.floor(rand() * ways.length)]]); }
     else {
       for (let tries = 0; tries < 6; tries++) {
         const can = s.shop.items.map((it, i) => ({ it, i })).filter(({ it }) => !it.sold && it.cost <= s.coins && it.id !== ban && (it.kind === "glass" || s.permits.length < PERMIT_MAX));

@@ -13,5 +13,5 @@ export function goodSettings(saved, def, lists) {
 }
 export function goodRun(r, version) {
   const s = r?.s, list = (...a) => a.every(Array.isArray), whole = (...a) => a.every(n => Number.isInteger(n) && n >= 0);
-  return !!s && s.v === version && typeof r.seed === "string" && ["play", "won", "shop", "lost", "champion"].includes(s.phase) && list(r.moves, s.deck, s.permits, s.bosses, s.held, s.hand, s.pile, s.seen, s.turn, s.board?.cells) && s.board.cells.length === 25 && !!s.board.dock && whole(s.order, s.score, s.total, s.best, s.coins, s.shot, s.swaps, s.placed, s.fires) && s.order < 9 && (s.phase !== "shop" || list(s.shop?.items));
+  return !!s && s.v === version && typeof r.seed === "string" && ["play", "won", "missed", "shop", "map", "lost", "champion"].includes(s.phase) && list(r.moves, s.deck, s.permits, s.route, s.own, s.powers, s.beaten, s.spent, s.held, s.hand, s.pile, s.seen, s.turn, s.board?.cells) && s.board.cells.length === 25 && !!s.board.dock && whole(s.order, s.score, s.total, s.best, s.coins, s.shot, s.swaps, s.placed, s.fires) && s.order < 10 && typeof s.boss === "string" && typeof s.area === "string" && (r.start === undefined || typeof r.start === "string") && (s.phase !== "shop" || list(s.shop?.items));
 }

@@ -1,9 +1,9 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 export const SIZE = 5;
-export const ORDERS = 9;
+export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
 export const PLACE_MAX = 3;
 export const SHOTS = 3;
@@ -51,13 +51,30 @@ export const PERMITS = {
 export const PERMIT_IDS = Object.keys(PERMITS);
 
 // Bosses. Each makes a move at the start of every shot, before any glass is placed, and a second one from half health.
-export const BOSSES = ["swipes", "pallet", "midnight", "pinch", "ray", "spike"];
+export const BOSSES = ["pallet", "spike", "pinch", "cerberus", "ymir", "director", "swipes", "brick", "midnight", "ray"];
 
-export const TARGETS = [100, 180, 300, 500, 800, 1300, 2100, 3400, 5800];
+// Lamp powers, won from bosses and kept for good. The letters are used in saved scores.
+export const POWERS = ["ram", "key", "fog", "heat", "twin"];
+const LETTER = { ram: "r", key: "k", fog: "f", heat: "h", twin: "t" };
+export let CARRY = 0;                  // powers that can be taken on a run
+export const carry = n => { CARRY = n; };
+// The six areas. needs: the power that opens it. guests: other bosses that sometimes stand in. next: where the line goes from here.
+export const AREAS = {
+  warehouse: { boss: "pallet", guests: ["swipes", "brick"], power: "ram", next: ["yard", "harbour"] },
+  yard:      { boss: "spike", guests: ["midnight"], power: "key", next: ["forge", "pass"] },
+  harbour:   { boss: "pinch", guests: [], power: "fog", needs: "ram", next: ["forge", "pass"] },
+  forge:     { boss: "cerberus", guests: [], power: "heat", needs: "key", next: ["tower"] },
+  pass:      { boss: "ymir", guests: [], power: "twin", needs: "heat", next: ["tower"] },
+  tower:     { boss: "director", guests: [], needs: "twin", next: [] },
+};
+export const AREA_IDS = Object.keys(AREAS);
+
+export const TARGETS = [90, 150, 240, 420, 650, 1000, 1600, 2500, 4000, 5000];
 
 export const START_DECK = ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "green", "blue", "express", "double"];
 export const START_COINS = 3;
-export const REWARD = [4, 5, 7];       // order 1, order 2, inspection
+export const REWARD = [4, 5, 7];       // order 1, order 2, boss
+export const BONUS = 8;                // Runaway Ray's bonus fight
 export const SHOT_BONUS = 2;           // each unused shot
 export const REROLL_COST = 1;
 export const SCRAP_COST = 2;
@@ -88,8 +105,19 @@ function shuffle(r, list) {
 }
 export const at = (x, y) => y * SIZE + x;
 export const inside = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
-export const zoneOf = order => Math.floor(order / 3);
-export const isBoss = order => order % 3 === 2;
+export const LAST = 9;                                        // the Director's order
+export const zoneOf = order => Math.min(3, Math.floor(order / 3));   // which part of the run: 0, 1, 2, or 3 for the Director
+export const isBoss = order => order % 3 === 2 || order === LAST;
+
+export const lineOf = dock => { const out = []; for (let [x, y] = dockCell(dock); inside(x, y); x += DX[dock.side], y += DY[dock.side]) out.push(at(x, y)); return out; };   // the squares straight ahead of the train
+export const flooded = s => !!s.board.tide && (s.shot === 1 || s.shot === 2);   // the tide is in on shots 2 and 3
+export const opened = (s, area) => !AREAS[area].needs || !!s.fair || s.own.includes(AREAS[area].needs);
+// Where the run can go once this area's boss is beaten. If both ways on are sealed, the line loops back to the Night Yard.
+export function nextAreas(s) {
+  const leg = zoneOf(s.order), free = a => opened(s, a) && !s.route.includes(a); if (leg >= 2) return leg === 2 && opened(s, "tower") ? ["tower"] : [];
+  const on = AREAS[s.area].next.filter(free); return on.length ? on : ["yard", "harbour"].filter(free);
+}
+export const ordersOf = s => (opened(s, "tower") ? 10 : 9);
 
 /* ---------- Board ---------- */
 // dock: { side, i }. side is the way the light travels as it enters.
@@ -101,21 +129,22 @@ export function dockCell(dock) {
   return [i, SIZE - 1];
 }
 
-function makeBoard(seed, order) {
+// Dangers: points and hot are squares, tide floods the bottom row, turn moves all glass, and ice sits on crates.
+function makeBoard(seed, order, area) {
   const zone = zoneOf(order);
   for (let attempt = 0; ; attempt++) {
-    const r = rng(`${seed}/board/${order}/${attempt}`);
+    const r = rng(`${seed}/board/${order}/${area}/${attempt}`);
     const cells = Array(SIZE * SIZE).fill(null);
     const dock = { side: Math.floor(r() * 4), i: 1 + Math.floor(r() * 3) };
-    const wallCount = [0, 1, 2][zone];
+    const wallCount = area === "warehouse" && order === 2 ? 2 : 1;
     const open = () => cells.flatMap((c, i) => (c ? [] : [i]));
     for (let k = 0; k < wallCount; k++) cells[pick(r, open())] = { wall: 1 };
     const crates = 6 + (zone > 0 ? 1 : 0);
     for (let k = 0; k < crates; k++) {
-      const plain = r() < [0.4, 0.25, 0.1][zone];
+      const plain = r() < [0.4, 0.25, 0.1, 0.1][zone];
       const c = plain ? "w" : pick(r, ["r", "g", "b"]);
-      const heavy = k < zone * 2;
-      cells[pick(r, open())] = { crate: c, v: heavy ? 20 : 10 };
+      const heavy = k < zone * 2, low = open().filter(i => i >= SIZE * (SIZE - 1));
+      cells[pick(r, area === "harbour" && k < 2 && low.length ? low : open())] = { crate: c, v: heavy ? 20 : 10 };
     }
     // The light needs room: the first square is free of walls, and the first row in has a crate and two empty squares.
     let [x, y] = dockCell(dock), empty = 0, crate = 0, ok = !cells[at(x, y)]?.wall;
@@ -126,7 +155,12 @@ function makeBoard(seed, order) {
       x += DX[dock.side]; y += DY[dock.side];
     }
     ok = ok && empty >= 2 && crate >= 1;
-    if (ok || attempt > 200) return { cells, dock };
+    if (!ok && attempt <= 200) continue;
+    // One marked square is on the light's first line, so the danger is met at once.
+    const line = lineOf(dock), marks = n => { const near = shuffle(r, line.filter(i => !cells[i])).slice(0, 1); return [...near, ...shuffle(r, open().filter(i => !near.includes(i))).slice(0, n - 1)].sort((a, b) => a - b); }, board = { cells, dock };
+    if (area === "yard") board.points = marks(4); if (area === "forge") board.hot = marks(4); if (area === "harbour") board.tide = 1; if (area === "tower") board.turn = 1;
+    if (area === "pass") for (const i of shuffle(r, cells.flatMap((c, k) => (c?.crate ? [k] : []))).slice(0, zone < 2 ? 2 : 3)) cells[i].ice = 1;
+    return board;
   }
 }
 
@@ -141,7 +175,9 @@ export function isLastShot(s) { return s.shot >= shotsAllowed(s) - 1; }
 // Works out one shot. Changes nothing. events are in time order, one tick per square.
 export function simulate(s) {
   const has = p => s.permits.includes(p), plan = s.plan || {};
-  const { cells, dock } = s.board, shut = new Set(plan.walls), thawed = new Set();   // shut: boarded up for this shot only
+  const { cells, dock } = s.board, shut = new Set(plan.walls), thawed = new Set(), can = p => s.powers.includes(p), gone = new Set();   // shut: boarded up for this shot only. gone: walls the Ram Beam has broken
+  const worth = (i, v) => v * rate(s, i);
+  let ram = can("ram") && !has("night");
   const events = [], seen = new Set(), first = new Set(), paid = new Set(), litCrates = new Set();
   const count = {};
   let empty = 0;
@@ -155,26 +191,27 @@ export function simulate(s) {
 
   const [sx, sy] = dockCell(dock);
   let beams = [{ x: sx, y: sy, d: dock.side, c: "w", m: 1 }], t = 0;
+  if (s.twin) { const back = facing(dock), [x, y] = dockCell(back); beams.push({ x, y, d: back.side, c: "w", m: 1 }); }
   while (beams.length && t < 500) {
     const next = [];
     for (const b of beams) {
       const i = at(b.x, b.y), key = i + "|" + b.d + b.c;
       if (seen.has(key)) continue;
       seen.add(key);
-      const cell = cells[i], wall = !!cell?.wall || shut.has(i), outs = [];
+      const cell = cells[i], outs = []; let wall = (!!cell?.wall || shut.has(i)) && !gone.has(i);
+      if (wall && ram) { ram = false; wall = false; gone.add(i); events.push({ t, k: "smash", i, d: b.d, c: b.c }); }
       if (wall && !has("night")) { events.push({ t, k: "wall", i, d: b.d, c: b.c }); continue; }
       if (wall) { chain += WALL_CHAIN; events.push({ t, k: "through", i, d: b.d, c: b.c, add: WALL_CHAIN }); }
-      let c = b.c, m = b.m;
-      if (cell?.crate && cell.ice && !thawed.has(i) && c !== "r") {   // ice: the first hit only thaws it, unless the light is red
+      let c = b.c, m = b.m; const hue = c === "w" && can("heat") ? "r" : c;   // Heat Beam: white light counts as red
+      if (cell?.crate && cell.ice && !thawed.has(i) && hue !== "r" && !can("heat")) {   // ice: the first hit only thaws it, unless the light is red
         thawed.add(i); events.push({ t, k: "thaw", i, d: b.d, c }); outs.push([b.d, c]);
       } else if (cell?.crate) {
         let v = cell.v * m;
-        if (cell.crate === c && c !== "w") v *= 2;
-        if (has("customs")) v = c === "w" ? 0 : v * 2;
-        if (plan.heads) v *= payOf(plan, i);
-        v = Math.ceil(v); m = 1; thawed.add(i);
+        if (cell.crate === hue && hue !== "w") v *= 2;
+        if (has("customs")) v = hue === "w" ? 0 : v * 2;
+        v = Math.ceil(worth(i, v)); m = 1; thawed.add(i);
         cargo += v; litCrates.add(i);
-        events.push({ t, k: "crate", i, d: b.d, c, v, match: cell.crate === c && c !== "w" });
+        events.push({ t, k: "crate", i, d: b.d, c, v, match: cell.crate === hue && hue !== "w" });
         outs.push([b.d, c]);
       } else if (cell?.glass) {
         const g = cell.glass;
@@ -212,7 +249,7 @@ export function simulate(s) {
           continue;
         }
       } else {
-        if (!wall) events.push({ t, k: "pass", i, d: b.d, c });
+        if (!wall && events.at(-1)?.k !== "smash") events.push({ t, k: "pass", i, d: b.d, c });
         outs.push([b.d, c]);
       }
       for (const [d, col] of outs) {
@@ -222,12 +259,17 @@ export function simulate(s) {
     }
     beams = next; t++;
   }
+  // Fog Lamp: crates right beside the light, but not in it, pay half.
+  if (can("fog")) {
+    const near = new Map(); for (const e of events) if (/pass|glass|crate|through|smash|thaw/.test(e.k)) { const x = e.i % SIZE, y = Math.floor(e.i / SIZE); DX.forEach((dx, d) => { const X = x + dx, Y = y + DY[d], j = at(X, Y); if (inside(X, Y) && cells[j]?.crate && !cells[j].ice && !litCrates.has(j) && !near.has(j)) near.set(j, e.t); }); }
+    for (const [i, t] of near) { const v = Math.ceil(worth(i, cells[i].v / 2)); cargo += v; events.push({ t, k: "fog", i, v }); } events.sort((a, b) => a.t - b.t);
+  }
   let factor = 1;
   if (has("jit")) factor = isLastShot(s) ? 3 : 0.5;
   if (plan.half) factor /= 2;
   const ends = events.filter(e => e.k === "exit" || e.k === "wall").length;   // how many beams the shot ends in
   const total = Math.max(1, Math.ceil(chain * factor));
-  return { events, cargo, rawChain: chain, chain: total, factor, score: cargo * total, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], thawed: [...thawed].filter(i => cells[i].ice), ends };
+  return { events, cargo, rawChain: chain, chain: total, factor, score: cargo * total, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], thawed: [...thawed].filter(i => cells[i].ice), broken: [...gone], ends };
 }
 function step(next, events, x, y, d, c, m, t, wrap) {
   let nx = x + DX[d], ny = y + DY[d];
@@ -240,26 +282,38 @@ function step(next, events, x, y, d, c, m, t, wrap) {
 }
 
 /* ---------- A run ---------- */
-// phase: "play" | "won" (order beaten, coins shown) | "shop" | "lost" | "champion"
-export function newRun(seed) {
-  const r = rng(`${seed}/bosses`);
+// phase: "play" | "won" (order beaten, coins shown) | "missed" (a bonus fight lost) | "shop" | "map" (choose the next area) | "lost" | "champion"
+// start: the powers owned, a colon, then the powers taken along, one letter each. "*" for the owned ones opens every area.
+export const startText = ({ own = [], powers = [], fair }) => `${fair ? "*" : POWERS.filter(p => own.includes(p)).map(p => LETTER[p]).join("")}:${POWERS.filter(p => powers.includes(p)).map(p => LETTER[p]).join("")}`;
+export function readStart(text = "") {
+  const [a = "", b = "", more] = String(text).split(":"), list = q => POWERS.filter(p => q.includes(LETTER[p])), fair = a === "*", own = fair ? [] : list(a), powers = list(b);
+  return more !== undefined || (!fair && a.length !== own.length) || b.length !== powers.length || powers.length > CARRY || (!fair && powers.some(p => !own.includes(p))) ? null : { own, powers, fair };
+}
+export function newRun(seed, start = "") {
+  const from = readStart(start); if (!from) return null;
   const s = {
     v: RULES_VERSION, seed, order: 0, phase: "play", coins: START_COINS, deck: START_DECK.slice(), permits: [],
-    bosses: shuffle(r, BOSSES).slice(0, 3), total: 0, best: 0, fires: 0,
+    own: from.own, powers: from.powers, fair: from.fair ? 1 : 0, area: "warehouse", route: ["warehouse"], beaten: [], bonus: 0, total: 0, best: 0, fires: 0,
   };
-  return startOrder(s);
+  const r = rng(`${seed}/ray`); s.ray = (s.fair || s.own.length) && r() < 0.4 ? 1 + Math.floor(r() * 2) : 0;   // Runaway Ray stops some runs on the way to the second or third area
+  meetBoss(s); return startOrder(s);
 }
-export const bossOf = s => (isBoss(s.order) ? s.bosses[zoneOf(s.order)] : null);
-export const targetOf = s => s.goal || TARGETS[s.order];   // goal: only the tutorial sets its own
+// A guest boss sometimes stands in, but only once the area's own boss has given up his power. Everyone meets him first.
+function meetBoss(s) {
+  const A = AREAS[s.area], r = rng(`${s.seed}/guest/${s.area}`), met = s.fair || s.own.includes(A.power); s.boss = met && A.guests.length && r() < (A.guests.length > 1 ? 0.6 : 0.45) ? pick(r, A.guests) : A.boss;
+}
+export const bossOf = s => (s.bonus ? "ray" : isBoss(s.order) ? s.boss : null);
+export const targetOf = s => s.goal || TARGETS[s.order - (s.bonus ? 1 : 0)];   // goal: only the tutorial sets its own. Ray asks for what the last boss did
 
 function startOrder(s) {
-  s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = SWAPS; s.placed = 0; s.n = 0;
-  s.board = makeBoard(s.seed, s.order);
+  const tag = s.order + (s.bonus ? "ray" : ""); s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = SWAPS; s.placed = 0; s.n = 0;
+  s.twin = 0; s.spent = [];                              // spent: powers already used in this order
+  s.board = makeBoard(s.seed, s.order, s.bonus ? "ray" : s.area);
   s.seen = [];                                           // crates lit so far, for the boss that hides colours
   s.handSize = HAND; s.held = [];                        // held: pieces a boss has taken from the hand until the next shot
-  s.pile = shuffle(rng(`${s.seed}/deck/${s.order}`), s.deck);
+  s.pile = shuffle(rng(`${s.seed}/deck/${tag}`), s.deck);
   // Mystery load: one of the first eight pieces dealt becomes any glass you like.
-  if (s.permits.includes("mystery")) s.pile[Math.floor(rng(`${s.seed}/mystery/${s.order}`)() * Math.min(8, s.pile.length))] = "any";
+  if (s.permits.includes("mystery")) s.pile[Math.floor(rng(`${s.seed}/mystery/${tag}`)() * Math.min(8, s.pile.length))] = "any";
   s.hand = [];
   refill(s); makePlan(s);
   s.turn = [];                                           // moves since the last shot, for undo
@@ -272,12 +326,14 @@ function startOrder(s) {
 // heads and lit: columns that pay double or half. ice: crates just frozen. bricks: squares just walled. dark: colours hidden.
 // short: how much of the light's path is hidden. dock: where the train goes after this shot. half: multiplier halved. as: the boss it copies.
 export const payOf = (plan, i) => { const k = plan.heads.indexOf(i % SIZE); return k < 0 ? 1 : k === plan.lit ? 2 : 0.5; };
+const rate = (s, i) => (s.plan?.heads ? payOf(s.plan, i) : 1) * (flooded(s) && i >= SIZE * (SIZE - 1) ? 0.5 : 1);   // Cerberus's columns, and the tide
+export const worthOf = (s, i) => Math.ceil(s.board.cells[i].v * rate(s, i));   // what a crate pays now, in plain light
 export const canPlace = (s, i) => i >= 0 && i < SIZE * SIZE && !s.board.cells[i] && !s.plan?.walls?.includes(i) && !s.plan?.locks?.includes(i);
 export const canTurn = (s, i) => { const c = s.board.cells[i]; return !!c?.glass && GLASS[c.glass].rot > 1 && !c.jam; };
 const noMirror = s => !!s.plan?.nomirror;
 function makePlan(s) {
   const id = bossOf(s), was = s.plan; s.plan = null; if (!id) return;
-  const mad = s.score >= targetOf(s) / 2, p = { id, mad: mad ? 1 : 0 }; s.plan = p; MOVES[id](s, p, mad, rng(`${s.seed}/move/${s.order}/${s.shot}`), was);
+  const mad = s.score >= targetOf(s) / 2, p = { id, mad: mad ? 1 : 0 }; s.plan = p; MOVES[id](s, p, mad, rng(`${s.seed}/move/${id}/${s.order}/${s.shot}`), was);
 }
 const cellsWhere = (s, f) => s.board.cells.flatMap((c, i) => (f(c, i) ? [i] : []));
 const hold = (s, p, list) => { p.took = list.map(k => s.hand[k]); s.held.push(...p.took); s.hand = s.hand.filter((_, k) => !list.includes(k)); };
@@ -301,9 +357,25 @@ const MOVES = {
     if (mad) { const i = cellsWhere(s, c => c?.glass).sort((a, b) => s.board.cells[b].n - s.board.cells[a].n)[0]; if (i !== undefined) { p.nest = s.board.cells[i].glass; p.from = i; s.board.cells[i] = null; } }
   },
   midnight(s, p, mad) { p.dark = 1; if (mad) p.short = 2; },
+  // Bricks up empty squares for the rest of the order. Never the first two in front of the train.
+  brick(s, p, mad, r) { const keep = lineOf(s.board.dock).slice(0, 2), free = cellsWhere(s, (c, i) => !c && !keep.includes(i)); p.bricks = free.length > 9 ? shuffle(r, free).slice(0, mad ? 2 : 1) : []; for (const i of p.bricks) s.board.cells[i] = { wall: 1, brick: 1 }; },
+  // Three heads, three columns. The lit one moves on each shot; from half health the columns change too.
+  cerberus(s, p, mad, r, was) {
+    const full = x => [0, 1, 2, 3, 4].some(y => s.board.cells[at(x, y)]?.crate); if (was?.heads && !mad) { p.heads = was.heads; p.lit = (was.lit + 1) % 3; return; }
+    const cols = shuffle(r, [0, 1, 2, 3, 4]), first = cols.find(x => full(x) && !(was?.heads && was.heads[was.lit] === x)) ?? cols[0]; p.heads = [first, ...cols.filter(x => x !== first).slice(0, 2)].sort(); p.lit = p.heads.indexOf(first);
+  },
+  // Freezes two crates; from half health, every crate in the fullest row.
+  ymir(s, p, mad, r) {
+    const bare = cellsWhere(s, c => c?.crate && !c.ice); p.ice = shuffle(r, bare).slice(0, 2);
+    if (mad) { const n = [0, 1, 2, 3, 4].map(y => bare.filter(i => Math.floor(i / SIZE) === y).length), most = Math.max(...n); if (most) { p.row = pick(r, [0, 1, 2, 3, 4].filter(y => n[y] === most)); p.ice = bare.filter(i => Math.floor(i / SIZE) === p.row); } }
+    p.ice.sort((a, b) => a - b); for (const i of p.ice) s.board.cells[i].ice = 1;
+  },
+  // Every other shot counts for half. From half health he also borrows a move from a boss beaten on this run.
+  director(s, p, mad, r, was) { if (s.shot % 2 === 0) p.half = 1; const from = s.beaten.filter(b => b !== "ray"); if (mad && from.length) { p.as = from[s.shot % from.length]; MOVES[p.as](s, p, false, r, was); } },
   // The train rolls along its side after this shot, past any walls.
-  ray(s, p, mad) { const d = { ...s.board.dock }; for (let k = mad ? 2 : 1; k > 0; k--) do d.i = (d.i + 1) % SIZE; while (s.board.cells[at(...dockCell(d))]?.wall); p.dock = d; },
+  ray(s, p, mad) { rollOn(s, p, mad); },
 };
+function rollOn(s, p, two) { const d = { ...s.board.dock }; for (let k = two ? 2 : 1; k > 0; k--) do d.i = (d.i + 1) % SIZE; while (s.board.cells[at(...dockCell(d))]?.wall); p.dock = d; }
 
 function refill(s) { while (s.hand.length < s.handSize && s.pile.length) s.hand.push(s.pile.shift()); }
 
@@ -317,10 +389,15 @@ export function makeShop(s) {
 export const sellPrice = id => Math.max(1, Math.floor(PERMITS[id].cost / 2));
 
 const clone = s => JSON.parse(JSON.stringify(s));
+export const facing = dock => ({ side: (dock.side + 2) % 4, i: dock.i });
+// Switch Key: the train comes in on another side, at the same place or the next one with no wall in front.
+export function dockAt(s, side) { for (let k = 0; k < SIZE; k++) { const d = { side, i: (s.board.dock.i + k) % SIZE }; if (!s.board.cells[at(...dockCell(d))]?.wall) return d; } return null; }
+export const canUse = (s, p) => s.phase === "play" && s.powers.includes(p) && !s.spent.includes(p);
 
 // Moves are short arrays, so a whole run is small enough to send with a score:
 // ["p",hand,cell,(glass)] place  ["t",cell] turn  ["s"] swap  ["f"] fire  ["o"] open shop
-// ["b",item] buy  ["r"] new stock  ["x",deck index] scrap  ["v",permit index] sell  ["n"] next order
+// ["b",item] buy  ["r"] new stock  ["x",deck index] scrap  ["v",permit index] sell  ["n"] next order  ["g",area] go to an area
+// ["k",side] Switch Key  ["w"] Twin Headlight
 export function act(state, move) {
   const s = clone(state), [k, a, b, c] = move;
   if (s.phase === "play") {
@@ -349,11 +426,16 @@ export function act(state, move) {
       s.swaps--; s.turn = [];
       return s;
     }
+    if (k === "k") {
+      const d = canUse(s, "key") && a >= 0 && a < 4 && a !== s.board.dock.side ? dockAt(s, a) : null; if (!d) return null;
+      s.board.dock = d; s.spent.push("key"); if (s.plan?.dock) rollOn(s, s.plan, s.plan.mad && !s.plan.as); s.turn.push(move); return s;
+    }
+    if (k === "w") { if (!canUse(s, "twin")) return null; s.twin = 1; s.spent.push("twin"); s.turn.push(move); return s; }
     if (k === "f") return fire(s);
     return null;
   }
-  if (s.phase === "won") {
-    if (k !== "o") return null;
+  if (s.phase === "won" || s.phase === "missed") {
+    if (k !== "o") return null; if (s.bonus) { s.bonus = 0; return startOrder(s); }
     s.phase = "shop"; s.shop = null; s.shop = makeShop(s);
     return s;
   }
@@ -371,7 +453,11 @@ export function act(state, move) {
       s.coins -= SCRAP_COST; s.deck.splice(a, 1); s.shop.scraps++; return s;
     }
     if (k === "v") { const p = s.permits[a]; if (!p) return null; s.permits.splice(a, 1); s.coins += sellPrice(p); return s; }
-    if (k === "n") { s.order++; s.shop = null; return startOrder(s); }
+    if (k === "n") { s.shop = null; if (s.order % 3 === 2) { s.phase = "map"; return s; } s.order++; return startOrder(s); }
+  }
+  if (s.phase === "map" && k === "g") {
+    if (!nextAreas(s).includes(a)) return null;
+    s.order++; s.area = a; s.route.push(a); meetBoss(s); s.bonus = s.ray === zoneOf(s.order) ? 1 : 0; return startOrder(s);
   }
   return null;
 }
@@ -381,22 +467,30 @@ function fire(s) {
   s.score += res.score; s.total += res.score; s.best = Math.max(s.best, res.score); s.fires++;
   for (const c of cells) if (c?.glass === "safety") c.stock += SAFETY_STEP;
   if (has("fragile")) for (const i of res.glassHit) cells[i] = null;
-  for (const i of res.thawed) delete cells[i].ice;
+  for (const i of res.thawed) delete cells[i].ice; for (const i of res.broken) if (cells[i]?.wall) cells[i] = null;
+  s.twin = 0;
   s.seen = [...new Set([...s.seen, ...res.litCrates])];
   s.shot++; s.placed = 0; s.turn = [];
   s.last = { score: res.score, cargo: res.cargo, chain: res.chain };
   if (s.score >= targetOf(s)) {
     const left = Math.max(0, shotsAllowed(s) - s.shot);
-    s.reward = { base: REWARD[s.order % 3], shots: left * SHOT_BONUS, left };
-    s.coins += s.reward.base + s.reward.shots;
-    s.phase = s.order === ORDERS - 1 ? "champion" : "won";
+    s.reward = { base: s.bonus ? BONUS : REWARD[s.order % 3], shots: left * SHOT_BONUS, left };
+    s.coins += s.reward.base + s.reward.shots; s.phase = "won";
+    if (bossOf(s)) s.beaten.push(bossOf(s));
+    if (!s.bonus && isBoss(s.order)) {
+      const p = AREAS[s.area].power; if (p && !s.fair && !s.own.includes(p)) { s.own.push(p); if (s.powers.length < CARRY) s.powers.push(p); }   // a new power works at once
+      if (s.order === LAST || (zoneOf(s.order) === 2 && !opened(s, "tower"))) s.phase = "champion";
+    }
     return s;
   }
   if (s.shot >= shotsAllowed(s)) {
     if (has("overtime")) { s.permits.splice(s.permits.indexOf("overtime"), 1); s.extra = 1; s.usedOvertime = s.order + 1; }
-    else { s.phase = "lost"; return s; }
+    else { s.phase = s.bonus ? "missed" : "lost"; return s; }
   }
   for (const c of cells) if (c) delete c.jam;
+  // The area's danger: hot squares melt glass, points and the Clock Tower turn it and jam it for one shot.
+  for (const i of s.board.hot || []) if (cells[i]?.glass) cells[i] = null;
+  for (const i of s.board.turn ? cells.keys() : s.board.points || []) if (canTurn(s, i)) { cells[i].rot = (cells[i].rot + 1) % GLASS[cells[i].glass].rot; cells[i].jam = 1; }
   if (plan?.dock) s.board.dock = plan.dock;
   if (plan?.nest && res.ends >= 3) s.held.push(plan.nest);   // three beams win the stolen piece back
   s.hand.push(...s.held); s.held = [];
@@ -405,8 +499,8 @@ function fire(s) {
 }
 
 // Undo is worked out by replaying the turn from its start, so it can never leave anything behind.
-export function replay(seed, moves) {
-  let s = newRun(seed);
+export function replay(seed, moves, start) {
+  let s = newRun(seed, start); if (!s) return null;
   for (const m of moves) { const n = act(s, m); if (!n) return null; s = n; }
   return s;
 }
@@ -429,4 +523,5 @@ export function readCode(text) {
   const score = dec(body.slice(6));
   return Number.isNaN(score) || Number.isNaN(dec(body.slice(0, 6))) ? null : { seed: body.slice(0, 6), score };
 }
+export const dailyStart = () => "*:";                     // the daily run and challenge codes: every area is open
 export const dailySeed = day => seedFrom(hash("bright-freight/daily/" + RULES_VERSION + "/" + day));

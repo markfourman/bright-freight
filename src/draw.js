@@ -138,9 +138,22 @@ export function ice(x, X, Y, S) {   // over a frozen crate
   x.fillStyle = "#e4f8ff"; x.strokeStyle = INK; x.lineWidth = 5 * u; x.beginPath(); x.moveTo(-40 * u, 40 * u); for (const [a, b] of [[-34, 58], [-26, 44], [-14, 54], [-4, 43], [12, 60], [22, 44], [32, 52], [40, 40]]) x.lineTo(a * u, b * u); x.closePath(); x.stroke(); x.fill(); flake(x, 27 * u, -31 * u, 13 * u); x.restore();
 }
 export function flake(x, X, Y, r) { x.save(); x.translate(X, Y); x.lineCap = "round"; for (const [w, c] of [[0.75, INK], [0.32, "#ffffff"]]) { x.lineWidth = r * w; x.strokeStyle = c; x.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; x.moveTo(-Math.cos(a) * r, -Math.sin(a) * r); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.stroke(); } x.restore(); }
-export function turnSign(x, X, Y, r, a = 1) {   // two arrows chasing each other: this turns
+export function turnSign(x, X, Y, r, a = 1, tone = "#ffb44a") {   // two arrows chasing each other: this turns
   x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round"; x.globalAlpha *= a;
-  for (const [w, c] of [[0.62, INK], [0.27, "#ffb44a"]]) { x.lineWidth = r * w; x.strokeStyle = c; for (const h of [0, Math.PI]) { x.save(); x.rotate(h); x.beginPath(); x.arc(0, 0, r, -2.5, -0.35); x.stroke(); x.beginPath(); x.moveTo(r * 0.52, -r * 0.42); x.lineTo(r * 0.97, -r * 0.3); x.lineTo(r * 1.08, -r * 0.78); x.stroke(); x.restore(); } } x.restore();
+  for (const [w, c] of [[0.62, INK], [0.27, tone]]) { x.lineWidth = r * w; x.strokeStyle = c; for (const h of [0, Math.PI]) { x.save(); x.rotate(h); x.beginPath(); x.arc(0, 0, r, -2.5, -0.35); x.stroke(); x.beginPath(); x.moveTo(r * 0.52, -r * 0.42); x.lineTo(r * 0.97, -r * 0.3); x.lineTo(r * 1.08, -r * 0.78); x.stroke(); x.restore(); } } x.restore();
+}
+// Marks of the areas' dangers, painted on the paving under the pieces.
+export function hot(x, X, Y, S) {   // a glowing plate that melts glass
+  const u = S / 100, g = x.createRadialGradient(X, Y, 4 * u, X, Y, 50 * u); g.addColorStop(0, "#b8401c"); g.addColorStop(0.6, "#6e2114"); g.addColorStop(1, "#3c1512"); x.save(); x.lineJoin = "round"; x.lineCap = "round"; rr(x, X - 43 * u, Y - 43 * u, 86 * u, 86 * u, 10 * u); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = g; x.fill();
+  x.translate(X, Y); for (const [w, c] of [[13, "rgba(255,120,40,.35)"], [6, "#ffb347"]]) { x.strokeStyle = c; x.lineWidth = w * u; x.beginPath(); for (const k of [-22, 0, 22]) { x.moveTo(-28 * u, k * u); x.bezierCurveTo(-12 * u, (k - 12) * u, 12 * u, (k + 12) * u, 28 * u, k * u); } x.stroke(); } x.restore();
+}
+export function flame(x, X, Y, r) { x.save(); x.translate(X, Y); x.lineJoin = "round"; const p = k => { x.beginPath(); x.moveTo(0, -r * 1.15 * k); x.quadraticCurveTo(r * 0.95 * k, -r * 0.2 * k, r * 0.66 * k, r * 0.5); x.quadraticCurveTo(0, r * 1.15, -r * 0.66 * k, r * 0.5); x.quadraticCurveTo(-r * 0.95 * k, 0, -r * 0.3 * k, -r * 0.35 * k); x.quadraticCurveTo(-r * 0.1 * k, -r * 0.5 * k, 0, -r * 1.15 * k); x.closePath(); }; p(1); x.lineWidth = r * 0.42; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ff7a2c"; x.fill(); p(0.52); x.fillStyle = "#ffe27a"; x.fill(); x.restore(); }
+export function points(x, X, Y, S) {   // a round plate with crossed rails: glass here turns after a shot
+  const u = S / 100; x.save(); x.translate(X, Y); x.beginPath(); x.arc(0, 0, 42 * u, 0, TAU); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#6d5a86"; x.fill(); x.lineCap = "round"; for (const [w, c] of [[13, INK], [6, "#cfd8e4"]]) { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); x.moveTo(-24 * u, -24 * u); x.lineTo(24 * u, 24 * u); x.moveTo(24 * u, -24 * u); x.lineTo(-24 * u, 24 * u); x.stroke(); } x.beginPath(); x.arc(0, 0, 15 * u, 0, TAU); x.fillStyle = "#6d5a86"; x.fill(); x.restore(); turnSign(x, X, Y, 15 * u, 1, "#d9c2ff");
+}
+export function tide(x, X, Y, w, S, full) {   // full: the row is under water. Otherwise it laps at the edge, about to rise
+  const u = S / 100, top = full ? 6 * u : 72 * u, wave = y => { x.moveTo(X, Y + y); for (let k = 0; k < w / (20 * u) - 0.01; k++) x.quadraticCurveTo(X + (k * 20 + 10) * u, Y + y + (k % 2 ? 9 : -9) * u, X + (k + 1) * 20 * u, Y + y); }; x.save(); x.beginPath(); x.rect(X, Y - 10 * u, w, S + 10 * u); x.clip(); x.beginPath(); wave(top); x.lineTo(X + w, Y + S); x.lineTo(X, Y + S); x.closePath(); x.fillStyle = full ? "rgba(26,140,176,.5)" : "rgba(26,140,176,.75)"; x.fill();
+  x.lineJoin = "round"; for (const [lw, c] of [[9, INK], [4.5, "#c9f4ff"]]) { x.beginPath(); wave(top); x.lineWidth = lw * u; x.strokeStyle = c; x.stroke(); } if (full) { x.beginPath(); wave(80 * u); x.lineWidth = 3 * u; x.strokeStyle = "rgba(201,244,255,.55)"; x.stroke(); } x.restore();
 }
 export function claw(x, X, Y, S) { const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; for (const m of [1, -1]) { x.save(); x.scale(m, 1); x.beginPath(); x.moveTo(3 * u, 40 * u); x.quadraticCurveTo(44 * u, 26 * u, 34 * u, -22 * u); x.quadraticCurveTo(28 * u, -40 * u, 8 * u, -40 * u); x.quadraticCurveTo(22 * u, -20 * u, 12 * u, 0); x.quadraticCurveTo(8 * u, 14 * u, 3 * u, 18 * u); x.closePath(); x.lineWidth = 9 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = m > 0 ? "#e2572f" : "#c8431f"; x.fill(); x.restore(); } x.restore(); }
 export function feather(x, X, Y, S) { const u = S / 100; x.save(); x.translate(X, Y); x.rotate(0.6); x.lineJoin = "round"; x.beginPath(); x.moveTo(0, 40 * u); x.quadraticCurveTo(-26 * u, 0, 0, -42 * u); x.quadraticCurveTo(26 * u, 0, 0, 40 * u); x.lineWidth = 8 * u; x.strokeStyle = "#f3ead6"; x.stroke(); x.fillStyle = "#23233c"; x.fill(); x.strokeStyle = "#8fa3d8"; x.lineWidth = 3.5 * u; x.beginPath(); x.moveTo(0, 44 * u); x.lineTo(0, -30 * u); for (const k of [-16, 0, 16]) { x.moveTo(0, (k + 8) * u); x.lineTo(-11 * u, (k - 5) * u); x.moveTo(0, (k + 8) * u); x.lineTo(11 * u, (k - 5) * u); } x.stroke(); x.restore(); }
@@ -233,6 +246,16 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "midnight": A(0, 0, 13); x.beginPath(); x.moveTo(-31 * u, 0); x.quadraticCurveTo(0, -36 * u, 31 * u, 0); x.quadraticCurveTo(0, 36 * u, -31 * u, 0); x.stroke(); L([-24, 24], [24, -24]); break;
     case "pinch": claw(x, 0, 0, 76 * u); break;
     case "ray": L([-26, 0], [26, 0], null, [-15, -11], [-26, 0], [-15, 11], null, [15, -11], [26, 0], [15, 11]); break;
+    case "cerberus": for (const k of [-1, 1]) { x.globalAlpha = 0.55; B(k * 24 - 8, -24, 16, 48, 1); } x.globalAlpha = 1; x.fillStyle = "#ffd35c"; B(-9, -30, 18, 60, 1); break;
+    case "ymir": flake(x, 0, 0, 27 * u); break;
+    case "brick": x.lineWidth = 5 * u; for (const [a, b, w] of [[-30, -25, 34], [8, -25, 22], [-30, -7, 18], [-8, -7, 38], [-30, 11, 34], [8, 11, 22]]) B(a, b, w, 14, 1); break;
+    case "director": A(0, 0, 28); T("½", 36); break;
+    // lamp powers
+    case "ram": B(8, -28, 20, 16, 1); B(8, 12, 20, 16, 1); L([-30, 0], [26, 0], null, [12, -13], [27, 0], [12, 13]); break;
+    case "key": A(-15, 0, 13); L([-2, 0], [29, 0], [29, 13], null, [16, 0], [16, 11]); break;
+    case "fog": L([-30, 0], [30, 0]); x.globalAlpha = 0.75; for (const k of [-19, 19]) for (const h of [-20, 0, 20]) A(h, k, 5, 0, TAU, 1); x.globalAlpha = 1; break;
+    case "heat": flame(x, 0, 2 * u, 27 * u); break;
+    case "twin": L([-31, -11], [2, -11], null, [-9, -21], [3, -11], [-9, -1]); L([31, 13], [-2, 13], null, [9, 3], [-3, 13], [9, 23]); break;
     case "spike": A(0, 0, 22, -2.6, 2.0); L([-30, -22], [-19, -11], [-7, -23]); break;
   }
   x.restore();
