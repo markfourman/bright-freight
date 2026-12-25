@@ -8,7 +8,10 @@
 - No Android build until Mark has given feedback on the web version and says to start.
 - `src/rules.js` never touches the screen, the clock or `Math.random`. The same seed and moves must always give the same score, or saved games, challenge codes and leaderboard checks break. After release, changing a rule changes old codes.
 - Every word lives in `src/lang/en.js`, `fr.js` and `ru.js`, with the same keys. Leave 40% extra room for French and Russian.
-- Nothing may cover the board while placing. Messages take the place of the hint line, or of the heading in a sheet.
+- Dragging: the square under the finger is the one that counts (tested on 12 phone sizes, both hands). The piece is drawn large on the board (`marker.big` in `view.js`) with its row and column lit. "Short reach" (`set.reach`, off) is the old way: small slides steer the marker.
+- New glass may go on top of glass from an earlier shot (`covers` in `rules.js`; `cell.old` is set when firing). Never on jammed, locked or boarded squares, or on the same piece. The old piece stays in the deck. Taught once, outside boss fights (`overHelps`).
+- New stock costs 1 more each time in the same shop: use `rerollCost`. `weakest` picks the piece the shop suggests removing.
+- Nothing may cover the board while placing, apart from the piece being dragged. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
 - A run is ten orders: three areas of three, then the Director. `AREAS` in `rules.js` says who guards each area, what opens it and where it leads. `s.area` is the area, `s.boss` who is met there. After an area's boss comes the shop, then the phase `map`. With the Clock Tower sealed, the run is won at the third boss.
@@ -55,6 +58,7 @@
 | File | Job |
 |---|---|
 | `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
+| `docs/ANDROID.md` | The plan for the Android app. Nothing is built yet |
 | `tools/shots.mjs` | Takes the Play Store screenshots |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
@@ -99,7 +103,7 @@ Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cl
 Changed because of the auto-player's results or Mark's later message:
 
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
-- Targets are in `TARGETS` in `rules.js` (70 to 5,000 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
+- Targets are in `TARGETS` in `rules.js` (70 to 5,600 over ten orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
 - Lamp powers are weaker than in `docs/ADVENTURE.md`, so no pair wins far more than the rest: the second headlight adds cargo but no multiplier (not from walls either) and breaks no walls, Customs still sees Heat Beam light as white, and Ram Beam adds 3 multiplier so it is not the weakest.
 - Shop numbers were set by playing the same run twice, with a permit or with its price in coins (`docs/balance.md`). Night shift no longer costs a shot: it adds two walls to each order and 7 multiplier per wall passed (10 for the first with the Ram Beam, which breaks nothing then). Mystery load is one of the first 12 pieces. Fragile adds 4. Return lanes let light through as well with Backhaul. Full truckload adds 9. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.

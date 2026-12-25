@@ -14,7 +14,7 @@ test("leaving out full turns never changes the score", () => { const r = R.rng("
 
 test("a run saved by the last version goes on, and undo still works", async () => {
   let s = R.newRun("BCBQSM", "r:r"); const e = s.board.cells.findIndex(c => !c); s = { ...R.act(s, ["p", 0, e]), v: R.RULES_VERSION - 1 }; const r = carryOver(JSON.parse(JSON.stringify({ seed: "BCBQSM", start: "r:r", mode: "free", moves: [["p", 0, e]], s, done: false })), R.RULES_VERSION);
-  assert.ok(goodRun(r, R.RULES_VERSION)); assert.deepEqual([r.s.board, r.s.hand, r.moves.length, R.canUndo(r.s)], [s.board, s.hand, 0, false]); let n = r.s; for (let i = 0; i < 40 && !["lost", "champion"].includes(n.phase); i++) { const m = n.phase === "play" ? ["f"] : n.phase === "shop" ? ["n"] : n.phase === "map" ? ["g", R.nextAreas(n)[0]] : ["o"]; n = R.act(n, m); assert.ok(n, m[0]); } assert.equal(carryOver({ ...r, s: { ...r.s, v: 4 } }, R.RULES_VERSION), null); assert.equal(carryOver(null, R.RULES_VERSION), null);
+  assert.ok(goodRun(r, R.RULES_VERSION)); s.board.cells[e].old = 1; assert.deepEqual([r.s.board, r.s.hand, r.moves.length, R.canUndo(r.s)], [s.board, s.hand, 0, false]); let n = r.s; for (let i = 0; i < 40 && !["lost", "champion"].includes(n.phase); i++) { const m = n.phase === "play" ? ["f"] : n.phase === "shop" ? ["n"] : n.phase === "map" ? ["g", R.nextAreas(n)[0]] : ["o"]; n = R.act(n, m); assert.ok(n, m[0]); } assert.equal(carryOver({ ...r, s: { ...r.s, v: 4 } }, R.RULES_VERSION), null); assert.equal(carryOver(null, R.RULES_VERSION), null);
 });
 test("every lost run gets a tip that is true", async () => {
   const { tipFor } = await import("../src/tips.js"), { playRun } = await import("../src/bot.js"), { LANGS } = await import("../src/text.js"), seen = new Set(); let last = "";

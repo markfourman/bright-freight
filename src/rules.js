@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -68,15 +68,16 @@ export const AREAS = {
 };
 export const AREA_IDS = Object.keys(AREAS);
 
-export const TARGETS = [70, 100, 160, 320, 520, 850, 1400, 2200, 3600, 5000];
-export const EASY = [50, 75, 110, 220, 350, 560, 920, 1420, 2200, 3000];   // the Relaxed ride
+export const TARGETS = [70, 110, 160, 350, 580, 900, 1450, 2350, 3900, 5600];
+export const EASY = [50, 80, 110, 240, 385, 600, 950, 1500, 2350, 3200];   // the Relaxed ride
 
 export const START_DECK = ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "green", "blue", "express", "double"];
 export const START_COINS = 3;
 export const REWARD = [4, 5, 7];       // order 1, order 2, boss
 export const BONUS = 8;                // Runaway Ray's bonus fight
 export const SHOT_BONUS = 2;           // each unused shot
-export const REROLL_COST = 1;
+export const REROLL_COST = 1;          // one more each time it is used in the same shop
+export const rerollCost = s => REROLL_COST + (s.shop?.rolls || 0);
 export const SCRAP_COST = 2;
 export const SAFETY_STEP = 10;
 export const RAM_CHAIN = 3;            // Ram Beam: the wall it breaks
@@ -141,10 +142,10 @@ function makeBoard(seed, order, area) {
     const r = rng(`${seed}/board/${order}/${area}/${attempt}`);
     const cells = Array(SIZE * SIZE).fill(null);
     const dock = { side: Math.floor(r() * 4), i: 1 + Math.floor(r() * 3) };
-    const wallCount = area === "warehouse" && order === 2 ? 2 : 1;
+    const pallet = area === "warehouse" && order === 2, wallCount = 1;   // King Pallet boards up a row as well, so his own board is emptier
     const open = () => cells.flatMap((c, i) => (c ? [] : [i]));
     for (let k = 0; k < wallCount; k++) cells[pick(r, open())] = { wall: 1 };
-    const crates = 6 + (zone > 0 ? 1 : 0);
+    const crates = pallet ? 5 : 6 + (zone > 0 ? 1 : 0);
     for (let k = 0; k < crates; k++) {
       const plain = r() < [0.4, 0.25, 0.1, 0.1][zone];
       const c = plain ? "w" : pick(r, ["r", "g", "b"]);
@@ -336,7 +337,9 @@ function startOrder(s) {
 export const payOf = (plan, i) => { const k = plan.heads.indexOf(i % SIZE); return k < 0 ? 1 : k === plan.lit ? 2 : 0.5; };
 const rate = (s, i) => (s.plan?.heads ? payOf(s.plan, i) : 1) * (flooded(s) && i >= SIZE * (SIZE - 1) ? 0.5 : 1);   // Cerberus's columns, and the tide
 export const worthOf = (s, i) => Math.ceil(s.board.cells[i].v * rate(s, i));   // what a crate pays now, in plain light
-export const canPlace = (s, i) => i >= 0 && i < SIZE * SIZE && !s.board.cells[i] && !s.plan?.walls?.includes(i) && !s.plan?.locks?.includes(i);
+// Glass goes on an empty square, or on top of glass from an earlier shot (cell.old), which breaks. Never on jammed glass, nor on the same piece (g), where it would be wasted.
+export const covers = (c, g) => !!c?.glass && !!c.old && !c.jam && c.glass !== g;
+export const canPlace = (s, i, g) => i >= 0 && i < SIZE * SIZE && (!s.board.cells[i] || covers(s.board.cells[i], g)) && !s.plan?.walls?.includes(i) && !s.plan?.locks?.includes(i);
 export const canTurn = (s, i) => { const c = s.board.cells[i]; return !!c?.glass && GLASS[c.glass].rot > 1 && !c.jam; };
 const noMirror = s => !!s.plan?.nomirror;
 function makePlan(s) {
@@ -394,6 +397,8 @@ export function makeShop(s) {
   const permits = shuffle(r, PERMIT_IDS.filter(p => !s.permits.includes(p))).slice(0, 2);
   return { rolls: k, scraps: s.shop?.scraps || 0, items: [...glass.map(id => ({ kind: "glass", id, cost: GLASS[id].cost })), ...permits.map(id => ({ kind: "permit", id, cost: PERMITS[id].cost }))] };
 }
+// The piece to suggest removing: a mirror while there are more than two, else the plain starting piece there is most of. Taking out a mirror helped most in trial runs (docs/balance.md).
+export const weakest = deck => { const n = g => deck.filter(q => q === g).length; return n("mirror") > 2 ? "mirror" : ["green", "blue", "red", "splitter", "mirror"].filter(n).sort((a, b) => n(b) - n(a))[0] || deck[0]; };
 export const sellPrice = id => Math.max(1, Math.floor(PERMITS[id].cost / 2));
 
 const clone = s => JSON.parse(JSON.stringify(s));
@@ -411,8 +416,9 @@ export function act(state, move) {
   if (s.phase === "play") {
     if (k === "p") {
       let g = s.hand[a];
-      if (!g || s.placed >= PLACE_MAX || !canPlace(s, b)) return null;
+      if (!g || s.placed >= PLACE_MAX) return null;
       if (g === "any") { if (!GLASS[c] || (c === "mirror" && noMirror(s))) return null; g = c; }
+      if (!canPlace(s, b, g)) return null;
       s.hand.splice(a, 1);
       s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(g === "safety" ? { stock: 0 } : {}), ...(s.plan?.cols?.includes(b % SIZE) ? { jam: 1 } : {}) };
       s.placed++; s.turn.push(move);
@@ -455,7 +461,7 @@ export function act(state, move) {
       if (it.kind === "glass") s.deck.push(...(it.id === "cross" ? ["cross", "cross"] : [it.id])); else { s.permits.push(it.id); if (it.id === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); }   // backhaul comes with a return lane
       return s;
     }
-    if (k === "r") { if (s.coins < REROLL_COST) return null; s.coins -= REROLL_COST; s.shop.rolls++; s.shop = makeShop(s); return s; }
+    if (k === "r") { if (s.coins < rerollCost(s)) return null; s.coins -= rerollCost(s); s.shop.rolls++; s.shop = makeShop(s); return s; }
     if (k === "x") {
       if (s.coins < SCRAP_COST || s.deck.length <= 8 || !(a >= 0 && a < s.deck.length) || s.shop.scraps >= 1) return null;
       s.coins -= SCRAP_COST; s.deck.splice(a, 1); s.shop.scraps++; return s;
@@ -495,7 +501,7 @@ function fire(s) {
     if (has("overtime")) { s.permits.splice(s.permits.indexOf("overtime"), 1); s.extra = 1; s.usedOvertime = s.order + 1; }
     else { s.phase = s.bonus ? "missed" : "lost"; return s; }
   }
-  for (const c of cells) if (c) delete c.jam;
+  for (const c of cells) if (c) { delete c.jam; if (c.glass) c.old = 1; }
   // The area's danger: hot squares melt glass, points and the Clock Tower turn it and jam it for one shot.
   for (const i of s.board.hot || []) if (cells[i]?.glass) cells[i] = null;
   for (const i of s.board.turn ? cells.keys() : s.board.points || []) if (canTurn(s, i)) { cells[i].rot = (cells[i].rot + 1) % GLASS[cells[i].glass].rot; cells[i].jam = 1; }

@@ -251,3 +251,20 @@ test("the Twin Headlight never lowers a score, and adds no multiplier", () => {
 test("the Fog Lamp does not reach into boarded squares, unless light can pass them", () => {
   let shut = 0, night = 0; wild(6000, ["fog"], s => { if (!s.plan?.walls?.length) return; for (const permits of [[], ["night"]]) { const { events, broken } = R.simulate({ ...s, permits }), hit = events.filter(e => e.k === "fog" && s.plan.walls.includes(e.i) && !broken.includes(e.i)).length; if (permits.length) night += hit; else assert.equal(hit, 0); } shut++; }); assert.ok(shut > 100 && night > 0);
 });
+
+test("new glass can go on top of old glass, which breaks", () => {
+  const s0 = R.newRun("7K3QPM"), i = s0.board.cells.findIndex((c, k) => !c && R.canPlace(s0, k)), hand = ["mirror", "red", "mirror", "express", "blue"];
+  let s = R.act({ ...s0, hand, goal: 1e9 }, ["p", 0, i]); assert.equal(R.act(s, ["p", 0, i]), null, "not on glass placed this shot");
+  s = R.act(s, ["f"]); assert.equal(s.board.cells[i].old, 1); const deck = s.deck.slice(), m = s.hand.indexOf("mirror"), k = s.hand.indexOf("red");
+  assert.equal(R.act(s, ["p", m, i]), null, "the same piece would be wasted");
+  for (const stop of [{ jam: 1 }, {}]) { const q = structuredClone(s); Object.assign(q.board.cells[i], stop); if (!stop.jam) q.plan = { locks: [i] }; assert.equal(R.act(q, ["p", k, i]), null, "not when jammed or locked"); }
+  { const q = structuredClone(s); q.plan = { walls: [i] }; assert.equal(R.act(q, ["p", k, i]), null, "not when boarded up"); }
+  const n = R.act(s, ["p", k, i]); assert.equal(n.board.cells[i].glass, "red"); assert.equal(n.placed, 1); assert.deepEqual(n.deck, deck, "the old piece is still in the deck"); assert.ok(R.canUndo(n)); assert.equal(n.pile.length, s.pile.length);
+  assert.equal(R.act(R.act(n, ["f"]), ["p", 0, s.board.cells.findIndex(c => c?.crate)]), null, "never on a crate");
+});
+test("new stock costs one more each time, and starts again in the next shop", () => {
+  let s = { ...R.newRun("7K3QPM"), phase: "won", coins: 6 }; s = R.act(s, ["o"]);
+  for (const [price, left] of [[1, 5], [2, 3], [3, 0]]) { assert.equal(R.rerollCost(s), price); s = R.act(s, ["r"]); assert.equal(s.coins, left); } assert.equal(R.act(s, ["r"]), null);
+  s = R.act({ ...R.act(s, ["n"]), phase: "won", coins: 9 }, ["o"]); assert.equal(R.rerollCost(s), 1);
+});
+test("the shop suggests removing a plain piece", () => { assert.equal(R.weakest(R.START_DECK), "mirror"); assert.equal(R.weakest(["mirror", "mirror", "prism", "red", "red", "red"]), "red"); assert.equal(R.weakest(["prism", "convoy"]), "prism"); });

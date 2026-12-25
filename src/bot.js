@@ -1,5 +1,5 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, BACK_LANES, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, REROLL_COST, simulate, act, targetOf, newRun, canPlace, canTurn, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SIZE, BACK_LANES, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep) {
@@ -10,12 +10,12 @@ function options(s, rand, keep) {
     const kinds = h === "any" ? GLASS_IDS.filter(g => !(g === "mirror" && s.plan?.nomirror)) : [h];
     s.hand.splice(k, 1); s.placed++;
     for (const g of kinds) for (let i = 0; i < SIZE * SIZE; i++) {
-      if (!canPlace(s, i)) continue;
+      if (!canPlace(s, i, g)) continue; const under = cells[i];   // may be old glass, which the new piece replaces
       for (let r = 0; r < (s.plan?.cols?.includes(i % SIZE) ? 1 : GLASS[g].rot); r++) {
         cells[i] = { glass: g, rot: r, n: 99, stock: 0 };
         test(h === "any" ? [["p", k, i, g], ...Array(r).fill(["t", i])] : [["p", k, i], ...Array(r).fill(["t", i])]);
       }
-      cells[i] = null;
+      cells[i] = under;
     }
     s.placed--; s.hand.splice(k, 0, h);
   });
@@ -61,14 +61,14 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
     } else if (s.phase === "won" || s.phase === "missed") go(["o"]);
     else if (s.phase === "map") { const ways = nextAreas(s); go(["g", typeof route === "function" ? route(ways, s) : ways[Math.floor(rand() * ways.length)]]); }
     else {
-      if (gift && s.order === gift.order) { if (gift.permit) { if (!s.permits.includes(gift.permit)) s.permits.push(gift.permit); if (gift.permit === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); s.shop.items.forEach(it => { if (it.id === gift.permit) it.sold = 1; }); } else if (gift.glass) s.deck.push(gift.glass); else s.coins += gift.coins; gift = null; }   // balance tests: the same run with a permit or a piece of glass, or with coins instead
+      if (gift && s.order === gift.order) { if (gift.permit) { if (!s.permits.includes(gift.permit)) s.permits.push(gift.permit); if (gift.permit === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); s.shop.items.forEach(it => { if (it.id === gift.permit) it.sold = 1; }); } else if (gift.glass) s.deck.push(gift.glass); else s.coins += gift.coins || 0; if (gift.cut) { const k = s.deck.indexOf(gift.cut); if (k >= 0) s.deck.splice(k, 1); } gift = null; }   // balance tests: the same run with a permit or a piece of glass, or with coins instead
       for (let tries = 0; tries < 6; tries++) {
         const can = s.shop.items.map((it, i) => ({ it, i })).filter(({ it }) => !it.sold && it.cost <= s.coins && it.id !== ban && (it.kind === "glass" || s.permits.length < PERMIT_MAX));
-        if (!can.length) { if (s.coins >= REROLL_COST + 4 && tries < 5) { go(["r"]); continue; } break; }
+        if (!can.length) { if (s.coins >= rerollCost(s) + 4 && tries < 5) { go(["r"]); continue; } break; }
         let c;
         if (shop === "random") c = can[Math.floor(rand() * can.length)];
         else c = can.sort((a, b) => (shop[b.it.id] ?? 0) - (shop[a.it.id] ?? 0))[0];
-        if (shop !== "random" && (shop[c.it.id] ?? 0) <= 0) { if (s.coins >= REROLL_COST + 4) { go(["r"]); continue; } break; }
+        if (shop !== "random" && (shop[c.it.id] ?? 0) <= 0) { if (s.coins >= rerollCost(s) + 4) { go(["r"]); continue; } break; }
         go(["b", c.i]);
         if (c.it.kind === "permit") log.permits.add(c.it.id); else log.glass[c.it.id] = (log.glass[c.it.id] || 0) + 1;
       }

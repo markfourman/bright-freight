@@ -16,7 +16,7 @@ import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
 const EMAIL = "markfourman@proton.me";
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", ride: "normal", learned: false };
+const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, reach: false, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", ride: "normal", learned: false };
 const CHOICES = { lang: Object.keys(LANGS), quality: ["auto", "low", "medium", "high"], theme: ["cream", "night"], hand: ["left", "right"], ride: ["normal", "relaxed"] };
 let set = goodSettings(store.get("set", null), DEF, CHOICES);
 const view = new View($("cv")), snd = new Sound();
@@ -25,7 +25,7 @@ let run = null;                                  // { seed, mode, day, toBeat, p
 let tut = null;                                  // the tutorial, while it runs
 let ui = { sel: -1, any: null, busy: false, pts: null, drain: null, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
 
-const ICON = { menu: "M4 7h16M4 12h16M4 17h16", x: "M6 6l12 12M18 6L6 18", undo: "M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12", swap: "M4 9h14l-4-4M20 15H6l4 4", deck: "M9 4h10v13H9zM6 7H5v13h10v-1", how: "M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18.500v.01", code: "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 10v4M14 10v4", scores: "M6 20v-7M12 20V5M18 20v-10", map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14", settings: "M4 8h7M17 8h3M4 16h3M13 16h7M14 5v6M10 13v6" };
+const ICON = { menu: "M4 7h16M4 12h16M4 17h16", x: "M6 6l12 12M18 6L6 18", undo: "M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12", swap: "M4 9h14l-4-4M20 15H6l4 4", deck: "M9 4h10v13H9zM6 7H5v13h10v-1", how: "M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18.500v.01", code: "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 10v4M14 10v4", scores: "M6 20v-7M12 20V5M18 20v-10", map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14", lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3M12 14.500v2", lamp: "M9 10h6l1.500 8h-9zM10 10V8h4v2M12 5V2M5 7L3 5M19 7l2-2M9 21h6", open: "M4 12h14M13 6l6 6-6 6", settings: "M4 8h7M17 8h3M4 16h3M13 16h7M14 5v6M10 13v6" };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const coin = '<i class="coin"></i>', price = n => `<span class="price">${coin}${n}</span>`;
 const pic = (kind, id, extra = "") => `<canvas width="128" height="128" data-pic="${kind}" data-id="${id}" ${extra}></canvas>`;
@@ -183,7 +183,7 @@ function lesson() {
   const c = s.board.cells[p.cell];
   if (p.fire) ui.lesson = { step: 4 };
   else if (c?.glass === p.glass) ui.lesson = c.rot === p.rot ? { step: 4, cell: p.cell, ok: true } : { step: 3, cell: p.cell, ok: false };
-  else if (c || !s.hand.includes(p.glass) || s.placed >= R.PLACE_MAX) ui.lesson = { step: 4 };
+  else if ((c && !R.canPlace(s, p.cell, p.glass)) || !s.hand.includes(p.glass) || s.placed >= R.PLACE_MAX) ui.lesson = { step: 4 };
   else if (ui.sel >= 0 && s.hand[ui.sel] === p.glass) ui.lesson = { step: 2, cell: p.cell, ok: false };
   else ui.lesson = { step: 1, card: s.hand.indexOf(p.glass) };
 }
@@ -221,7 +221,7 @@ function point() {
 }
 
 /* ---------- Playing ---------- */
-const letGo = () => { ui.slide = null; press = null; unghost(); };   // forgets a drag that another finger or a key has interrupted
+const letGo = () => { ui.slide = null; press = null; finger = false; unghost(); };   // forgets a drag that another finger or a key has interrupted
 // Before an order's last shot the band falls silent and a heart beats, until the light is fired.
 function lastShot(on) { snd.hush(on); B.classList.toggle("tense", on); }
 function clearSel() { ui.sel = -1; ui.any = null; ui.aim = false; view.mark(null); }
@@ -250,14 +250,14 @@ function pickAny(then) { if (!ui.kbd) guard = performance.now() + 300; sheet(t("
 function put(i) {
   const s = run.s, card = s.hand[ui.sel]; if (ui.sel < 0 || !allow("place", i)) return false;
   if (card === "any" && !ui.any) { pickAny(() => put(i)); return false; }
-  if (!R.canPlace(s, i)) { snd.play("no"); buzz(30); toast(t(s.board.cells[i] ? "noSquare" : "shutTight")); return false; }
-  const g = ui.any || card; if (!act(card === "any" ? ["p", ui.sel, i, ui.any] : ["p", ui.sel, i])) { snd.play("no"); toast(t("noPlace")); return false; }
-  advance(); clearSel(); ui.tip = R.GLASS[g].rot > 1 ? `<b>${t(g)}.</b> ${t(run.s.board.cells[i].jam ? "jammed" : "hintTurn")}` : ""; snd.play("place"); buzz(12); paint(); return true;
+  const g = ui.any || card, old = s.board.cells[i]; if (!R.canPlace(s, i, g)) { snd.play("no"); buzz(30); toast(t(!old ? "shutTight" : old.jam ? "jammed" : "noSquare")); return false; }
+  if (!act(card === "any" ? ["p", ui.sel, i, ui.any] : ["p", ui.sel, i])) { snd.play("no"); toast(t("noPlace")); return false; }
+  advance(); clearSel(); if (old) { view.shatter([i]); snd.play("shatter"); } ui.tip = R.GLASS[g].rot > 1 ? `<b>${t(g)}.</b> ${t(run.s.board.cells[i].jam ? "jammed" : "hintTurn")}` : ""; snd.play("place"); buzz(12); paint(); return true;
 }
 function tapCell(i) {
-  if (ui.busy || i < 0) return; snd.start(); if (ui.aim) { clearSel(); ui.tip = ""; return paint(); } const s = run.s, c = s.board.cells[i]; if (step() && !(ui.sel >= 0 && !c) && !allow("turn", i)) return; ui.cur = i;
-  if (ui.sel >= 0 && !c) return put(i); if (!c && !R.canPlace(s, i)) { ui.tip = cellName(i, 1); return refresh(); }
-  if (c?.glass) { if (ui.sel >= 0) clearSel(); if (act(["t", i])) { advance(); snd.play("turn"); buzz(8); ui.tip = `<b>${t(c.glass)}.</b> ${t(c.glass + "_d")}`; paint(); } else { ui.tip = `<b>${t(c.glass)}.</b> ${c.jam ? t("jammed") : t(c.glass + "_d") + " " + t("noTurn")}`; refresh(); if (c.jam) snd.play("no"); } return; }
+  if (ui.busy || i < 0) return; snd.start(); if (ui.aim) { clearSel(); ui.tip = ""; return paint(); } const s = run.s, c = s.board.cells[i]; const lay = ui.sel >= 0 && (!c || R.canPlace(s, i, ui.any || s.hand[ui.sel])); if (step() && !lay && !allow("turn", i)) return; ui.cur = i;
+  if (lay) return put(i); if (!c && !R.canPlace(s, i)) { ui.tip = cellName(i, 1); return refresh(); }
+  if (c?.glass) { if (ui.sel >= 0) { if (c.jam) { snd.play("no"); return toast(t("jammed")); } clearSel(); } if (act(["t", i])) { advance(); snd.play("turn"); buzz(8); ui.tip = `<b>${t(c.glass)}.</b> ${t(c.glass + "_d")}`; paint(); } else { ui.tip = `<b>${t(c.glass)}.</b> ${c.jam ? t("jammed") : t(c.glass + "_d") + " " + t("noTurn")}`; refresh(); if (c.jam) snd.play("no"); } return; }
   if (c) { if (ui.sel >= 0) { snd.play("no"); toast(t("noSquare")); } else { ui.tip = cellName(i, 1); refresh(); } return; }
   ui.tip = t("hintPick"); refresh();
 }
@@ -274,7 +274,7 @@ function fire() {
   calc(); snd.play("fire"); buzz(25); view.shotFast = 0;
   view.fire(sim, pre.area, (e, q) => { cargo += (e.v || 0) + (e.pay || 0); chain += e.add || 0; if (e.k !== "wall") { snd.note(hits++, e.k); snd.heat = chain >= 14 ? 3 : chain >= 8 ? 2 : chain >= 4 ? 1 : 0; if (e.k === "crate") { buzz(12); if (foe.id) feel("hit", 0.35); } } if (q.fast === 1 || q.k === q.hits.length) calc(); }, () => {
     calc(true); if (foe.id && sim.score) { feel("hit", 0.7); snd.play("bonk"); } if (!foe.id) { showScore(post.score, tg); if (post.score >= tg) $("bar").parentNode.classList.add("done"); }
-    if (frail.length) { view.shatter(frail); snd.play("shatter"); buzz([15, 25, 15]); if (pre.permits.includes("fragile")) for (const c of $("hud").querySelectorAll('canvas[data-id="fragile"], .side .all')) c.classList.add("flash"); }
+    if (frail.length) { view.shatter(frail); view.broke = true; snd.play("shatter"); buzz([15, 25, 15]); if (pre.permits.includes("fragile")) for (const c of $("hud").querySelectorAll('canvas[data-id="fragile"], .side .all')) c.classList.add("flash"); }
     say(t("saidShot", num(sim.cargo), num(sim.chain), num(sim.score), num(post.score)));
     const stats = myStats(); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
     const left = !frail.length ? pre : { ...pre, board: { ...pre.board, cells: pre.board.cells.map((c, i) => frail.includes(i) ? null : c) } };   // glass that broke does not ride the train
@@ -299,11 +299,14 @@ function settle(pre, post) {
     view.sendOff({ ...pre, seen: post.seen }, lit, 0, () => { B.classList.remove("away"); finishShot(); }, s.phase === "champion");
   } else finishShot();
 }
+// Putting new glass on top of old is taught once: when the light has almost no free square left and the best next piece goes on an old one.
+function overHelps(s) { const free = [...new Set(R.simulate(s).events.map(e => e.i))].filter(i => !s.board.cells[i] && R.canPlace(s, i)).length, m = free < 2 && bestStep({ ...s, hand: s.hand.slice() })?.move[0]; return m?.[0] === "p" && !!s.board.cells[m[2]]; }
 function finishShot() { $("skip").hidden = true; ui.busy = false; ui.pts = null; snd.heat = 0; if (run.s.phase === "play") advance();
   const fought = foe.id && run.s.phase === "play" && !tut, turned = fought && raging(run.s) && run.s.score - (run.s.last?.score || 0) < R.targetOf(run.s) / 2; if (fought) ui.tip = moveLine(run.s, turned);
   // Say what stays and what goes, the first few times.
   const s2 = run.s, kept = s2.phase === "play" ? s2.board.cells.flatMap((c, i) => c?.glass ? [i] : []) : [], frail = s2.permits.includes("fragile"), word = frail ? "broke" : view.broke ? "forge_d" : "stays", told = record("told")[word] || 0;
   if (!tut && !fought && s2.phase === "play" && (kept.length || view.broke) && told < 3) { ui.tip = `<b>${t(word)}</b>`; store.set("told", { ...record("told"), [word]: told + 1 }); }
+  if (!tut && !fought && s2.phase === "play" && !record("told").over && overHelps(s2)) { ui.tip = `<b>${t("overNew")}</b>`; store.set("told", { ...record("told"), over: 1 }); }
   paint(); if (kept.length) view.keepGlow(kept); if (fought) strike(turned); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); }
 function skip() { if (scene) return scene.end(); if (ui.drain) { ui.drain.fast = 4; view.shotFast = 1; return; } if (ui.after) { clearTimeout(ui.after); ui.land(); return; } view.shotFast = 1; view.skip(); }
 function after() { point(); if (tut) return tutorialAfter(); const p = run.s.phase; if (run.freed || run.gain) return freed(); if (p === "missed" || (p === "won" && run.s.bonus)) return rayOver(p === "won"); if (p === "won") { act(["o"]); snd.play("coin"); shop(true); } else if (p === "shop") shop(false); else if (p === "map") pickWay(); else ended(); }
@@ -350,7 +353,7 @@ function curtain() {
 const look2 = (s, o) => ({ lit: world().lit, open: a => s ? R.opened(s, a) : !R.AREAS[a].needs || world().powers.includes(R.AREAS[a].needs), route: s ? s.route : [], ways: [], ...o });
 function mapSheet(v, o = {}) {
   ui.map = v; const badge = p => pic("permit", p), go = () => { const b = $("sf").querySelector("[data-do=go]"); if (b) { b.disabled = !v.ways.includes(v.at); b.textContent = v.ways.includes(v.at) ? t("goTo", t(v.at)) : t("whereTo"); fit($("sf")); } };
-  sheet(o.head || t("line"), mapHtml(v, badge) + `<div id="beside"><div class="places">${placesHtml(v)}</div><div id="tell" class="plate" aria-live="polite">${tellHtml(v)}</div></div>`, { stop: a => { snd.play("tap"); v.at = a; lookAt(a, !set.still); for (const b of $("sb").querySelectorAll("[data-stop]")) b.setAttribute("aria-pressed", b.dataset.stop === a); $("tell").innerHTML = tellHtml(v); go(); }, ...o.on }, { cls: "map", locked: o.locked, side: o.side, foot: o.foot });
+  sheet(o.head || t("line"), mapHtml(v, badge) + `<div id="beside"><div class="places">${placesHtml(v, svg)}</div><div id="tell" class="plate" aria-live="polite">${tellHtml(v)}</div></div>`, { stop: a => { snd.play("tap"); v.at = a; lookAt(a, !set.still); for (const b of $("sb").querySelectorAll("[data-stop]")) b.setAttribute("aria-pressed", b.dataset.stop === a); $("tell").innerHTML = tellHtml(v); go(); }, ...o.on }, { cls: "map", locked: o.locked, side: o.side, foot: o.foot });
   picture(mapPic); go(); $("line").addEventListener("scroll", edges, { passive: true }); drawMap(v); lookAt(v.at); requestAnimationFrame(() => brighten(v, o.from));
 }
 // An area that has just been relit lights up on the map. from: how bright it starts, for an area that was lit before.
@@ -372,9 +375,9 @@ function rayOver(won) { const r = run.s.reward; foeSync(); snd.tune("shop"); if 
 
 /* ---------- Shop and deck ---------- */
 // Pieces with their names and how many there are. With pick, each one is a button.
-function tiles(list, pick) {
+function tiles(list, pick, best) {
   const n = {}; list.forEach(g => n[g] = (n[g] || 0) + 1);
-  return `<div class="pool">${[...R.GLASS_IDS, "any"].filter(g => n[g]).map(g => `<${pick ? "button" : "div"} ${pick ? `data-glass="${g}" aria-pressed="${ui.scrap === g}"` : ""}>${pic("glass", g)}<span>${t(g)}</span><i>×${n[g]}</i></${pick ? "button" : "div"}>`).join("")}</div>`;
+  return `<div class="pool">${[...R.GLASS_IDS, "any"].filter(g => n[g]).map(g => `<${pick ? "button" : "div"} ${pick ? `data-glass="${g}" aria-pressed="${ui.scrap === g}"` : ""}>${pic("glass", g)}<span>${t(g)}</span><i>×${n[g]}</i>${g === best ? `<em>${t("scrapBest")}</em>` : ""}</${pick ? "button" : "div"}>`).join("")}</div>`;
 }
 const purse = s => `<span class="purse" role="img" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</span>`;
 function deckSheet() { const s = run.s; sheet(`${t("yourDeck")} (${s.deck.length})`, `<p>${t("deckHelp")}</p><h3>${t("toDraw")} (${s.pile.length})</h3>${s.pile.length ? tiles(s.pile) : `<p class="note">${t("none")}</p>`}<h3>${t("whole")} (${s.deck.length})</h3>${tiles(s.deck)}`); }
@@ -384,17 +387,18 @@ function shop(fresh) {
   const s = run.s, r = s.reward, n = s.order + 1, boss = nextBoss(s), again = !fresh && dlg.open && dlg.classList.contains("shop"), shelf = ui.shelf ||= "buy";
   const el = again ? document.activeElement : null, at = el && dlg.contains(el) ? Object.entries(el.dataset)[0] : null;
   const items = s.shop.items; ui.look ??= !record("told").shop ? "new" : String(Math.max(0, items.findIndex(it => !it.sold)));   // the very first shop starts by saying what it is for
-  const card = (i, p, name, tag, buy, sold) => `<div class="good ${sold ? "sold" : ""} ${ui.look === String(i) ? "on" : ""} ${i === "cut" ? "cut" : ""}" data-of="${i}"><button data-look="${i}" aria-pressed="${ui.look === String(i)}">${p}<b>${t(name)}</b><small>${t(tag)}</small></button>${buy}</div>`;
+  const card = (i, p, name, tag, buy, sold) => `<div class="good ${sold ? "sold" : ""} ${ui.look === String(i) ? "on" : ""} ${i === "cut" ? "cut" : ""}" data-of="${i}"><button data-look="${i}" aria-pressed="${ui.look === String(i)}">${p}<b>${t(name)}</b><small>${tag ? t(tag) : t("scrap_s", t(R.weakest(s.deck)))}</small></button>${buy}</div>`;
   const goods = items.map((it, i) => card(i, pic(it.kind, it.id), it.id, it.id + "_s", `<button class="btn cost ${it.cost > s.coins && !it.sold ? "dear" : ""}" data-buy="${i}" ${it.sold ? "disabled" : ""} aria-label="${t("buy")}: ${t(it.id)}, ${it.cost}">${it.sold ? t("sold") : price(it.cost)}</button>`, it.sold));
   const no = s.shop.scraps ? "removeDone" : s.deck.length <= 8 ? "removeMin" : s.coins < R.SCRAP_COST ? "poor" : null, keep = again ? $("sb").scrollTop : 0;
-  goods.push(card("cut", pic("glass", "mirror", 'data-cut="1"'), "removeOne", "scrap_s", `<button class="btn cost" data-shelf="deck" ${no ? "disabled" : ""} aria-label="${t("removeOne")}, ${R.SCRAP_COST}">${price(R.SCRAP_COST)}</button>`));
-  const told = () => { if (ui.look === "new") return `<b>${t("shop")}</b><p>${t("shopNew")}</p>`; const it = items[ui.look]; return it ? `<b>${t(it.id)}</b><p>${t(it.id + "_d")}</p>` : `<b>${t("removeOne")}</b><p>${t(no || "scrapHelp")}</p>`; };
+  goods.push(card("cut", pic("glass", "mirror", 'data-cut="1"'), "removeOne", null, `<button class="btn cost" data-shelf="deck" ${no ? "disabled" : ""} aria-label="${t("removeOne")}, ${R.SCRAP_COST}">${price(R.SCRAP_COST)}</button>`));
+  const many = g => s.deck.filter(q => q === g).length, weak = R.weakest(s.deck), why = g => t("scrapWhy", t(g), many(g), s.deck.length);
+  const told = () => { if (ui.look === "new") return `<b>${t("shop")}</b><p>${t("shopNew")}</p>`; const it = items[ui.look]; return it ? `<b>${t(it.id)}</b><p>${t(it.id + "_d")}</p>` : `<b>${t("removeOne")}</b><p>${no ? t(no) : `${why(weak)} ${t("scrapOnce")}`}</p>`; };
   ui.lookAt = i => { if (ui.look === i) return; ui.look = i; for (const e of $("sb").querySelectorAll(".good")) { const me = e.dataset.of === i; e.classList.toggle("on", me); e.firstChild.setAttribute("aria-pressed", me); } $("desc").innerHTML = told(); };
   sheet(t("shop"), `<div class="shelves" data-on="${shelf}"><section class="buy"><div class="keeper"></div>${fresh && r ? `<p class="paid">${t("won")}${C()}${t("pay")} ${r.base}${r.shots ? `, ${t("unused")} +${r.shots}` : ""}</p>` : ""}
     <div class="goods">${goods.join("")}</div><div id="desc" class="plate" aria-live="polite">${told()}</div>
-    <div class="row tabs"><button class="btn" data-do="reroll" aria-label="${t("reroll")}, ${R.REROLL_COST}" ${s.coins < R.REROLL_COST ? "disabled" : ""}>${t("reroll")} ${price(R.REROLL_COST)}</button><button class="btn flip" data-shelf="deck">${t("yourDeck")} (${s.deck.length})</button></div></section>
-    <section class="deck"><div class="tabs flip"><button class="btn" data-shelf="buy">← ${t("shop")}</button></div><h3>${t("yourDeck")} (${s.deck.length})</h3><p class="note">${t("deckHelp")}</p>${tiles(s.deck, true)}
-    <div class="remove"><b>${t("removeOne")}</b><p>${ui.scrap && !no ? `<b>${t(ui.scrap)}.</b> ${t(ui.scrap + "_d")}` : no ? t(no) : `${t("scrapHelp")} <b>${t("pickRemove")}</b>`}</p><button class="btn" data-do="scrap" ${!ui.scrap || no ? "disabled" : ""}>${ui.scrap && !no ? t("removeThis", t(ui.scrap)) + " " + price(R.SCRAP_COST) : t("removeOne")}</button></div>
+    <div class="row tabs"><button class="btn" data-do="reroll" aria-label="${t("reroll")}, ${R.rerollCost(s)}" ${s.coins < R.rerollCost(s) ? "disabled" : ""}>${t("reroll")} ${price(R.rerollCost(s))}</button><button class="btn flip" data-shelf="deck">${t("yourDeck")} (${s.deck.length})</button></div></section>
+    <section class="deck"><div class="tabs flip"><button class="btn" data-shelf="buy">← ${t("shop")}</button></div><h3>${t("yourDeck")} (${s.deck.length})</h3><p class="note">${t("deckHelp")}</p>${tiles(s.deck, true, no ? null : weak)}
+    <div class="remove"><b>${t("removeOne")}</b><p>${ui.scrap && !no ? why(ui.scrap) : no ? t(no) : `<b>${t("scrapPick", t(weak))}</b> ${why(weak)}`}</p><button class="btn" data-do="scrap" ${!ui.scrap || no ? "disabled" : ""}>${ui.scrap && !no ? t("removeThis", t(ui.scrap)) + " " + price(R.SCRAP_COST) : t("removeOne")}</button></div>
     <h3>${t("yourPermits")} (${s.permits.length}/${R.PERMIT_MAX})</h3>${s.permits.length ? `<div class="mine">${s.permits.map((p, i) => `<div class="item">${pic("permit", p)}<div><b>${t(p)}</b><span>${t(p + "_d")}</span></div><button class="btn" data-sell="${i}" aria-label="${t(p)}. ${t("sell", R.sellPrice(p))}">${t("sell", R.sellPrice(p))}</button></div>`).join("")}</div>` : `<p class="note">${t("none")}</p>`}</section></div>`, {
     look: i => { snd.play("tap"); ui.lookAt(i); },
     shelf: k => { ui.shelf = k; ui.look = k === "deck" ? "cut" : ui.look; snd.play("tap"); shop(); $("sb").scrollTop = 0; const box = $("sb").querySelector(".remove"); if (k === "deck" && !$("sb").querySelector(".deck .flip").offsetParent) { box.classList.add("ping"); box.scrollIntoView({ block: "nearest" }); } if (ui.kbd) $("sb").querySelector(k === "deck" ? "[data-glass]" : "[data-look]")?.focus(); },
@@ -501,9 +505,9 @@ function applySet() {
   view.setOptions({ quality: set.quality, battery: set.battery, calm: set.calm, still: set.still, signs: set.signs }); snd.setVolume({ music: set.music, sound: set.sound });
 }
 function settings() {
-  const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k)}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
+  const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k === "reach" ? "shortReach" : k)}${k === "reach" ? `<small class="note">${t("reachHelp")}</small>` : ""}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
   const keep = dlg.open && $("sh").textContent === t("settings") ? $("sb").scrollTop : 0;
-  sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["cream", t("light_t")], ["night", t("dark")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.0.0 · ${EMAIL}</p>`, {
+  sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["cream", t("light_t")], ["night", t("dark")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}${yn("reach")}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.0.0 · ${EMAIL}</p>`, {
     set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; if (key === "quality" && v === "auto") { view.level = "high"; store.del("level"); } if (key === "lang") ui.tip = ""; saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
     do: () => ask(t("eraseAsk"), t("erase"), async () => { try { if (Online.joined) await Online.leave(); } catch { return toast(t("eraseOffline")); } store.wipe(); set = { ...DEF }; run = null; if (tut) tut.kept = null; saveSet(); title(); toast(t("erased")); }),
   }, { keep });
@@ -519,37 +523,40 @@ function click(a, b) {
 document.addEventListener("click", e => { if (dlg.contains(e.target)) return; const b = e.target.closest("[data-a]"); if (b && !b.disabled) click(b.dataset.a, b); });
 $("skip").addEventListener("click", skip);
 
-// Hand: tap to pick, or keep the thumb down and slide to steer a marker on the board without covering it.
-// A mouse or pen drags the piece itself: the square under the pointer is the one that counts.
+// Hand: tap to pick, or drag the piece onto the board. The square under the finger or pointer is the one that counts.
+// "Short reach" in Settings brings back the old way for thumbs: small slides steer a marker, without reaching the board.
 const wide = () => innerWidth > innerHeight;
 let ghost = null; const unghost = () => { ghost?.remove(); ghost = null; };
 function drag(e, i) {
-  if (!ghost) { const c = $("hand").querySelector(`.card[data-i="${i}"] canvas`), r = c.getBoundingClientRect(); ghost = document.createElement("canvas"); ghost.id = "ghost"; ghost.width = c.width; ghost.height = c.height; ghost.getContext("2d").drawImage(c, 0, 0); ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px"; B.append(ghost); }
+  if (!ghost) { const c = $("hand").querySelector(`.card[data-i="${i}"] canvas`), r = c.getBoundingClientRect(); ghost = document.createElement("canvas"); ghost.id = "ghost"; ghost.width = c.width; ghost.height = c.height; ghost.getContext("2d").drawImage(c, 0, 0); const k = e.pointerType === "touch" ? Math.max(1.35, view.S * 1.9 / r.width) : 1; ghost.style.width = r.width * k + "px"; ghost.style.height = r.height * k + "px"; B.append(ghost); }
   ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px"; const cell = view.hit(e.clientX, e.clientY); ghost.style.opacity = cell < 0 ? 0.9 : 0; return cell;   // on the board the marker shows the piece
 }
 $("hand").addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || ui.busy) return; ui.kbd = false; ui.slide = { id: e.pointerId, i: +c.dataset.i, x: e.clientX, y: e.clientY, was: ui.sel === +c.dataset.i, on: false }; $("hand").setPointerCapture(e.pointerId); });
 $("hand").addEventListener("pointermove", e => {
   const z = ui.slide; if (!z || z.id !== e.pointerId) return; const dx = e.clientX - z.x, dy = e.clientY - z.y; if (!z.on && Math.hypot(dx, dy) < 14) return;
   if (!z.on) { z.on = true; if (ui.sel !== z.i) choose(z.i, true); if (ui.sel !== z.i) { ui.slide = null; return; } }
-  if (e.pointerType !== "touch") { z.cell = drag(e, z.i); steer(z.cell); return; }
+  if (e.pointerType !== "touch" || !set.reach) { finger = e.pointerType === "touch"; z.cell = drag(e, z.i); steer(z.cell); return; }
   const g = Math.max(24, view.S * 0.52), left = set.hand === "left"; let col, row;
   if (wide()) { col = left ? Math.floor(dx / g + 0.4) - 1 : 5 - Math.floor(-dx / g + 0.4); row = 2 + Math.round(dy / g); } else { col = Math.min(4, z.i) + Math.round(dx / g); row = 5 - Math.floor(-dy / g + 0.4); }
   const off = wide() ? (left ? col < 0 : col > 4) : row > 4; z.cell = off ? -1 : R.at(Math.max(0, Math.min(4, col)), Math.max(0, Math.min(4, row)));
   steer(z.cell);
 });
+let finger = false;   // true while a finger, not a mouse, is holding a piece over the board
 function steer(i) { // shows the marker, the piece and the light's new path
-  if (i < 0) { view.mark(null); view.show(shown(run.s), run.s.area, R.simulate(run.s)); return; } const card = run.s.hand[ui.sel], g = ui.any || (card === "any" ? null : card), ok = R.canPlace(run.s, i); if (view.marker?.i === i && view.marker.glass === g) return; view.mark({ i, glass: g, ok });
+  if (i < 0) { view.mark(null); view.show(shown(run.s), run.s.area, R.simulate(run.s)); return; } const card = run.s.hand[ui.sel], g = ui.any || (card === "any" ? null : card), ok = R.canPlace(run.s, i, g || "any"), big = !!finger; if (view.marker?.i === i && view.marker.glass === g && !!view.marker.big === big) return; view.mark({ i, glass: g, ok, big, over: !!run.s.board.cells[i] });
   if (ok && g) { const n = R.act(run.s, card === "any" ? ["p", ui.sel, i, g] : ["p", ui.sel, i]); if (n) { view.aim(R.simulate(n)); } }
 }
-const drop = e => { const z = ui.slide; if (!z || z.id !== e.pointerId) return; ui.slide = null; unghost(); if (!z.on) { if (e.type === "pointerup") choose(z.i); return; } const i = z.cell; view.mark(null); if (e.type === "pointerup" && i >= 0 && put(i)) return; refresh(); };
+const drop = e => { const z = ui.slide; finger = false; if (!z || z.id !== e.pointerId) return; ui.slide = null; unghost(); if (!z.on) { if (e.type === "pointerup") choose(z.i); return; } const i = z.cell; view.mark(null); if (e.type === "pointerup" && i >= 0 && put(i)) return; refresh(); };
 $("hand").addEventListener("pointerup", drop); $("hand").addEventListener("pointercancel", drop);
+// A quick flick must not count as a scroll, or the browser swallows the next tap.
+for (const id of ["hand", "board"]) $(id).addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 let press = null;
-$("board").addEventListener("pointerdown", e => { if (ui.busy) return; ui.kbd = false; $("board").setPointerCapture(e.pointerId); press = { id: e.pointerId, i: view.hit(e.clientX, e.clientY) }; if (ui.sel >= 0) steer(press.i); });
+$("board").addEventListener("pointerdown", e => { if (ui.busy) return; ui.kbd = false; $("board").setPointerCapture(e.pointerId); press = { id: e.pointerId, i: view.hit(e.clientX, e.clientY) }; finger = e.pointerType === "touch"; if (ui.sel >= 0) steer(press.i); });
 const hover = (e, i) => { if (e.pointerType === "touch" || press || ui.slide || ui.busy || ui.kbd || ui.sel < 0) return; if (i >= 0 || view.marker) steer(i); };
 $("board").addEventListener("pointerleave", e => hover(e, -1));
-$("board").addEventListener("pointermove", e => { hover(e, view.hit(e.clientX, e.clientY)); if (!press || press.id !== e.pointerId || ui.sel < 0) return; const i = view.hit(e.clientX, e.clientY, 0.3); if (i !== press.i) { press.i = i; steer(i); } });
-$("board").addEventListener("pointerup", e => { if (!press || press.id !== e.pointerId) return; const i = press.i; press = null; view.mark(null); if (i >= 0) tapCell(i); else refresh(); });
-$("board").addEventListener("pointercancel", () => { press = null; view.mark(null); refresh(); });
+$("board").addEventListener("pointermove", e => { hover(e, view.hit(e.clientX, e.clientY)); if (!press || press.id !== e.pointerId || ui.sel < 0) return; const i = view.hit(e.clientX, e.clientY); if (i !== press.i) { press.i = i; steer(i); } });
+$("board").addEventListener("pointerup", e => { if (!press || press.id !== e.pointerId) return; const i = press.i; press = null; finger = false; view.mark(null); if (i >= 0) tapCell(i); else refresh(); });
+$("board").addEventListener("pointercancel", () => { press = null; finger = false; view.mark(null); refresh(); });
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input,.code")) e.preventDefault(); });
 
 /* ---------- Keyboard, D-pad and TV remote ---------- */

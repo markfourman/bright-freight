@@ -16,7 +16,7 @@ export function mapHtml(v, badge) {
     return `<button class="stop ${lit ? "lit" : ""} ${open ? "" : "sealed"} ${can ? "can" : ""} ${v.route.includes(a) ? "been" : ""}" data-stop="${a}" aria-pressed="${v.at === a}" aria-label="${t(a)}. ${word}"><b>${t(a)}</b><small>${open ? "" : badge(A.needs)}${word}</small></button>`; }).join("")}</div></div>`;
 }
 // Sideways only part of the painting fits, so all the areas are listed beside it, from the top of the map down. A tap slides the painting there.
-export function placesHtml(v) { return R.AREA_IDS.slice().sort((a, b) => TALL[a][1] - TALL[b][1]).map(a => { const lit = v.lit.includes(a), open = v.open(a); return `<button data-stop="${a}" class="${lit ? "lit" : open ? "" : "sealed"} ${v.ways.includes(a) ? "can" : ""}" aria-pressed="${v.at === a}"><b>${t(a)}</b><small>${lit ? t("relit") : open ? t("openNow") : t("shutNow")}</small></button>`; }).join(""); }
+export function placesHtml(v, svg) { return R.AREA_IDS.slice().sort((a, b) => TALL[a][1] - TALL[b][1]).map(a => { const lit = v.lit.includes(a), open = v.open(a); return `<button data-stop="${a}" class="${lit ? "lit" : open ? "" : "sealed"} ${v.ways.includes(a) ? "can" : ""}" aria-pressed="${v.at === a}">${svg(lit ? "lamp" : open ? "open" : "lock")}<span><b>${t(a)}</b><small>${lit ? t("relit") : open ? t("openNow") : t("shutNow")}</small></span></button>`; }).join(""); }
 // Fades the edge of the painting where there is more to see.
 export function edges() { const f = document.getElementById("line"); if (!f) return; f.classList.toggle("up", f.scrollTop > 4); f.classList.toggle("down", f.scrollTop + f.clientHeight < f.scrollHeight - 4); }
 export function tellHtml(v) {
