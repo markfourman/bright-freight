@@ -1,5 +1,6 @@
 // Six original cartoon bosses in the bendy, ink-and-paint style of the 1930s. One for each inspection rule.
 // Drawn in a space 200 wide and 200 tall, feet at y = 0. mood: idle, hit, laugh, ko. rage: under half health.
+import { paint3d } from "./boss3d.js";
 const TAU = Math.PI * 2, INK = "#17100e", CREAM = "#fbf0d4";
 export const BOSSES = ["nomirror", "blocked", "hidden", "small", "moving", "spin"];
 export function boss(x, id, t, { mood = "idle", rage = false } = {}) {
@@ -60,9 +61,18 @@ export function boss(x, id, t, { mood = "idle", rage = false } = {}) {
   x.restore();
 }
 function star(x, X, Y, r) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; x.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); } x.closePath(); x.fillStyle = "#ffd95c"; x.fill(); x.strokeStyle = INK; x.lineWidth = 3; x.stroke(); }
-// Paints one canvas: a boss, with a turning sunburst behind it on title cards.
+// Paints one canvas: a boss, with a sunburst behind it on title cards. In 3D where the device can, flat where it cannot.
+const cost = { slow: 0, n: 0, detail: 1, flat: false };
+// 3D that only the main processor can draw is refused, unless the player picked High. Otherwise, if most of 24 pictures take over 22 ms, shadows and detail go first, then the boss goes flat.
+const plan = o => ({ ...o, strict: o.quality !== "high", detail: o.quality === "high" ? 1 : o.quality === "low" ? 0.6 : cost.detail });
+let solid = false; export const bossIs3d = () => solid;
 export function paintBoss(c, id, t, o = {}) {
   const x = c.getContext("2d"), W = c.width, H = c.height; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
-  if (o.rays) { x.fillStyle = "#c9502f"; x.fillRect(0, 0, W, H); x.fillStyle = "#e9a23c"; for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + t * 0.15; x.beginPath(); x.moveTo(W / 2, H * 0.6); x.arc(W / 2, H * 0.6, W + H, a, a + TAU / 24); x.fill(); } }
+  if (o.rays) { x.fillStyle = "#b8412a"; x.fillRect(0, 0, W, H); x.fillStyle = "#e9a23c"; for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + t * 0.15; x.beginPath(); x.moveTo(W / 2, H * 0.55); x.arc(W / 2, H * 0.55, W + H, a, a + TAU / 24); x.fill(); } const g = x.createRadialGradient(W / 2, H * 0.5, H * 0.08, W / 2, H * 0.5, W * 0.68); g.addColorStop(0, "rgba(255,236,170,.75)"); g.addColorStop(0.45, "rgba(255,200,110,.08)"); g.addColorStop(1, "rgba(40,8,20,.72)"); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  if (o.glow) { x.save(); x.translate(W / 2, H * 0.56); x.scale(1, H / W); const g = x.createRadialGradient(0, 0, 0, 0, 0, W / 2); g.addColorStop(0, "rgba(255,196,110,.34)"); g.addColorStop(0.55, "rgba(120,130,190,.16)"); g.addColorStop(1, "rgba(60,90,150,0)"); x.fillStyle = g; x.fillRect(-W / 2, -W, W, W * 2); x.restore(); }   // a spotlight, so dark bosses stand out
+  if (!cost.flat || o.quality === "high") {
+    const was = performance.now(); let ok = false; try { ok = paint3d(c, id, t, plan(o)); } catch { ok = false; }
+    solid = ok; if (ok) { if (o.quality !== "high") { if (performance.now() - was > 22) cost.slow++; if (++cost.n === 24) { if (cost.slow > 14) { if (cost.detail < 1 || o.quality === "low") cost.flat = true; else cost.detail = 0.6; } cost.n = cost.slow = 0; } } return; }
+  } else solid = false;
   const s = Math.min(W / 224, H / (o.rays ? 236 : 218)); x.translate(W / 2, H - (o.rays ? 10 : 4) * s); x.scale(s, s); boss(x, id, t, o);
 }

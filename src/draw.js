@@ -18,7 +18,7 @@ export function sign(x, c, X, Y, r, fill = true) {
 /* ---------- Glass ---------- */
 const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90] };
 export const tintOf = id => TINT[id];
-export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0 } = {}) {
+export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
   const r = S * 0.4, col = TINT[id], u = S / 100, rgb = a => `rgba(${col[0]},${col[1]},${col[2]},${a})`;
   x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
   // shadow, body, rainbow rim, highlight
@@ -33,13 +33,13 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
   x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 2.4 * u; x.beginPath(); x.moveTo(-r + 13 * u, -r + 7 * u); x.lineTo(-r + 40 * u, -r + 7 * u); x.stroke();
 
   const line = (w, c, pts) => { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); pts.forEach((p, i) => p === null ? 0 : i === 0 || pts[i - 1] === null ? x.moveTo(p[0] * u, p[1] * u) : x.lineTo(p[0] * u, p[1] * u)); x.stroke(); };
-  const ink = "#f4fbff";
+  const ink = "#f4fbff", turned = f => { x.save(); x.rotate(dir * Math.PI / 2); f(); x.restore(); };
   if (id === "mirror") {
     const a = rot === 0 ? [[-25, 25], [25, -25]] : [[-25, -25], [25, 25]];
     line(15, "rgba(6,18,32,.7)", a); line(11, "#8fb4c8", a); line(6, "#e9f8ff", a);
   } else if (id === "splitter") {
-    line(6, ink, [[-26, 0], [-4, 0], null, [0, -25], [0, 25], null, [-7, -18], [0, -26], [7, -18], null, [-7, 18], [0, 26], [7, 18]]);
-    x.fillStyle = rgb(1); x.beginPath(); x.moveTo(0, -11 * u); x.lineTo(11 * u, 0); x.lineTo(0, 11 * u); x.lineTo(-11 * u, 0); x.fill();
+    turned(() => { line(6, ink, [[-27, 0], [-4, 0], null, [0, -25], [0, 25], null, [-7, -18], [0, -26], [7, -18], null, [-7, 18], [0, 26], [7, 18], ...(three ? [null, [4, 0], [25, 0], null, [18, -7], [26, 0], [18, 7]] : [])]);
+      x.fillStyle = rgb(1); x.beginPath(); x.moveTo(0, -11 * u); x.lineTo(11 * u, 0); x.lineTo(0, 11 * u); x.lineTo(-11 * u, 0); x.fill(); });
   } else if (id === "red" || id === "green" || id === "blue") {
     const c = id[0], g = x.createRadialGradient(-8 * u, -10 * u, 2 * u, 0, 0, 28 * u);
     g.addColorStop(0, "#fff"); g.addColorStop(0.25, rgba(c, 1)); g.addColorStop(1, rgba(c, 0.55));
@@ -48,19 +48,21 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
     if (signs) { x.fillStyle = "rgba(8,16,28,.85)"; sign(x, c, 0, 0, 13 * u); }
   } else if (id === "prism") {
     const g = x.createLinearGradient(-26 * u, 0, 26 * u, 0); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(190,210,255,.35)");
-    x.fillStyle = g; x.beginPath(); x.moveTo(0, -29 * u); x.lineTo(28 * u, 12 * u); x.lineTo(-28 * u, 12 * u); x.closePath(); x.fill(); x.lineWidth = 3 * u; x.strokeStyle = "#fff"; x.stroke();
-    // the three exits in order: left of the light, straight on, right of the light
-    ["r", "g", "b"].forEach((c, k) => { const s = (k + rot) % 3; x.fillStyle = rgba(c, 1); sign(x, c, (s - 1) * 18 * u, 25 * u, 6.5 * u); });
+    x.fillStyle = g; x.beginPath(); x.moveTo(0, -17 * u); x.lineTo(16 * u, 11 * u); x.lineTo(-16 * u, 11 * u); x.closePath(); x.fill(); x.lineWidth = 3 * u; x.strokeStyle = "#fff"; x.stroke();
+    // each colour's sign sits on the side it leaves by: left of the light, straight on, right of the light
+    ["r", "g", "b"].forEach((c, k) => { const a = (dir + 3 + (k + rot) % 3) * Math.PI / 2; x.fillStyle = rgba(c, 1); sign(x, c, Math.cos(a) * 27 * u, Math.sin(a) * 27 * u, 8 * u); });
   } else if (id === "express") {
-    line(8, ink, [[-22, -16], [-6, 0], [-22, 16], null, [0, -16], [16, 0], [0, 16]]);
+    turned(() => line(8, ink, [[-22, -16], [-6, 0], [-22, 16], null, [0, -16], [16, 0], [0, 16]]));
     num(x, "+3", 17 * u, -20 * u, 20 * u, "#ffd27a");
   } else if (id === "double") {
     x.lineWidth = 4 * u; x.strokeStyle = ink; x.fillStyle = rgb(0.55);
     for (const [bx, by] of [[-19, 2], [-11, -22]]) { rr(x, bx * u, by * u, 26 * u, 22 * u, 4 * u); x.fill(); x.stroke(); }
     num(x, "×2", 21 * u, 18 * u, 20 * u, "#ffd27a");
   } else if (id === "back") {
+    turned(() => {
     x.lineWidth = 8 * u; x.strokeStyle = ink; x.beginPath(); x.moveTo(-20 * u, 14 * u); x.lineTo(6 * u, 14 * u); x.arc(6 * u, 0, 14 * u, Math.PI / 2, -Math.PI / 2, true); x.lineTo(-18 * u, -14 * u); x.stroke();
     line(8, ink, [[-9, -24], [-20, -14], [-9, -4]]);
+    });
   } else if (id === "cross") {
     for (const [q, w] of [[25, 6], [15, 4]]) { x.lineWidth = w * u; x.strokeStyle = q > 20 ? rgba("p", 1) : ink; x.beginPath(); x.arc(0, 0, q * u, 0, TAU); x.stroke(); }
     if (pair) num(x, String(pair), 0, 1 * u, 22 * u, "#fff"); else { x.fillStyle = "#fff"; x.beginPath(); x.arc(0, 0, 5 * u, 0, TAU); x.fill(); }

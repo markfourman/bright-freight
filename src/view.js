@@ -11,7 +11,7 @@ export class View {
   constructor(canvas) {
     this.cv = canvas; this.x = canvas.getContext("2d", { alpha: false }); this.fx = new Fx(); this.opt = { quality: "auto", battery: false, calm: false, still: false, signs: true };
     this.level = "high"; this.s = null; this.zone = 0; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
-    this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0;
+    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0;
     const loop = now => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
   }
   setOptions(o) { Object.assign(this.opt, o); this.level = this.opt.quality === "auto" ? (this.opt.battery ? "medium" : this.level) : this.opt.quality; this.fx.calm = this.opt.calm; this.fx.still = this.opt.still; this.resize(); }
@@ -27,7 +27,9 @@ export class View {
   }
   cell(i) { return [this.bx + (i % SIZE + 0.5) * this.S, this.by + (Math.floor(i / SIZE) + 0.5) * this.S]; }
   hit(px, py, slack = 0) { const x = (px - this.bx) / this.S, y = (py - this.by) / this.S; return x < -slack || y < -slack || x >= SIZE + slack || y >= SIZE + slack ? -1 : at(clamp(Math.floor(x), 0, 4), clamp(Math.floor(y), 0, 4)); }
-  show(s, zone, preview) { if (zone !== this.zone) { this.zone = zone; this.bg = null; } this.s = s; this.preview = preview ? this.path(preview) : null; this.pieces = null; this.dirty = true; }
+  show(s, zone, preview) { if (zone !== this.zone) { this.zone = zone; this.bg = null; } this.s = s; if (preview) this.aim(preview); else this.preview = null; this.pieces = null; this.dirty = true; }
+  // Shows where the light will go, and turns each piece to face the light that reaches it first.
+  aim(sim) { this.preview = this.path(sim); this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
   mark(m) { this.marker = m; this.dirty = true; }
   reset() { this.fx.clear(); this.shot = null; this.send = null; this.marker = null; this.hint = null; this.preview = null; this.charge = 0; this.dirty = true; }
 
@@ -103,7 +105,7 @@ export class View {
   paintPieces() {
     const m = this.S, c = mk((this.bw + m * 2) * this.k, (this.bw + m * 2) * this.k), x = c.getContext("2d"); x.scale(this.k, this.k); x.translate(m - this.bx, m - this.by);
     const dark = this.s.hideColours ? new Set(this.s.seen) : null, pairs = this.s.board.cells.flatMap((q, i) => q?.glass === "cross" ? [i] : []).sort((a, b) => this.s.board.cells[a].n - this.s.board.cells[b].n);
-    this.s.board.cells.forEach((q, i) => { if (!q || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall) D.wall(x, X, Y, this.S); else if (q.crate) D.crate(x, q.crate, q.v, X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); else D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? 1 + (pairs.indexOf(i) >> 1) : 0 }); });
+    this.s.board.cells.forEach((q, i) => { if (!q || this.send?.hide.has(i)) return; const [X, Y] = this.cell(i); if (q.wall) D.wall(x, X, Y, this.S); else if (q.crate) D.crate(x, q.crate, q.v, X, Y, this.S, { signs: this.opt.signs, hidden: dark && !dark.has(i) && !this.shot?.lit.has(i) }); else D.glass(x, q.glass, X, Y, this.S, { rot: q.rot, dir: this.dirs[i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, label: q.stock !== undefined ? "+" + (q.stock + 10) : "", pair: q.glass === "cross" ? 1 + (pairs.indexOf(i) >> 1) : 0 }); });
     this.pieces = c;
   }
   // Coloured light has its own line pattern as well as its colour: red dashes, green dots, blue double line.
@@ -134,7 +136,7 @@ export class View {
     if (z) x.globalAlpha = clamp(1 - z.t * 1.6, 0.22, 1);
     x.drawImage(this.pieces, this.bx - S, this.by - S, this.bw + S * 2, this.bw + S * 2); x.globalAlpha = 1;
     if (q) { x.globalCompositeOperation = "lighter"; const f = Math.max(0, q.fade); for (const [i, when] of q.lit) { const [X, Y] = this.cell(i), age = this.t - when, c = this.s.board.cells[i]; if (!c || c.wall) continue; this.spot(x, c.crate || "w", X, Y, S * (0.62 + 0.4 * Math.exp(-age * 7)), (0.3 + 0.6 * Math.exp(-age * 6)) * f); } if (this.s.hideColours && q.lit.size !== this.litN) { this.litN = q.lit.size; this.pieces = null; } x.globalCompositeOperation = "source-over"; }
-    const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); if (m.glass && m.ok) { x.globalAlpha = 0.8; D.glass(x, m.glass, X, Y, S, { signs: this.opt.signs }); x.globalAlpha = 1; } x.strokeStyle = m.ok ? "#8ff7ff" : "#ff9a72"; x.lineWidth = Math.max(3, S * 0.06); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
+    const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); if (m.glass && m.ok) { x.globalAlpha = 0.8; D.glass(x, m.glass, X, Y, S, { dir: this.dirs[m.i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs }); x.globalAlpha = 1; } x.strokeStyle = m.ok ? "#8ff7ff" : "#ff9a72"; x.lineWidth = Math.max(3, S * 0.06); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
     if (z) this.drawSend(x, z);
     this.fx.draw(x);
     if (LEVELS[this.level].bloom && (q || this.fx.p.length)) { const l = this.light.getContext("2d"), f = this.light.width / W; l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, this.light.width, this.light.height); l.setTransform(f, 0, 0, f, 0, 0); l.globalCompositeOperation = "lighter"; if (q) this.strokeSegs(l, q.segs, q.t, S * 0.3, 0.32 * Math.max(0, q.fade)); this.fx.draw(l, 1); x.globalCompositeOperation = "lighter"; x.imageSmoothingQuality = "medium"; x.globalAlpha = 0.55; x.drawImage(this.light, 0, 0, W, H); x.globalAlpha = 0.4; x.drawImage(this.light, -W * 0.006, -H * 0.006, W * 1.012, H * 1.012); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
