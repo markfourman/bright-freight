@@ -8,7 +8,8 @@ import { store, record, goodSettings, goodRun } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
-import { paintBoss, ready, hasFriend } from "./boss.js";
+import { paintBoss, hasFriend, warm, bossPics } from "./boss.js"; import { warmPlace, placePics } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
+import shopPic from "./art/scenes/shop.webp"; import lostPic from "./art/scenes/lost.webp";
 import { STEPS, PRACTICE, startState } from "./tutorial.js";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
@@ -69,7 +70,8 @@ function foeSync() {
       } e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const g = $("tag"); g.hidden = !!slot; g.dataset.id = id; g.textContent = t(id); g.title = t(id + "_d"); g.setAttribute("aria-label", t(id) + ". " + t(id + "_d")); g.style.cssText = `left:${x + w / 2}px;top:${y + h}px;max-width:${w - 8}px`; const k = Math.min(2, devicePixelRatio || 1); if (e.width !== Math.round(w * k) || e.height !== Math.round(h * k)) { e.width = Math.round(w * k); e.height = Math.round(h * k); } }
   foeDraw(); const on = id || cards().length; if (on && !foe.timer) { foe.now = performance.now(); foe.timer = setInterval(foeTick, 40); } if (!on && foe.timer) { clearInterval(foe.timer); foe.timer = 0; }
 }
-ready.then(() => foeDraw());
+onPic(src => { foeDraw(); if (src === shopPic || src === lostPic) dress(); });
+const dress = () => { for (const [src, name] of [[shopPic, "--shop"], [lostPic, "--lost"]]) if (picture(src)) B.style.setProperty(name, `url("${src}")`); const had = B.classList.contains("stocked"); if (B.classList.toggle("stocked", !!picture(shopPic)) !== had && dlg.open) fit(dlg); };   // pictures used by the style sheet
 function foeTick() {
   const now = performance.now(); if (document.hidden || now - foe.now < 78) return;   // bosses move at 12 frames a second, like an old cartoon
   if (!set.still) foe.t += Math.min(0.12, (now - foe.now) / 1000); foe.now = now; if (foe.mood !== "idle" && foe.mood !== "ko" && foe.mood !== "friend" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(true); } else if (!set.still) foeDraw(true); if (!foe.id && !cards().length) foeSync(); }
@@ -104,6 +106,7 @@ function place() {
 const zone = () => R.zoneOf(run.s.order), insp = () => R.inspectionOf(run.s);
 const shown = s => ({ ...s, hideColours: R.inspectionOf(s) === "hidden" });
 function paint() {
+  if (!tut) { warm(run.s.inspections[zone()]); picture(shopPic); if (run.s.order % 3 === 2) { warmPlace(zone() + 1); picture(lostPic); } }   // what is coming next
   B.classList.toggle("arena", !tut && !!insp() && wideRoom()); const s = run.s, tg = R.targetOf(s), shots = R.shotsAllowed(s), boss = tut ? null : insp(), duel = boss && !tall(), hp = Math.max(0, tg - s.score), roomy = wideRoom() && innerWidth >= 900, named = roomy || s.permits.length <= (duel ? 1 : 2), told = roomy && !boss && !set.big && s.permits.length <= (innerHeight >= 860 ? 5 : 3);   // named: permits show their names; told: and what they do
   if (tut) B.dataset.tut = tut.practice ? "free" : tut.i < 3 ? "a" : tut.i < 5 ? "b" : "c"; else delete B.dataset.tut;   // shows each part of the screen when it is explained
   const purse = `<div class="purse box" role="img" title="${t("coins")}" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</div>`;
@@ -236,7 +239,7 @@ const purse = s => `<span class="purse" role="img" aria-label="${t("coins")}: ${
 function deckSheet() { const s = run.s; sheet(`${t("yourDeck")} (${s.deck.length})`, `<p>${t("deckHelp")}</p><h3>${t("toDraw")} (${s.pile.length})</h3>${s.pile.length ? tiles(s.pile) : `<p class="note">${t("none")}</p>`}<h3>${t("whole")} (${s.deck.length})</h3>${tiles(s.deck)}`); }
 function permitSheet() { sheet(t("yourPermits"), run.s.permits.map(p => `<div class="item">${pic("permit", p)}<div style="grid-column:2/4"><b>${t(p)}</b><span>${t(p + "_d")}</span></div></div>`).join("")); }
 function shop(fresh) {
-  foeSync(); band(); if (fresh) { ui.scrap = null; ui.shelf = "buy"; ui.look = null; }
+  foeSync(); band(); warm(run.s.inspections[Math.min(2, R.zoneOf(run.s.order + 1))]); warmPlace(R.zoneOf(run.s.order + 1)); dress(); if (fresh) { ui.scrap = null; ui.shelf = "buy"; ui.look = null; }
   const s = run.s, r = s.reward, n = s.order + 1, boss = R.isBoss(n) ? s.inspections[R.zoneOf(n)] : null, again = !fresh && dlg.open && dlg.classList.contains("shop"), shelf = ui.shelf ||= "buy";
   const el = again ? document.activeElement : null, at = el && dlg.contains(el) ? Object.entries(el.dataset)[0] : null;
   const items = s.shop.items; ui.look ??= String(Math.max(0, items.findIndex(it => !it.sold)));
@@ -246,7 +249,7 @@ function shop(fresh) {
   goods.push(card("cut", pic("glass", "mirror", 'data-cut="1"'), "removeOne", "scrap_s", `<button class="btn cost" data-shelf="deck" ${no ? "disabled" : ""} aria-label="${t("removeOne")}, ${R.SCRAP_COST}">${price(R.SCRAP_COST)}</button>`));
   const told = () => { const it = items[ui.look]; return it ? `<b>${t(it.id)}</b><p>${t(it.id + "_d")}</p>` : `<b>${t("removeOne")}</b><p>${t(no || "scrapHelp")}</p>`; };
   ui.lookAt = i => { if (ui.look === i) return; ui.look = i; for (const e of $("sb").querySelectorAll(".good")) { const me = e.dataset.of === i; e.classList.toggle("on", me); e.firstChild.setAttribute("aria-pressed", me); } $("desc").innerHTML = told(); };
-  sheet(t("shop"), `<div class="shelves" data-on="${shelf}"><section class="buy">${fresh && r ? `<p class="paid">${t("won")}${C()}${t("pay")} ${r.base}${r.shots ? `, ${t("unused")} +${r.shots}` : ""}</p>` : ""}
+  sheet(t("shop"), `<div class="shelves" data-on="${shelf}"><section class="buy"><div class="keeper"></div>${fresh && r ? `<p class="paid">${t("won")}${C()}${t("pay")} ${r.base}${r.shots ? `, ${t("unused")} +${r.shots}` : ""}</p>` : ""}
     <div class="goods">${goods.join("")}</div><div id="desc" class="plate" aria-live="polite">${told()}</div>
     <div class="row tabs"><button class="btn" data-do="reroll" aria-label="${t("reroll")}, ${R.REROLL_COST}" ${s.coins < R.REROLL_COST ? "disabled" : ""}>${t("reroll")} ${price(R.REROLL_COST)}</button><button class="btn flip" data-shelf="deck">${t("yourDeck")} (${s.deck.length})</button></div></section>
     <section class="deck"><div class="tabs flip"><button class="btn" data-shelf="buy">← ${t("shop")}</button></div><h3>${t("yourDeck")} (${s.deck.length})</h3><p class="note">${t("deckHelp")}</p>${tiles(s.deck, true)}
@@ -263,7 +266,7 @@ function shop(fresh) {
       if (k === "scrap" && act(["x", s.deck.indexOf(ui.scrap)])) { const g = ui.scrap; ui.scrap = null; snd.play("swap"); shop(); toast(t("removed", t(g))); }
       if (k === "next" && act(["n"])) { ui.scrap = null; ui.shelf = "buy"; clearSel(); ui.tip = ""; closeSheet(); view.reset(); place(); paint(); requestAnimationFrame(() => { place(); refresh(); }); const b = insp(); if (b) { ui.tip = `<b>${t(b)}.</b> ${t(b + "_d")}`; info(); bossCard(b); } else if (ui.kbd) focusHand(); }
     },
-  }, { locked: true, keep, again, cls: "shop", side: purse(s), foot: `<div class="ahead plate">${boss ? face(boss, 'class="mug"') : ""}<p><b>${t("nextUp")}${C()}${boss ? t(boss + "_n") : t("zone" + R.zoneOf(n))}</b><br><span>${t("orderOf", n + 1, R.ORDERS)}. ${t("target")}${C()}${num(R.TARGETS[n])}.</span>${boss ? ` <span class="rule">${t(boss + "_d")}</span>` : ""}</p></div><div class="row"><button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button><button class="btn go" data-do="next">${t("next")}</button></div>` });
+  }, { locked: true, keep, again, cls: "shop", side: `<i class="face"></i>${purse(s)}`, foot: `<div class="ahead plate">${boss ? face(boss, 'class="mug"') : ""}<p><b>${t("nextUp")}${C()}${boss ? t(boss + "_n") : t("zone" + R.zoneOf(n))}</b><br><span>${t("orderOf", n + 1, R.ORDERS)}. ${t("target")}${C()}${num(R.TARGETS[n])}.</span>${boss ? ` <span class="rule">${t(boss + "_d")}</span>` : ""}</p></div><div class="row"><button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button><button class="btn go" data-do="next">${t("next")}</button></div>` });
   const paid = $("sb").querySelector(".paid"); if (paid && shelf === "buy" && !paid.offsetParent) toast(`${t("pay")} ${r.base}${r.shots ? `, ${t("unused")} +${r.shots}` : ""}`);   // no room for the line on small phones
   if (ui.kbd && at) { const same = dlg.querySelector(`[data-${at[0]}="${at[1]}"]:not(:disabled)`); (same || dlg.querySelector("[data-do=next]")).focus({ preventScroll: !!same }); }   // keyboard and screen reader users stay where they were
 }
@@ -282,9 +285,9 @@ function bank(run) {
 function ended() {
   const s = run.s, won = s.phase === "champion", shipped = shippedBy(s);
   if (!run.done) { bank(run); if (!won) { snd.rest(3); snd.play("lose"); } }
-  const nemesis = s.phase === "lost" ? insp() : null; foeSync(); snd.tune("title");
+  const nemesis = s.phase === "lost" ? insp() : null; dress(); foeSync(); snd.tune("title");
   const d = Number.isFinite(run.toBeat) ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total);
-  sheet(won ? t("champion") : s.phase === "lost" ? t("lost") : t("runTotal"), `${nemesis ? `<div class="vs">${face(nemesis, 'data-rays="1" data-mood="laugh"')}<p>${t(nemesis + "_n")}${C()}${quote(t("gloat"))}</p></div>` : ""}${s.phase === "lost" ? `<p>${t("lostBy", num(R.targetOf(s) - s.score))}</p>` : ""}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
+  sheet(won ? t("champion") : s.phase === "lost" ? t("lost") : t("runTotal"), `${nemesis ? `<div class="fell">${face(nemesis, 'data-mood="laugh"')}</div><p class="gloat">${t(nemesis + "_n")}${C()}${quote(t("gloat"))}</p>` : s.phase === "lost" ? `<div class="fell"></div>` : ""}${s.phase === "lost" ? `<p>${t("lostBy", num(R.targetOf(s) - s.score))}</p>` : ""}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
     <div class="stats"><div><span>${t("runTotal")}</span><b>${num(s.total)}</b></div><div><span>${t("bestShot")}</span><b>${num(s.best)}</b></div><div><span>${t("reached")}</span><b>${shipped} / 9</b></div></div>
     <button class="btn go" data-do="again">${t("again")}</button><h3>${t("code")}</h3><div class="code">${code}</div><p class="note">${t("codeHelp")}</p><button class="btn" data-do="copy">${t("copy")}</button><div class="row"><button class="btn" data-do="same">${t("sameAgain")}</button><button class="btn" data-do="home">${t("home")}</button></div>`, {
     do: k => { if (k === "again") begin({ seed: freshSeed() }); if (k === "same") begin({ seed: run.seed, mode: run.mode === "daily" ? "daily" : "code", day: run.day, practice: true, toBeat: s.total }); if (k === "copy") copy(code); if (k === "home") { run = null; saveRun(); title(); } },
@@ -297,7 +300,7 @@ let on = {}, locked = false, guard = 0;
 function sheet(head, html, handlers = {}, o = {}) {
   if (!dlg.open) toastOff();
   $("sh").textContent = head; $("sb").innerHTML = html; $("sf").innerHTML = o.foot || ""; $("sm").innerHTML = o.side || ""; dlg.className = o.cls || ""; on = handlers; locked = !!o.locked; $("sx").hidden = locked; $("sx").innerHTML = svg("x"); $("sx").setAttribute("aria-label", t("close"));
-  $("point").hidden = true; if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit($("sb")); fit($("sf")); if (dlg.querySelector("canvas[data-foe]")) requestAnimationFrame(() => setTimeout(foeSync));   // the window opens first, then the boss walks in
+  $("point").hidden = true; if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit(dlg); if (dlg.querySelector("canvas[data-foe]")) requestAnimationFrame(() => setTimeout(foeSync));   // the window opens first, then the boss walks in
   const first = o.again ? null : $("sb").querySelector("button:not(:disabled),input,a"); if (ui.kbd && first) first.focus({ preventScroll: true }); else if (!ui.kbd) { document.activeElement?.blur?.(); }
 }
 function closeSheet() { if (dlg.open) { toastOff(); dlg.close(); } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
@@ -430,13 +433,14 @@ document.addEventListener("keydown", e => {
 document.addEventListener("pointerdown", () => { ui.kbd = false; snd.start(); }, true);
 
 /* ---------- Start ---------- */
-let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(() => { if (B.dataset.screen === "game") { place(); if (!ui.busy) { paint(); } } else fit($("nav")); if (dlg.open) fit($("sb")); }, 60); };
+let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(() => { if (B.dataset.screen === "game") { place(); if (!ui.busy) { paint(); } } else fit($("nav")); if (dlg.open) fit(dlg); }, 60); };
 addEventListener("resize", onSize); addEventListener("orientationchange", onSize);
 document.addEventListener("visibilitychange", () => snd.sleep(document.hidden));
 // A new day: refresh the title so the daily button is right.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && B.dataset.screen === "title" && !dlg.open) title(); });
 { const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; }
 applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); } else fit($("nav")); }); title();
+addEventListener("load", () => setTimeout(() => savePics([shopPic, ...placePics, ...bossPics, lostPic]), 6000)); addEventListener("online", () => savePics([shopPic, ...placePics, ...bossPics, lostPic]));   // after the first screens have had the connection to themselves
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { });
 window.BF = { foe, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t };   // for the browser tests

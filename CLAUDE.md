@@ -20,7 +20,9 @@
 - The shop is six cards: five for sale and "Remove a piece". Each has a few words (`<id>_s` in the language files) and the full text below. Wide screens also show the deck beside it without scrolling; phones reach it with "Your deck". Removing a piece must stay on show. Every icon needs a name or a label (tested).
 - Players see "multiplier"; the code and the PRD call it `chain`. Descriptions must say what the player gets, with the number.
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
-- `index.html` and `sw.js` are built files. Edit `src/`, then run `npm run build`, and commit both.
+- `index.html`, `sw.js` and `pics/` are built files. Edit `src/`, then run `npm run build`, and commit all three.
+- The game must work with any picture missing or late. Ask for one with `pic()` in `src/pics.js`, which returns it or null; never wait for it. The Android app must include all of `pics/`.
+- Runaway Ray keeps his masked handcar driver and the red, ember-filled angry look drawn in code. New versions looked too much like Thomas the Tank Engine.
 
 ## Files
 
@@ -34,9 +36,12 @@
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; backgrounds; fireworks |
 | `src/music.js` | The tunes: eleven short original pieces in 1930s styles, as plain data |
 | `src/sound.js` | Plays the band and the effects, all made in code |
-| `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build packs them into `index.html` |
+| `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build copies them to `pics/`, with a name that changes when the picture does |
 | `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
 | `src/art/places/*.webp` | The three painted backgrounds; `src/scene.js` fits them to the screen and moves their lamp light |
+| `src/pics.js` | Loads each picture just before it is needed, and saves the rest quietly for offline play |
+| `src/art/scenes/*.webp` | The shopkeeper behind the shop, and the losing screen |
+| `store/` | Pictures for the Play Store page only |
 | `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
 | `src/lang/*.js`, `src/text.js` | Words |

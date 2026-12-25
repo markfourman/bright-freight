@@ -44,4 +44,4 @@ Leaderboards (daily best and all-time best) are optional: nothing is sent until 
 ## Credits
 
 - Built by Mark Fourmanovskis with Claude.
-- Font: Sofia Sans Semi Condensed by Lettersoup, SIL Open Font License 1.1 ([licence](LICENSE-FONT.txt)).
+- Fonts: Sofia Sans Semi Condensed by Lettersoup and Yeseva One by Jovanny Lemonad, SIL Open Font License 1.1 ([licence](LICENSE-FONT.txt)).

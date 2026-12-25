@@ -2,29 +2,31 @@
 // Each picture is 1.92 to 1 or taller. at: the middle of the face. eyes: where the eyes glow. All are shares of the picture's width and height.
 // mood: idle, hit, laugh, ko, friend. rage: second form, under half health. mad and kind: a picture of its own for the second form, and for a beaten boss turned friendly.
 // zoom: pictures that show the whole body move in closer in small frames.
+import { pic } from "./pics.js"; import { badge } from "./draw.js";
+import nomirrorMad from "./art/bosses/nomirror-angry.webp"; import nomirrorKind from "./art/bosses/nomirror-friend.webp"; import hiddenMad from "./art/bosses/hidden-angry.webp"; import hiddenKind from "./art/bosses/hidden-friend.webp";
 import blocked from "./art/bosses/blocked.webp"; import hidden from "./art/bosses/hidden.webp"; import moving from "./art/bosses/moving.webp"; import nomirror from "./art/bosses/nomirror.webp"; import small from "./art/bosses/small.webp"; import spin from "./art/bosses/spin.webp";
 import spinMad from "./art/bosses/spin-angry.webp"; import spinKind from "./art/bosses/spin-friend.webp"; import blockedMad from "./art/bosses/blocked-angry.webp"; import smallMad from "./art/bosses/small-angry.webp"; import blockedKind from "./art/bosses/blocked-friend.webp"; import smallKind from "./art/bosses/small-friend.webp";
 const TAU = Math.PI * 2, { sin, cos, min, max, floor, abs } = Math;
 const CAST = {
-  nomirror: { src: nomirror, at: [0.5, 0.36], eyes: [[0.513, 0.25]], glow: "255,120,80", dust: "255,226,150" },
+  nomirror: { src: nomirror, at: [0.53, 0.34], zoom: 1.15, eyes: [[0.516, 0.3]], glow: "255,120,80", dust: "255,226,150", mad: { src: nomirrorMad, at: [0.53, 0.34], zoom: 1.15, eyes: [[0.521, 0.304]] }, kind: { src: nomirrorKind, at: [0.53, 0.34], zoom: 1.15 } },
   blocked: { src: blocked, at: [0.5, 0.4], zoom: 1.1, eyes: [[0.447, 0.44], [0.516, 0.437]], glow: "255,214,70", dust: "226,190,140", mad: { src: blockedMad, at: [0.5, 0.4], zoom: 1.1, eyes: [[0.446, 0.447], [0.516, 0.44]] }, kind: { src: blockedKind, at: [0.5, 0.4], zoom: 1.1 } },
-  hidden: { src: hidden, at: [0.72, 0.42], eyes: [[0.757, 0.475], [0.788, 0.475], [0.771, 0.315]], glow: "110,255,190", dust: "130,255,200" },
+  hidden: { src: hidden, at: [0.34, 0.42], zoom: 1.15, eyes: [[0.325, 0.47], [0.351, 0.47], [0.34, 0.31]], glow: "110,255,190", dust: "130,255,200", mad: { src: hiddenMad, at: [0.34, 0.45], zoom: 1.15, eyes: [[0.311, 0.46], [0.356, 0.474], [0.335, 0.307]] }, kind: { src: hiddenKind, at: [0.34, 0.42], zoom: 1.15 } },
   small: { src: small, at: [0.47, 0.47], zoom: 1.1, eyes: [[0.412, 0.55], [0.502, 0.55]], glow: "255,206,60", dust: "210,240,250", mad: { src: smallMad, at: [0.47, 0.47], zoom: 1.1, eyes: [[0.414, 0.553], [0.5, 0.553]] }, kind: { src: smallKind, at: [0.47, 0.47], zoom: 1.1 } },
   moving: { src: moving, at: [0.5, 0.36], eyes: [[0.445, 0.219], [0.49, 0.219]], glow: "120,225,255", dust: "255,176,70" },
   spin: { src: spin, at: [0.5, 0.42], zoom: 1.25, eyes: [[0.447, 0.402], [0.522, 0.401]], glow: "255,90,70", dust: "255,220,140", mad: { src: spinMad, at: [0.5, 0.42], zoom: 1.25, eyes: [[0.447, 0.388], [0.516, 0.388]] }, kind: { src: spinKind, at: [0.5, 0.42], zoom: 1.25 } },
 };
 export const BOSSES = Object.keys(CAST);
-export const hasFriend = id => !!CAST[id].kind;
-const ALL = Object.values(CAST).flatMap(b => [b, b.mad, b.kind].filter(Boolean));
-for (const b of ALL) { b.img = new Image(); b.img.src = b.src; }
-export const ready = Promise.all(ALL.map(b => b.img.decode().catch(() => { })));
+export const hasFriend = id => !!CAST[id].kind && !!pic(CAST[id].kind.src);   // without its picture, a beaten boss spins off instead
+export const warm = id => { const b = CAST[id]; for (const v of [b, b.mad, b.kind]) if (v) pic(v.src); };   // loads a boss before its fight
+export const bossPics = Object.values(CAST).flatMap(b => [b, b.mad, b.kind]).filter(Boolean).map(v => v.src);
 // since: seconds a boss has been friendly, for the fade.
 export function paintBoss(c, id, t, o = {}) {
-  const b = CAST[id]; if (o.mood !== "friend" || !b.kind) return scene(c, b, t, o);
-  const k = o.still ? 1 : min(1, (o.since || 0) / 0.5), x = c.getContext("2d"); if (k < 1) scene(c, b, t, { ...o, mood: "ko" }); x.globalAlpha = k; scene(c, b, t, { ...o, rage: false }, k); x.globalAlpha = 1;
+  const b = CAST[id]; if (o.mood !== "friend" || !hasFriend(id)) return scene(c, b, t, { ...o, id });
+  const k = o.still ? 1 : min(1, (o.since || 0) / 0.5), x = c.getContext("2d"); if (k < 1) scene(c, b, t, { ...o, id, mood: "ko" }); x.globalAlpha = k; scene(c, b, t, { ...o, rage: false }, k); x.globalAlpha = 1;
 }
-function scene(c, b, t, { mood = "idle", rage = false, still = false, quality } = {}, fade = 1) {
-  const x = c.getContext("2d"), W = c.width, H = c.height, friend = mood === "friend", v = friend ? b.kind : rage && mood !== "ko" && b.mad || b, im = v.img, iw = im.naturalWidth, ih = im.naturalHeight; x.setTransform(1, 0, 0, 1, 0, 0); if (fade === 1) { x.globalAlpha = 1; x.fillStyle = "#1b1418"; x.fillRect(0, 0, W, H); } if (!iw) return;
+function scene(c, b, t, { id, mood = "idle", rage = false, still = false, quality } = {}, fade = 1) {
+  const x = c.getContext("2d"), W = c.width, H = c.height, friend = mood === "friend", v = friend ? b.kind : rage && mood !== "ko" && b.mad && pic(b.mad.src) ? b.mad : b, im = pic(v.src), iw = im?.naturalWidth, ih = im?.naturalHeight;   // until the angry picture is here, the calm one turns red
+  x.setTransform(1, 0, 0, 1, 0, 0); if (fade === 1) { x.globalAlpha = 1; x.fillStyle = "#1b1418"; x.fillRect(0, 0, W, H); } if (!iw) { if (id) badge(x, id, W / 2, H / 2, min(W, H) * 0.7, true); return; }   // no picture: the sign of its trick
   const hit = mood === "hit", ko = mood === "ko", laugh = mood === "laugh", T = still ? 0 : t, u = W / 100;
   // Fill the frame, keeping the face in it. Small frames move in closer; wide strips sit higher, so hats and crowns stay in.
   const near = (W / H < 1.5 ? 1.12 : 1) * (W / H > 1.7 && W / H < 1.9 ? 1 : v.zoom || 1), breathe = 1.035 + 0.018 * sin(T * (rage ? 6 : 2.4)) + (laugh ? 0.035 * abs(sin(T * 11)) : 0) + (hit ? 0.05 : 0), k = max(W / iw, H / ih) * near * breathe, w = iw * k, h = ih * k;
