@@ -22,7 +22,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - Saves after every move, and works offline after the first visit
 - A daily run that is the same for everyone, and challenge codes so a friend can play your exact boards
 - Shapes and line patterns for each colour, bigger text, light menus, less flashing, less motion and a battery saver
-- Fireworks, scenery, music and sounds are all made in code. The cover and boss pictures were made with Google Gemini.
+- Fireworks, crates, glass, music and sounds are all made in code. The cover, bosses and backgrounds were made with Google Gemini.
 
 Leaderboards (daily best and all-time best) are optional: nothing is sent until you tap **Add my scores**. They run on Firebase with the rules in `firebase-rules.json`.
 

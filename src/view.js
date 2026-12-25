@@ -2,7 +2,7 @@
 import { SIZE, DX, DY, dockCell, at } from "./rules.js";
 import * as D from "./draw.js";
 import { Fx } from "./fx.js";
-import { paintScene, ambient } from "./scene.js";
+import { paintScene, ambient, placesReady } from "./scene.js";
 const { rgba } = D, PAD = 0.62, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) ** 3;
 const LEVELS = { low: { dpr: 1, max: 450, bloom: 0 }, medium: { dpr: 1.5, max: 900, bloom: 0 }, high: { dpr: 2, max: 1600, bloom: 1 } };
 const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -11,7 +11,7 @@ export class View {
   constructor(canvas) {
     this.cv = canvas; this.x = canvas.getContext("2d", { alpha: false }); this.fx = new Fx(); this.opt = { quality: "auto", battery: false, calm: false, still: false, signs: true };
     this.level = "high"; this.s = null; this.zone = 0; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
-    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0; this.pops = [];
+    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.charge = 0; this.pops = []; placesReady.then(() => { this.bg = null; this.dirty = true; });
     const loop = now => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
   }
   setOptions(o) { Object.assign(this.opt, o); this.level = this.opt.quality === "auto" ? (this.opt.battery ? "medium" : this.level) : this.opt.quality; this.fx.calm = this.opt.calm; this.fx.still = this.opt.still; this.resize(); }
@@ -94,7 +94,7 @@ export class View {
   glow(c) { if (!this.glows[c]) { const g = mk(128, 128), x = g.getContext("2d"), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, rgba(c, 0.9)); r.addColorStop(0.35, rgba(c, 0.35)); r.addColorStop(1, rgba(c, 0)); x.fillStyle = r; x.fillRect(0, 0, 128, 128); this.glows[c] = g; } return this.glows[c]; }
   spot(x, c, X, Y, r, a) { x.globalAlpha = a; x.drawImage(this.glow(c), X - r, Y - r, r * 2, r * 2); x.globalAlpha = 1; }
   paintBack() {
-    const c = mk(this.W * this.k, this.H * this.k), x = c.getContext("2d"); x.scale(this.k, this.k); paintScene(x, this.W, this.H, this.hz, this.zone);
+    const c = mk(this.W * this.k, this.H * this.k), x = c.getContext("2d"); x.scale(this.k, this.k); paintScene(x, this.W, this.H, this.zone);
     // The board is a floating island of paving stones with a grassy edge, like the cover.
     const { bx, by, bw, S } = this, m = S * 0.2; let a = 7; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
     const rim = (d, wob, drop = 0) => { x.beginPath(); const P = []; for (let e = 0; e < 4; e++) for (let i = 0; i < 9; i++) { const f = i / 9 * (bw + d * 2) - d, o = d + (r() - 0.5) * wob; P.push(e === 0 ? [bx + f, by - o] : e === 1 ? [bx + bw + o, by + f] : e === 2 ? [bx + bw - f, by + bw + o + drop * r()] : [bx - o, by + bw - f]); } P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
@@ -127,7 +127,8 @@ export class View {
     const x = this.x, { W, H, S, k } = this, q = this.shot, z = this.send; if (!this.s) return;
     if (!this.bg) this.paintBack(); if (!this.pieces) this.paintPieces();
     x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.bg, 0, 0); x.setTransform(k, 0, 0, k, 0, 0);
-    if (!this.opt.battery) ambient(x, W, H, this.hz, this.zone, this.opt.still ? 0 : this.t, W < H);
+    const rim = S * 0.45;
+    if (!this.opt.battery) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx - rim, this.by - rim, this.bw + rim * 2, this.bw + rim * 2); x.clip("evenodd"); ambient(x, W, H, this.zone, this.opt.still ? 0 : this.t); x.restore(); }   // lamp light stays off the board
     // the bare board is part of the background, so keep reflections and rockets off it
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx + this.bw + S * 0.2, this.by - S * 0.2, -this.bw - S * 0.4, this.bw + S * 0.4); x.clip("evenodd"); if (this.level !== "low" && this.fx.p.length) this.fx.draw(x, this.zone === 1 ? 0.18 : 0.42, this.hz, this.zone === 2 ? S * 0.12 : S * 0.03); x.restore();
     // the train and its headlight

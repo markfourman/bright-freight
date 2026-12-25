@@ -8,7 +8,7 @@ import { store, record, goodSettings, goodRun } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
-import { paintBoss, ready } from "./boss.js";
+import { paintBoss, ready, hasFriend } from "./boss.js";
 import { STEPS, PRACTICE, startState } from "./tutorial.js";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
@@ -71,8 +71,8 @@ function foeSync() {
 ready.then(() => foeDraw());
 function foeTick() {
   const now = performance.now(); if (document.hidden || now - foe.now < 78) return;   // bosses move at 12 frames a second, like an old cartoon
-  if (!set.still) foe.t += Math.min(0.12, (now - foe.now) / 1000); foe.now = now; if (foe.mood !== "idle" && foe.mood !== "ko" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(true); } else if (!set.still) foeDraw(true); if (!foe.id && !cards().length) foeSync(); }
-function foeDraw(tick) { const front = cards(); if (foe.id && !(tick && front.length)) paintBoss($("foe"), foe.id, foe.t, look({ mood: foe.mood, rage: raging(run.s), glow: !$("fslot") && wideRoom() })); for (const c of front) paintBoss(c, c.dataset.foe, foe.t, look({ mood: c.dataset.mood || "idle", rays: !!c.dataset.rays })); }
+  if (!set.still) foe.t += Math.min(0.12, (now - foe.now) / 1000); foe.now = now; if (foe.mood !== "idle" && foe.mood !== "ko" && foe.mood !== "friend" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(true); } else if (!set.still) foeDraw(true); if (!foe.id && !cards().length) foeSync(); }
+function foeDraw(tick) { const front = cards(); if (foe.id && !(tick && front.length)) paintBoss($("foe"), foe.id, foe.t, look({ mood: foe.mood, since: (performance.now() - foe.real) / 1000, rage: raging(run.s), glow: !$("fslot") && wideRoom() })); for (const c of front) paintBoss(c, c.dataset.foe, foe.t, look({ mood: c.dataset.mood || "idle", rays: !!c.dataset.rays })); }
 const quote = w => lang() === "en" ? `“${w}”` : lang() === "fr" ? `«\u00a0${w}\u00a0»` : `«${w}»`;
 const ruleBox = id => `<div class="item">${pic("bad", id)}<div style="grid-column:2/4"><b>${t(id)}</b><span>${t(id + "_d")}</span></div></div>`;
 function bossCard(id) {
@@ -214,7 +214,7 @@ view.fx.onBurst = size => { snd.play("boom", Math.min(1, size / 120)); };
 function settle(pre, post) {
   ui.after = null; const s = run.s;
   if (s.phase === "won" || s.phase === "champion") {
-    const lit = post.seen.filter(i => pre.board.cells[i]?.crate); B.classList.add("away"); view.show(shown({ ...pre, seen: post.seen }), R.zoneOf(pre.order), null); if (foe.id) { snd.rest(2.4); snd.play("ko"); foe.mood = "ko"; foeDraw(); $("foe").classList.add("ko"); $("ko").textContent = t("ko"); $("ko").hidden = false; } else { snd.play("whistle"); snd.play("win"); } setTimeout(() => snd.play("chuff"), 1150); buzz([30, 60, 30, 60, 60]); $("skip").innerHTML = `<span>${t("skip")}</span>`;
+    const lit = post.seen.filter(i => pre.board.cells[i]?.crate); B.classList.add("away"); view.show(shown({ ...pre, seen: post.seen }), R.zoneOf(pre.order), null); if (foe.id) { snd.rest(2.4); snd.play("ko"); foe.mood = "ko"; foeDraw(); const id = foe.id; if (hasFriend(id)) setTimeout(() => { if (foe.id !== id || foe.mood !== "ko" || !view.send) return; foe.mood = "friend"; foe.real = performance.now(); foeDraw(); const e = $("ko"), q = $("foe").getBoundingClientRect(); e.textContent = t("kind"); e.style.cssText = wideRoom() ? `left:${q.left + q.width / 2}px;top:${q.top - q.width * 0.07}px;font-size:${q.width / 9}px` : `top:${q.bottom + Math.min(innerWidth, innerHeight) * 0.11}px`; }, 900); else $("foe").classList.add("ko"); $("ko").style.cssText = ""; $("ko").textContent = t("ko"); $("ko").hidden = false; } else { snd.play("whistle"); snd.play("win"); } setTimeout(() => snd.play("chuff"), 1150); buzz([30, 60, 30, 60, 60]); $("skip").innerHTML = `<span>${t("skip")}</span>`;
     view.sendOff({ ...pre, seen: post.seen }, lit, 0, () => { B.classList.remove("away"); finishShot(); }, s.phase === "champion");
   } else finishShot();
 }

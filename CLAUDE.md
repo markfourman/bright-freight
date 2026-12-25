@@ -29,10 +29,12 @@
 | `src/main.js` | Screens, controls, saving, shop, settings |
 | `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
-| `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; the three places; fireworks |
+| `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; backgrounds; fireworks |
 | `src/music.js` | The tunes: eleven short original pieces in 1930s styles, as plain data |
 | `src/sound.js` | Plays the band and the effects, all made in code |
 | `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build packs them into `index.html` |
+| `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
+| `src/art/places/*.webp` | The three painted backgrounds; `src/scene.js` fits them to the screen and moves their lamp light |
 | `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
 | `src/lang/*.js`, `src/text.js` | Words |
