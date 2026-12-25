@@ -1,27 +1,24 @@
-// The map of the Long Line, and what the player keeps between runs: lamp powers won, areas relit, dangers met.
-import * as R from "./rules.js"; import { store, record } from "./save.js"; import { t } from "./text.js"; import { pic } from "./pics.js"; import { rr, INK } from "./draw.js";
+// The map of the Long Line, and what the player keeps between runs: lamp parts found, areas relit, dangers met, how far they have travelled and how hard a ride they have opened.
+import * as R from "./rules.js"; import * as T from "./train.js"; import { store, record, goodWorld } from "./save.js"; import { t } from "./text.js"; import { pic } from "./pics.js"; import { rr, INK } from "./draw.js";
 import mapPic from "./art/scenes/map.webp"; export { mapPic };
-const some = (all, v) => all.filter(x => Array.isArray(v) && v.includes(x)), obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-export const world = () => { const w = record("world"); return { powers: some(R.POWERS, w.powers), lit: some(R.AREA_IDS, w.lit), met: obj(w.met), pick: some(R.POWERS, w.pick), glow: R.AREA_IDS.includes(w.glow) ? w.glow : null }; };   // glow: an area just relit, which the map has not shown yet
+export const world = () => goodWorld(record("world"), record("stats"));
 export const saveWorld = w => store.set("world", w);
-export const areaOf = power => R.AREA_IDS.find(a => R.AREAS[a].power === power), opens = power => R.AREA_IDS.find(a => R.AREAS[a].needs === power);
 
 // Where each area is on the painting (x, y and size as shares of its width and height), and where its label goes. Sideways, the painting is as wide as its frame and slides up and down.
-const SPOT = { warehouse: [0.55, 0.875, 0.34], yard: [0.27, 0.66, 0.32], harbour: [0.82, 0.63, 0.32], forge: [0.2, 0.37, 0.3], pass: [0.8, 0.35, 0.34], tower: [0.5, 0.14, 0.32] };
-const TALL = { warehouse: [50, 88], yard: [27, 65], harbour: [74, 62], forge: [26, 40], pass: [75, 37], tower: [50, 14] };
+const SPOT = { warehouse: [0.55, 0.875, 0.34], yard: [0.27, 0.66, 0.32], harbour: [0.82, 0.63, 0.32], forge: [0.2, 0.37, 0.3], pass: [0.74, 0.43, 0.3], tower: [0.5, 0.14, 0.32], quarry: [0.52, 0.255, 0.24], tunnel: [0.82, 0.325, 0.24] };
+const TALL = { warehouse: [50, 88], yard: [27, 65], harbour: [74, 62], forge: [26, 40], pass: [75, 44], tower: [50, 13], quarry: [29, 26.5], tunnel: [75, 30] };
 
-// view: { lit, open(area), route, ways, at }. ways: the areas that can be chosen now. at: the one being looked at.
+// view: { lit, route, ways, at }. ways: the areas that can be chosen now. at: the one being looked at.
 export function mapHtml(v, badge) {
-  return `<div class="line" id="line"><div class="paper"><canvas></canvas>${R.AREA_IDS.map(a => { const A = R.AREAS[a], open = v.open(a), lit = v.lit.includes(a), can = v.ways.includes(a), word = lit ? t("relit") : open ? t(a === "warehouse" ? "startHere" : "openNow") : t("needs", t(A.needs));
-    return `<button class="stop ${lit ? "lit" : ""} ${open ? "" : "sealed"} ${can ? "can" : ""} ${v.route.includes(a) ? "been" : ""}" data-stop="${a}" aria-pressed="${v.at === a}" aria-label="${t(a)}. ${word}"><b>${t(a)}</b><small>${open ? "" : badge(A.needs)}${word}</small></button>`; }).join("")}</div></div>`;
+  return `<div class="line" id="line"><div class="paper"><canvas></canvas>${R.AREA_IDS.map(a => { const lit = v.lit.includes(a), can = v.ways.includes(a), part = can && R.AREAS[a].power, word = part ? t(part) : t(lit ? "relit" : "dark");
+    return `<button class="stop ${lit ? "lit" : "dim"} ${can ? "can" : ""} ${v.route.includes(a) ? "been" : ""}" data-stop="${a}" aria-pressed="${v.at === a}" aria-label="${t(a)}. ${word}"><b>${t(a)}</b><small>${part ? badge(part) : ""}${word}</small></button>`; }).join("")}</div></div>`;
 }
 // Sideways only part of the painting fits, so all the areas are listed beside it, from the top of the map down. A tap slides the painting there.
-export function placesHtml(v, svg) { return R.AREA_IDS.slice().sort((a, b) => TALL[a][1] - TALL[b][1]).map(a => { const lit = v.lit.includes(a), open = v.open(a); return `<button data-stop="${a}" class="${lit ? "lit" : open ? "" : "sealed"} ${v.ways.includes(a) ? "can" : ""}" aria-pressed="${v.at === a}">${svg(lit ? "lamp" : open ? "open" : "lock")}<span><b>${t(a)}</b><small>${lit ? t("relit") : open ? t("openNow") : t("shutNow")}</small></span></button>`; }).join(""); }
+export function placesHtml(v, svg) { return R.AREA_IDS.slice().sort((a, b) => TALL[a][1] - TALL[b][1]).map(a => { const lit = v.lit.includes(a); return `<button data-stop="${a}" class="${lit ? "lit" : "dim"} ${v.ways.includes(a) ? "can" : ""}" aria-pressed="${v.at === a}">${svg(lit ? "lamp" : "moon")}<span><b>${t(a)}</b><small>${t(lit ? "relit" : "dark")}</small></span></button>`; }).join(""); }
 // Fades the edge of the painting where there is more to see.
 export function edges() { const f = document.getElementById("line"); if (!f) return; f.classList.toggle("up", f.scrollTop > 4); f.classList.toggle("down", f.scrollTop + f.clientHeight < f.scrollHeight - 4); }
 export function tellHtml(v) {
-  const a = v.at, A = R.AREAS[a], sealed = !v.open(a), from = sealed && areaOf(A.needs);
-  return `<b>${t(a)}</b><p>${sealed ? `${t("needs", t(A.needs))}. ${t(from)}: ${t(R.AREAS[from].boss + "_n")}.` : t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${A.power && opens(A.power) && !sealed ? ` ${t(A.power)} (${t("opens", t(opens(A.power))).replace(/^./, c => c.toLocaleLowerCase())}).` : ""}</p>`;
+  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${A.power ? ` ${t("gives", t(A.power))}.` : ""}</p>`;
 }
 let greyed = null; const grey = (im, w, h) => { if (greyed?.w === w && greyed.h === h && greyed.im === im) return copy(greyed.c); const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "saturation"; x.fillStyle = "#777"; x.fillRect(0, 0, c.width, c.height); greyed = { im, w, h, c }; return copy(c); };
 function copy(a) { const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.getContext("2d").drawImage(a, 0, 0); return c; }
@@ -29,7 +26,7 @@ function copy(a) { const c = document.createElement("canvas"); c.width = a.width
 export function drawMap(v, pop = {}) {
   const frame = document.getElementById("line"); if (!frame) return; const box = frame.firstChild, side = innerWidth > innerHeight; box.style.height = side ? Math.round(frame.clientWidth * 1344 / 756) + "px" : "100%"; const k = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight, c = box.firstChild, x = c.getContext("2d"), im = pic(mapPic), at = TALL; if (!W || !H) return;
   c.width = W * k; c.height = H * k; for (const b of box.querySelectorAll(".stop")) { const [l, q] = at[b.dataset.stop]; b.style.left = l + "%"; b.style.top = q + "%"; }
-  const much = a => pop[a] ?? (v.lit.includes(a) ? 1 : v.open(a) ? 0.42 : 0); x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = "#141a2c"; x.fillRect(0, 0, W, H); x.lineCap = "round"; x.lineJoin = "round";
+  const much = a => pop[a] ?? (v.lit.includes(a) ? 1 : 0.42); x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = "#141a2c"; x.fillRect(0, 0, W, H); x.lineCap = "round"; x.lineJoin = "round";
   const path = pts => { x.beginPath(); pts.forEach(([X, Y], i) => { if (!i) return x.moveTo(X, Y); const [p, q] = pts[i - 1]; x.bezierCurveTo(p, (q + Y) / 2, X, (q + Y) / 2, X, Y); }); }, rail = (pts, col, w, dash) => { path(pts); x.lineWidth = w + 4; x.strokeStyle = INK; x.stroke(); path(pts); x.lineWidth = w; x.strokeStyle = col; if (dash) x.setLineDash([w * 1.4, w * 1.6]); x.stroke(); x.setLineDash([]); };
   if (!im) return; const s = Math.min(Math.max(W / im.naturalWidth, 0), H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s, X = (W - w) / 2, cover = Math.max(W / im.naturalWidth, H / im.naturalHeight);
   if (X > 1) { x.drawImage(im, (W - im.naturalWidth * cover) / 2, (H - im.naturalHeight * cover) / 2, im.naturalWidth * cover, im.naturalHeight * cover); x.fillStyle = "rgba(12,16,34,.82)"; x.fillRect(0, 0, W, H); }
@@ -42,6 +39,14 @@ export function drawMap(v, pop = {}) {
   x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.85; x.drawImage(L, X, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
   if (X > 1) { const e = x.createLinearGradient(X, 0, X + w, 0); for (const [p, a] of [[0, 1], [0.06, 0], [0.94, 0], [1, 1]]) e.addColorStop(p, `rgba(17,22,42,${a})`); x.fillStyle = e; x.fillRect(X, 0, w, h); }
   if (v.route.length > 1) { x.globalAlpha = 0.95; rail(v.route.map(a => [X + SPOT[a][0] * w, SPOT[a][1] * h]), "#f4b233", 5, true); x.globalAlpha = 1; }
+}
+// The train rolls along its track from one area to the next: a second at most.
+export function travel(from, to, done) {
+  const box = document.getElementById("line")?.firstChild; if (!box) return done(); const im = pic(mapPic), k = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight, c = document.createElement("canvas"), x = c.getContext("2d"), iw = im?.naturalWidth || 756, ih = im?.naturalHeight || 1344, s = Math.min(W / iw, H / ih), w = iw * s, h = ih * s, X = (W - w) / 2;
+  c.width = W * k; c.height = H * k; c.className = "rider"; box.append(c); const P = a => [X + SPOT[a][0] * w, SPOT[a][1] * h], [ax, ay] = P(from), [bx, by] = P(to), my = (ay + by) / 2, pt = u => { const v = 1 - u; return [v ** 3 * ax + 3 * v * v * u * ax + 3 * v * u * u * bx + u ** 3 * bx, v ** 3 * ay + 3 * v * v * u * my + 3 * v * u * u * my + u ** 3 * by]; }, t0 = performance.now(), len = 950;
+  const go = now => { if (!c.isConnected) return; const p = Math.min(1, Math.max(0, now - t0) / len), u = p * p * (3 - 2 * p), [px, py] = pt(u), [qx, qy] = pt(Math.min(1, u + 0.01)), [ox, oy] = pt(Math.max(0, u - 0.01)); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); x.lineCap = "round"; x.beginPath(); for (let i = 0; i <= 24; i++) { const [a, b] = pt(u * i / 24); i ? x.lineTo(a, b) : x.moveTo(a, b); } for (const [n, col] of [[9, INK], [5, "#f4b233"]]) { x.lineWidth = n; x.strokeStyle = col; x.stroke(); }
+    x.translate(px, py); x.rotate(Math.atan2(qy - oy, qx - ox)); T.locoTop(x, 0, 0, Math.max(26, w * 0.065), 0, 1); if (p < 1) requestAnimationFrame(go); else setTimeout(done, 120); };
+  requestAnimationFrame(go);
 }
 // Sideways: slides the painting to an area.
 export function lookAt(a, smooth) { const f = document.getElementById("line"), b = f?.querySelector(`[data-stop=${a}]`); if (b) f.scrollTo({ top: b.offsetTop - f.clientHeight * 0.62, behavior: smooth ? "smooth" : "instant" }); edges(); }

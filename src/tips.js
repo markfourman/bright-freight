@@ -14,7 +14,7 @@ export function tipFor(run, last = "") {
   const best = bestStep(final), m = best?.score >= need && best.move[0];   // one more move that would have shipped it
   if (m?.[0] === "p") add("piece", m[3] || final.hand[m[1]], Math.floor(m[2] / 5) + 1, m[2] % 5 + 1); if (m?.[0] === "t") add("turn", final.board.cells[m[1]].glass, Math.floor(m[1] / 5) + 1, m[1] % 5 + 1);
   for (const p of ["twin", "key"]) if (R.canUse(final, p)) add(p);
-  if (idle) add("ships"); if (least < 2) add("place"); if (boss) add(boss); if (final.swaps) add("swap"); if (final.coins >= 6) add("coins", final.coins);
+  if (idle) add("ships"); if (least < 2) add("place", R.placeMax(final)); if (boss) add(boss); else if (final.area === "quarry" || final.area === "tunnel") add(final.area); if (final.swaps) add("swap"); if (final.coins >= 6) add("coins", final.coins);
   if (chain <= 6) add("chain", chain); if (!match) add("colour"); if (shops >= 2 && !scraps) add("scrap");
   if (!all.length) add("scrap");
   return all.find((q, i) => q[0] === "piece" || q[0] === "turn" || q[0] !== last || i === all.length - 1);   // not the same advice twice running

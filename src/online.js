@@ -40,7 +40,7 @@ export const Online = {
     // A run that ends while this one is being sent must stay in the queue.
     const done = (kind, e) => { const now = store.get("queue", {}); if (JSON.stringify(now[kind]) === JSON.stringify(e)) delete now[kind]; store.set("queue", now); for (const k in cache) delete cache[k]; };
     // Each score travels with its seed and moves, so a suspicious one can be replayed (tools/verify.mjs).
-    const put = (path, proof, e, extra) => ask(`${cfg.databaseURL.replace(/\/$/, "")}/.json?auth=${t}`, { method: "PATCH", body: JSON.stringify({ [path]: { n, s: e.score, o: e.orders, t: stamp, ...extra }, [proof]: { d: e.seed, m: JSON.stringify(tidy(e.moves)).slice(0, 9000), s: e.score, t: stamp, p: e.start || "" } }) });
+    const put = (path, proof, e, extra) => ask(`${cfg.databaseURL.replace(/\/$/, "")}/.json?auth=${t}`, { method: "PATCH", body: JSON.stringify({ [path]: { n, s: e.score, o: Math.min(10, e.orders), t: stamp, ...extra }, [proof]: { d: e.seed, m: JSON.stringify(tidy(e.moves)).slice(0, 9000), s: e.score, t: stamp, p: e.start || "" } }) });
     // The two boards are sent apart, so one refused score cannot hold back the other.
     let failed = null;
     const mark = score => { const s = sent(); s[RULES_VERSION] = Math.max(score, s[RULES_VERSION] ?? -1); store.set("sent", s); };

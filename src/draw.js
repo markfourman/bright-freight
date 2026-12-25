@@ -17,18 +17,19 @@ export function sign(x, c, X, Y, r, fill = true) {
 }
 
 /* ---------- Glass ---------- */
-const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90] };
-export const tintOf = id => TINT[id];
-export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0 } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
+const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90], flare: [255, 130, 70], signal: [240, 96, 96], weigh: [200, 190, 160], dye: [240, 170, 210] };
+export const tintOf = id => TINT[id.replace("+", "")];
+export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0, up = false } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
+  if (id.endsWith("+")) { id = id.slice(0, -1); up = true; }   // polished: a gold rim and a star
   const r = S * 0.4, col = TINT[id], u = S / 100;
   x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
   // Painted like the crates: ink outline, a darker side, a bright face and a hard streak of light, so it still reads as glass.
   const mix = (k, to = [22, 40, 58]) => `rgb(${col.map((v, i) => Math.round(v * k + to[i] * (1 - k)))})`, lift = 8 * u;
-  x.fillStyle = INK; rr(x, -r - 4.5 * u, -r - 4.5 * u, r * 2 + 9 * u, r * 2 + lift + 7 * u, 18 * u); x.fill();
+  x.fillStyle = INK; rr(x, -r - 4.5 * u, -r - 4.5 * u, r * 2 + 9 * u, r * 2 + lift + 7 * u, 18 * u); x.fill(); if (up) { x.fillStyle = "#ffcf4a"; rr(x, -r - 1.5 * u, -r - 1.5 * u, r * 2 + 3 * u, r * 2 + lift + u, 15.5 * u); x.fill(); }
   x.fillStyle = mix(0.3, [14, 22, 34]); rr(x, -r, -r + lift - 2 * u, r * 2, r * 2, 14 * u); x.fill();
   const body = x.createLinearGradient(-r, -r, r, r); body.addColorStop(0, mix(0.78)); body.addColorStop(1, mix(0.44)); x.fillStyle = body; rr(x, -r, -r, r * 2, r * 2 - 2 * u, 14 * u); x.fill();
   x.save(); x.clip(); x.fillStyle = "rgba(255,255,255,.17)"; for (const [a, w] of [[-30, 17], [-6, 7]]) { x.beginPath(); x.moveTo(a * u, -r); x.lineTo((a + w) * u, -r); x.lineTo((a + w - 44) * u, r); x.lineTo((a - 44) * u, r); x.fill(); } x.restore();
-  x.lineWidth = 2.6 * u; x.strokeStyle = INK; rr(x, -r, -r, r * 2, r * 2 - 2 * u, 14 * u); x.stroke();
+  x.lineWidth = 2.6 * u; x.strokeStyle = INK; rr(x, -r, -r, r * 2, r * 2 - 2 * u, 14 * u); x.stroke(); if (up) { x.lineWidth = 5 * u; x.strokeStyle = "#ffd65a"; rr(x, -r + 3.6 * u, -r + 3.6 * u, r * 2 - 7.2 * u, r * 2 - 9 * u, 11 * u); x.stroke(); }
   x.lineWidth = 3 * u; x.strokeStyle = mix(0.75, [255, 255, 255]); x.beginPath(); x.moveTo(-r + 11 * u, -r + 4.5 * u); x.lineTo(r - 11 * u, -r + 4.5 * u); x.stroke();
 
   const inked = w => { const c = x.strokeStyle; x.strokeStyle = INK; x.lineWidth = (w + 7) * u; x.stroke(); x.strokeStyle = c; x.lineWidth = w * u; };   // the outline under a stroke
@@ -74,9 +75,19 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
     x.fillStyle = "#8fd2ff"; line(5, ink, [[-24, 2], [24, 2]]);
     x.lineWidth = 6 * u; x.strokeStyle = INK; for (const k of [-1, 0, 1]) { rr(x, (k * 20 - 8) * u, -10 * u, 16 * u, 18 * u, 3 * u); x.stroke(); x.fill(); }
     x.fillStyle = ink; for (const k of [-1, 0, 1]) { x.beginPath(); x.arc(k * 20 * u, 15 * u, 4.5 * u, 0, TAU); x.lineWidth = 5 * u; x.stroke(); x.fill(); }
+  } else if (id === "flare") {
+    flame(x, -3 * u, 3 * u, 23 * u); num(x, label || "+8", 17 * u, -21 * u, 20 * u, "#ffd27a");
+  } else if (id === "signal") {   // a railway semaphore: a post with an arm and a lamp
+    line(6, "#e8dcc2", [[-13, 28], [-13, -24]]); x.save(); x.translate(-13 * u, -16 * u); x.rotate(-0.32); x.lineWidth = 7 * u; x.strokeStyle = INK; rr(x, -4 * u, -7 * u, 40 * u, 14 * u, 3 * u); x.stroke(); x.fillStyle = "#e23b33"; x.fill(); x.fillStyle = "#fff6e0"; x.fillRect(24 * u, -7 * u, 5 * u, 14 * u); x.restore(); num(x, label || "+1", 11 * u, 17 * u, 24 * u, "#ffd27a");
+  } else if (id === "weigh") {   // scales
+    line(5, ink, [[0, -26], [0, 22], null, [-15, 24], [15, 24], null, [-24, -17], [24, -17]]); for (const k of [-1, 1]) { x.lineWidth = 3 * u; x.strokeStyle = ink; x.beginPath(); x.moveTo(k * 24 * u, -17 * u); x.lineTo((k * 24 - 10) * u, 4 * u); x.moveTo(k * 24 * u, -17 * u); x.lineTo((k * 24 + 10) * u, 4 * u); inked(3); x.stroke(); x.beginPath(); x.arc(k * 24 * u, 4 * u, 12 * u, 0, Math.PI); x.closePath(); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffcf6e"; x.fill(); }
+  } else if (id === "dye") {   // a paint pot with three drips
+    x.lineWidth = 6 * u; x.strokeStyle = INK; rr(x, -21 * u, -10 * u, 42 * u, 35 * u, 6 * u); x.stroke(); x.fillStyle = "#e9e2d2"; x.fill(); x.beginPath(); x.ellipse(0, -10 * u, 21 * u, 8 * u, 0, 0, TAU); x.stroke(); x.fillStyle = rgba("b"); x.fill(); x.lineWidth = 4 * u; x.strokeStyle = ink; x.beginPath(); x.arc(0, -11 * u, 19 * u, Math.PI * 1.05, -0.05 * Math.PI); inked(4); x.stroke();
+    ["r", "g", "b"].forEach((c, k) => { x.fillStyle = rgba(c); x.strokeStyle = INK; x.lineWidth = 4 * u; const X0 = (k - 1) * 13 * u; sign(x, c, X0, 10 * u, 6.5 * u, false); sign(x, c, X0, 10 * u, 6.5 * u); });
   } else if (id === "any") {
     num(x, "?", 0, 2 * u, 50 * u, "#ffc95c");
   }
+  if (up) { x.save(); x.translate(-29 * u, -29 * u); x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? 6 : 13) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath(); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffe27a"; x.fill(); x.restore(); }
   // Fragile. 1: this piece will break if you fire now. 2: the light has hit it.
   if (crack === 2) { const z = [[-34, -30], [-16, -12], [-22, 6], [0, 2], [12, 18], [8, 34], null, [0, 2], [16, -12], [12, -26], [30, -34], null, [-22, 6], [-36, 16], null, [12, 18], [34, 14]]; line(3.5, "#ffffff", z); }
   if (crack === 1) { x.setLineDash([9 * u, 7 * u]); x.strokeStyle = "#ff9a72"; x.lineWidth = 4 * u; rr(x, -r + 3 * u, -r + 3 * u, r * 2 - 6 * u, r * 2 - 8 * u, 12 * u); x.stroke(); x.setLineDash([]); badge(x, "fragile", -25 * u, -25 * u, 40 * u); }
@@ -111,8 +122,8 @@ export function crate(x, c, v, X, Y, S, { signs = true, hidden = false, blank = 
   }
   x.restore();
 }
-export function wall(x, X, Y, S, brick) {
-  const u = S / 100, h = 44 * u;
+export function wall(x, X, Y, S, brick, rock) {
+  const u = S / 100, h = 44 * u; if (rock) return boulder(x, X, Y, S);
   x.save(); x.translate(X, Y);
   x.fillStyle = INK; rr(x, -h - 3 * u, -h - 5 * u, h * 2 + 6 * u, h * 2 + 9 * u, 7 * u); x.fill();
   const g = x.createLinearGradient(0, -h, 0, h); g.addColorStop(0, brick ? "#c4583c" : "#8d8a8c"); g.addColorStop(1, brick ? "#8c3423" : "#5c5a64");
@@ -121,6 +132,17 @@ export function wall(x, X, Y, S, brick) {
   for (let r = 0; r < 4; r++) { const y = -h - 3 * u + (r + 1) * 22 * u; x.moveTo(-h, y); x.lineTo(h, y); for (let k = -2; k < 3; k++) { const bx = (k * 40 + (r % 2) * 20) * u; x.moveTo(bx, y - 22 * u); x.lineTo(bx, y); } }
   x.stroke(); x.restore(); x.strokeStyle = "rgba(255,244,220,.4)"; x.lineWidth = 2.6 * u; x.beginPath(); x.moveTo(-h + 5 * u, -h - u); x.lineTo(h - 5 * u, -h - u); x.stroke();
   x.restore();
+}
+export function boulder(x, X, Y, S) {   // a block that fell in the quarry
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; const P = [[-40, -14], [-24, -40], [8, -44], [38, -24], [43, 10], [28, 38], [-12, 43], [-41, 24]]; x.beginPath(); P.forEach(([a, b], i) => i ? x.lineTo(a * u, b * u) : x.moveTo(a * u, b * u)); x.closePath(); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); const g = x.createLinearGradient(-30 * u, -40 * u, 30 * u, 40 * u); g.addColorStop(0, "#d9c39a"); g.addColorStop(1, "#7d6650"); x.fillStyle = g; x.fill();
+  x.fillStyle = "rgba(255,248,224,.4)"; x.beginPath(); for (const [a, b] of [[-40, -14], [-24, -40], [8, -44], [0, -16]]) x.lineTo(a * u, b * u); x.closePath(); x.fill(); x.fillStyle = "rgba(60,38,28,.28)"; x.beginPath(); for (const [a, b] of [[0, -16], [43, 10], [28, 38], [-12, 43]]) x.lineTo(a * u, b * u); x.closePath(); x.fill(); x.strokeStyle = "rgba(23,16,14,.65)"; x.lineWidth = 3 * u; x.beginPath(); x.moveTo(8 * u, -44 * u); x.lineTo(0, -16 * u); x.lineTo(-40 * u, -14 * u); x.moveTo(0, -16 * u); x.lineTo(43 * u, 10 * u); x.moveTo(0, -16 * u); x.lineTo(-12 * u, 43 * u); x.stroke(); x.restore();
+}
+export function mouth(x, X, Y, S) {   // a tunnel mouth: a stone arch over the dark. Light that goes into one comes out of the other
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; rr(x, -45 * u, -45 * u, 90 * u, 90 * u, 10 * u); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#7f7398"; x.fill(); x.save(); x.clip(); x.strokeStyle = "rgba(23,16,14,.5)"; x.lineWidth = 3 * u; x.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; x.moveTo(Math.cos(a) * 28 * u, Math.sin(a) * 28 * u); x.lineTo(Math.cos(a) * 66 * u, Math.sin(a) * 66 * u); } x.stroke(); x.restore();
+  const g = x.createRadialGradient(0, 0, 2 * u, 0, 0, 31 * u); g.addColorStop(0, "#1d5a50"); g.addColorStop(0.45, "#122038"); g.addColorStop(1, "#070a16"); x.beginPath(); x.arc(0, 0, 31 * u, 0, TAU); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = g; x.fill(); x.lineWidth = 4 * u; x.strokeStyle = "#7dffcf"; x.beginPath(); x.arc(0, 0, 24 * u, 0.2, 2.6); x.moveTo(24 * u * Math.cos(3.35), 24 * u * Math.sin(3.35)); x.arc(0, 0, 24 * u, 3.35, 5.75); x.stroke(); x.lineWidth = 3 * u; x.strokeStyle = "rgba(125,255,207,.55)"; x.beginPath(); x.arc(0, 0, 13 * u, 1.4, 4); x.stroke(); x.restore();
+}
+export function falling(x, X, Y, S) {   // where a rock falls after this shot: its shadow, and a small block on its way down
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; x.beginPath(); x.ellipse(0, 24 * u, 36 * u, 14 * u, 0, 0, TAU); x.fillStyle = "rgba(10,6,8,.6)"; x.fill(); x.setLineDash([10 * u, 8 * u]); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.lineWidth = 4 * u; x.strokeStyle = "#ffb46a"; x.stroke(); x.setLineDash([]); x.restore(); boulder(x, X, Y - 16 * u, S * 0.42); x.save(); x.translate(X, Y); x.lineCap = "round"; for (const [w, c] of [[9, INK], [4.5, "#ffb46a"]]) { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); for (const k of [-27, 27]) { x.moveTo(k * u, -36 * u); x.lineTo(k * u, -8 * u); x.moveTo((k - 7) * u, -15 * u); x.lineTo(k * u, -7 * u); x.lineTo((k + 7) * u, -15 * u); } x.stroke(); } x.restore();
 }
 // Marks of the bosses' moves. Each one is a clear sign on the square itself.
 export function cracks(x, X, Y, S) {   // this wall will break when the light hits it
@@ -191,11 +213,28 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "customs": ["r", "g", "b"].forEach((c, k) => { x.fillStyle = rgba(c); sign(x, c, (k - 1) * 23 * u, 0, 10 * u); }); break;
     case "fragile": L([-18, -26], [18, -26], [13, -4], [0, 6], [-13, -4], [-18, -26], null, [0, 6], [0, 26], null, [-12, 27], [12, 27]); L([4, -24], [-3, -14], [5, -8]); break;
     case "bulk": for (const [a, b] of [[-28, 2], [2, 2], [-13, -26]]) B(a, b, 24, 24, 1); break;
-    case "light": B(-25, -25, 50, 50); T("+1", 34); break;
+    case "light": B(-25, -25, 50, 50); T("+2", 34); break;
     case "backhaul": L([24, 14], [-20, 14], null, [-8, 3], [-20, 14], [-8, 25]); L([-24, -14], [20, -14], null, [8, -25], [20, -14], [8, -3]); break;
     case "split": L([-28, 0], [0, 0], [24, -22], null, [0, 0], [27, 0], null, [0, 0], [24, 22]); break;
     case "overtime": T("+1", 46); break;
-    case "mystery": T("?", 62); break;
+    case "mystery": case "event": T("?", 62); break;
+    case "savings": for (const [a, b] of [[-13, 14], [13, 14], [0, -12]]) { A(a, b, 14, 0, TAU, 1); } x.strokeStyle = "#1a4a56"; x.lineWidth = 4 * u; for (const [a, b] of [[-13, 14], [13, 14], [0, -12]]) L([a, b - 6], [a, b + 6]); break;
+    case "purse": x.beginPath(); x.moveTo(-9 * u, -17 * u); x.bezierCurveTo(-34 * u, 2 * u, -32 * u, 29 * u, 0, 29 * u); x.bezierCurveTo(32 * u, 29 * u, 34 * u, 2 * u, 9 * u, -17 * u); x.closePath(); x.fill(); L([-15, -30], [-9, -18], [9, -18], [15, -30], [0, -25], [-15, -30]); x.strokeStyle = "#1a4a56"; x.lineWidth = 4 * u; A(0, 8, 10); break;
+    case "regular": x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? 14 : 32) * u; x[k ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r + 2 * u); } x.closePath(); x.fill(); break;
+    case "thin": for (const [a, r] of [[-15, -0.28], [15, 0.28]]) { x.save(); x.translate(a * u, 3 * u); x.rotate(r); rr(x, -13 * u, -21 * u, 26 * u, 40 * u, 5 * u); x.stroke(); x.restore(); } break;
+    case "spectrum": x.lineWidth = 8 * u; ["r", "g", "b"].forEach((c, k) => { x.strokeStyle = rgba(c); x.beginPath(); x.arc(0, 17 * u, (33 - k * 10) * u, Math.PI, 0); x.stroke(); }); break;
+    case "returns": B(-24, -24, 30, 30); rr(x, -6 * u, -6 * u, 32 * u, 32 * u, 4 * u); x.fill(); break;
+    case "arm": L([-24, 28], [-24, -24], [18, -24], null, [-24, -8], [-8, -24], null, [18, -24], [18, -6]); B(6, -6, 24, 20, 1); L([-34, 28], [-12, 28]); break;
+    case "ghost": x.beginPath(); x.moveTo(-23 * u, 26 * u); x.lineTo(-23 * u, -4 * u); x.arc(0, -4 * u, 23 * u, Math.PI, 0); x.lineTo(23 * u, 26 * u); x.lineTo(12 * u, 16 * u); x.lineTo(0, 27 * u); x.lineTo(-12 * u, 16 * u); x.closePath(); x.fill(); x.fillStyle = "#14404e"; for (const k of [-9, 9]) A(k, -5, 5, 0, TAU, 1); break;
+    // ways at the fork, and the people met there
+    case "rush": x.beginPath(); x.moveTo(6 * u, -34 * u); x.lineTo(-20 * u, 6 * u); x.lineTo(-2 * u, 6 * u); x.lineTo(-8 * u, 34 * u); x.lineTo(21 * u, -9 * u); x.lineTo(3 * u, -9 * u); x.closePath(); x.fill(); break;
+    case "work": L([-24, 25], [6, -5]); x.save(); x.translate(12 * u, -11 * u); x.rotate(Math.PI / 4); rr(x, -20 * u, -10 * u, 40 * u, 20 * u, 4 * u); x.fill(); x.restore(); break;
+    case "trunk": B(-29, -8, 58, 32); x.beginPath(); x.moveTo(-29 * u, -8 * u); x.quadraticCurveTo(-29 * u, -29 * u, -10 * u, -29 * u); x.lineTo(10 * u, -29 * u); x.quadraticCurveTo(29 * u, -29 * u, 29 * u, -8 * u); x.stroke(); B(-6, -13, 12, 16, 1); break;
+    case "blower": L([-30, -20], [-2, 4]); A(13, 14, 15); A(8, 9, 4, 0, TAU, 1); break;
+    case "bet": B(-26, -26, 52, 52); for (const [a, b] of [[-13, -13], [13, -13], [0, 0], [-13, 13], [13, 13]]) A(a, b, 5, 0, TAU, 1); break;
+    case "pedlar": B(-27, -12, 54, 36); L([-11, -12], [-11, -25], [11, -25], [11, -12]); L([-27, 5], [27, 5]); break;
+    case "porter": A(0, 7, 20, Math.PI, 0); L([-27, 9], [27, 9]); L([0, -13], [0, -22]); A(0, -24, 4, 0, TAU, 1); L([-18, 23], [18, 23]); break;
+    case "quarry": x.beginPath(); for (const [a, b] of [[-32, 6], [-18, -24], [10, -28], [31, -6], [24, 25], [-20, 26]]) x.lineTo(a * u, b * u); x.closePath(); x.fill(); break;
     case "swipes": feather(x, 0, 0, 74 * u); break;
     case "pallet": for (const k of [-1, 0, 1]) B(k * 22 - 9, -9, 18, 18, 1); L([-30, -22], [30, -22], null, [-30, 22], [30, 22]); break;
     case "midnight": A(0, 0, 13); x.beginPath(); x.moveTo(-31 * u, 0); x.quadraticCurveTo(0, -36 * u, 31 * u, 0); x.quadraticCurveTo(0, 36 * u, -31 * u, 0); x.stroke(); L([-24, 24], [24, -24]); break;

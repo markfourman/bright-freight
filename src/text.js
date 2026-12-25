@@ -7,6 +7,8 @@ export const lang = () => now;
 export function setLang(l) { now = LANGS[l] ? l : "en"; }
 export function guessLang(list) { for (const l of list || []) { const k = String(l).slice(0, 2).toLowerCase(); if (LANGS[k]) return k; } return "en"; }
 export function t(key, a, b, c, d) {
+  const up = /^(\w+)\+(_[ds])?$/.exec(key);   // polished glass, such as "mirror+", is described from the plain piece
+  if (up) return up[2] === "_d" ? `${t(up[1] + "_d")} ${t("shiny_d")}` : up[2] ? t(up[1] + up[2]) : t("shiny", t(up[1]));
   const s = LANGS[now][key] ?? en[key] ?? key;
   return s.replace(/\{([abcd])\}/g, (_, k) => ({ a, b, c, d })[k]);
 }

@@ -55,6 +55,10 @@ export class Sound {
       case "banjo": this.tone(m, f, at, 0.26, 0.11 * v, "sawtooth", 0.002); this.tone(m, f * 2.01, at, 0.09, 0.05 * v, "square", 0.001); break;
       case "squeeze": this.voice(f, at, len, 0.04 * v, "sawtooth", 2000, { att: 0.05, end: 1700, detune: 9 }); this.voice(f * 2, at, len, 0.012 * v, "square", 2600, { att: 0.05, end: 2200 }); break;
       case "bell": this.tone(m, f, at, n < 60 ? 3 : 1.5, 0.13 * v, "sine", 0.002, 0.3); this.tone(m, f * 2.76, at, 0.6, 0.05 * v, "sine", 0.002); this.tone(m, f * 5.4, at, 0.2, 0.025 * v, "sine", 0.001); break;
+      case "harp": this.voice(f, at, len, 0.034 * v, "sawtooth", 2600, { att: 0.03, end: 1900, vib: 0.012, bend: 0.955 }); this.voice(f, at, len, 0.03 * v, "square", 1500, { att: 0.03, end: 1200, q: 2, kind: "bandpass" }); break;
+      case "saw": this.voice(f, at, len, 0.075 * v, "sine", 3200, { att: 0.12, end: 2600, vib: 0.016, bend: 0.94 }); this.voice(f * 2, at, len, 0.012 * v, "sine", 4000, { att: 0.16, end: 3200, vib: 0.016, bend: 0.94 }); break;
+      case "pick": for (const [q, l, a] of [[2060, 0.09, 0.05], [3710, 0.05, 0.035]]) this.tone(m, q, at, l, a * v, "triangle", 0.001); this.hiss(m, at, 0.02, 0.08 * v, 4200, 1.2); break;
+      case "clap": for (const d of [0, 0.012, 0.026]) this.hiss(m, at + d, d ? 0.07 : 0.02, 0.1 * v, 1500, 0.9); break;
       case "drum": { const o = this.tone(m, 150, at, 0.42, 0.55 * v, "sine", 0.002); o.frequency.exponentialRampToValueAtTime(52, at + 0.14); this.hiss(m, at, 0.09, 0.16 * v, 420, 0.7); break; }
       case "anvil": for (const [q, l, a] of [[1240, 0.34, 0.06], [3180, 0.2, 0.04], [5070, 0.1, 0.025]]) this.tone(m, q, at, l, a * v, "sine", 0.001); this.hiss(m, at, 0.02, 0.1 * v, 5200, 1); break;
       case "tick": case "tock": this.tone(m, who === "tick" ? 2300 : 1650, at, 0.03, 0.09 * v, "square", 0.001); this.hiss(m, at, 0.015, 0.07 * v, 6000, 1.5); break;

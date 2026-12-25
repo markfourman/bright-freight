@@ -1,6 +1,6 @@
 // The band's sheet music: original tunes in 1930s styles. Pure data and arithmetic, so tests can read it.
 // Each phrase is four bars. A tune is written in eighth notes: a note name, "-" to hold it, "." for silence.
-// add: the player each area brings along (brass, banjo, squeeze box, bells; the forge has heavy drums and the tower a clock in its style). eighths: in a bar, if not 8.
+// add: the player each area brings along (brass, banjo, squeeze box, bells, harmonica, musical saw; the forge has heavy drums and the tower a clock in its style). eighths: in a bar, if not 8.
 const Q = { "": [0, 4, 7], 6: [0, 4, 7, 9], 7: [0, 4, 7, 10], m: [0, 3, 7], m6: [0, 3, 7, 9], o: [0, 3, 6, 9] };
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pc = s => (PC[s[0]] + (s[1] === "#" ? 1 : s[1] === "b" ? -1 : 0) + 12) % 12;
@@ -81,6 +81,38 @@ export const TUNES = {
     a: "C5 Eb5 G5 . C6 . G5 | C5 Eb5 G5 . A5 . G5 | Ab5 . Eb5 . C5 . Eb5 | G5 . F5 . D5 . B4",
     b: "F5 . Ab5 . C6 . Ab5 | G5 . Eb5 . C5 . Eb5 | D5 . F5 . B5 . G5 | C6 . G5 . C5 . .",
     c: "Eb6 - - . C6 . Ab5 | F#5 . Ab5 . C6 . Eb6 | D6 - - . B5 . G5 | F5 . G5 . B5 . D6" } },
+  quarry1: { bpm: 100, style: "work", add: "harp", key: 64, scale: MIN, leads: ["trumpet", "clarinet"], chords: { a: "Em6 Em6 Am6 B7", b: "Em6/E7 Am6 Em6/B7 Em6", c: "G7 F#7 G7 B7" }, tune: {
+    a: "E4 . G4 A4 . B4 . G4 | B4 - A4 . G4 . E4 . | C5 . A4 . E5 . C5 A4 | D#5 . B4 . A4 . F#4 .",
+    b: "E5 . D5 B4 . G#4 . B4 | A4 . C5 . E5 . F#5 . | G5 . E5 . D#5 . B4 . | E4 - . G4 B4 . E5 .",
+    c: "D5 - - B4 . G4 . B4 | C#5 - - A#4 . F#4 . A#4 | F5 . D5 . B4 . G4 . | F#5 . D#5 . A4 . B4 ." } },
+  quarry2: { bpm: 130, style: "work", add: "harp", key: 69, scale: MAJ, leads: ["piano", "trumpet", "clarinet"], chords: { a: "A6 F#7 B7 E7", b: "A6/A7 D6/D#o A6/E7 A6", c: "D6 A6 B7 E7" }, tune: {
+    a: "C#5 . E5 . F#5 E5 . C#5 | A#4 . C#5 . E5 - . . | D#5 . F#5 . A5 F#5 . D#5 | B4 . D5 . E5 . G#5 .",
+    b: "A5 . F#5 E5 . C#5 . G5 | F#5 . D5 . A4 . C5 D#5 | E5 . C#5 . B4 . G#4 . | A4 . . A4 C#5 . A4 .",
+    c: "F#5 . . D5 . . B4 D5 | E5 . . C#5 . . A4 C#5 | D#5 . B4 . F#5 . A5 . | G#5 . E5 . D5 . B4 ." } },
+  tunnel1: { bpm: 96, style: "sneak", add: "saw", key: 70, scale: MIN, leads: ["vibes", "clarinet"], chords: { a: "Bbm6 Bbm6 Ebm6 F7", b: "Bbm6 Gb7 Bbm6/F7 Bbm6", c: "Ebm6 Bbm6 C7 F7" }, tune: {
+    a: "F4 . Bb4 . Db5 . C5 Db5 | G4 - F4 . Db4 . . . | Eb4 . Gb4 . C5 . Bb4 Gb4 | A4 . C5 . Eb5 - . .",
+    b: "Bb4 . Db5 . F5 . E5 F5 | E5 . Db5 . Bb4 . Gb4 . | F4 . G4 Bb4 C5 . A4 . | Bb4 - - . F4 . . .",
+    c: "Gb5 . . Eb5 C5 . . . | F5 . . Db5 Bb4 . . . | E5 . G5 . Bb5 . G5 . | A5 - F5 . Eb5 . C5 ." } },
+  tunnel2: { bpm: 126, style: "swing", add: "saw", key: 60, scale: MIN, leads: ["clarinet", "vibes", "piano"], chords: { a: "Cm6 Ab7 G7 Cm6", b: "Cm6/C7 Fm6 Cm6/G7 Cm6", c: "Fm6 Cm6 D7 G7" }, tune: {
+    a: "C5 . Eb5 G5 . Eb5 . C5 | Gb5 . Eb5 . C5 . Ab4 . | B4 . D5 F5 . D5 . B4 | C5 . A4 . G4 - . .",
+    b: "Eb5 - . C5 E5 . G5 . | Ab5 . F5 . D5 . C5 . | Eb5 . C5 . B4 . D5 . | C5 - - . . G4 C5 .",
+    c: "C6 . Ab5 . F5 . D5 F5 | G5 . Eb5 . C5 . A4 . | F#5 . A5 . C6 . A5 . | B5 . G5 . F5 . D5 ." } },
+  tower1: { bpm: 124, style: "clock", eighths: 7, key: 67, scale: MIN, leads: ["vibes", "piano"], chords: { a: "Gm6 Gm6 Eb7 D7", b: "Cm6 Gm6 D7 Gm6", c: "Eb7 D7 Eb7 D7" }, tune: {
+    a: "G4 . Bb4 . D5 . Bb4 | E5 . D5 . Bb4 . G4 | Eb5 . Db5 . Bb4 . G4 | F#4 . A4 . C5 . D5",
+    b: "G5 . Eb5 . C5 . Eb5 | D5 . Bb4 . G4 . Bb4 | A4 . C5 . F#5 . D5 | G5 . D5 . G4 . .",
+    c: "G5 - - . Eb5 . Db5 | F#5 - - . D5 . C5 | Bb4 . Db5 . Eb5 . G5 | A5 . F#5 . D5 . C5" } },
+  tower2: { bpm: 148, style: "clock", eighths: 7, key: 65, scale: MAJ, leads: ["piano", "vibes", "clarinet"], chords: { a: "F6 Dm6 Gm6 C7", b: "F6/F7 Bb6 F6/C7 F6", c: "A7 D7 G7 C7" }, tune: {
+    a: "A4 C5 D5 . F5 . D5 | F5 . D5 . A4 . B4 | Bb4 D5 E5 . G5 . E5 | E5 . C5 . Bb4 . G4",
+    b: "C5 . F5 . A5 . F5 | G5 . F5 . D5 . Bb4 | A4 . C5 . E5 . G5 | F5 . C5 . F4 . .",
+    c: "C#5 - E5 . G5 . E5 | F#5 - D5 . C5 . A4 | B4 - D5 . F5 . D5 | E5 . G5 . Bb5 . G5" } },
+  boss6: { bpm: 192, style: "work", add: "harp", key: 67, scale: MIN, leads: ["trumpet", "clarinet"], chords: { a: "Gm Gm Cm6 D7", b: "Gm/G7 Cm6 Gm/D7 Gm", c: "Eb7 D7 Eb7 D7" }, tune: {
+    a: "G4 . G4 Bb4 . D5 . Bb4 | G5 . F5 . D5 . Bb4 . | A4 . C5 . Eb5 . G5 . | F#5 . A5 . C6 . A5 F#5",
+    b: "G5 . D5 . B4 . D5 F5 | Eb5 . C5 . G5 . A5 . | Bb5 . G5 . F#5 . A5 . | G5 . . G5 . . G5 .",
+    c: "Bb5 - - . G5 . Db5 . | A5 - - . F#5 . C5 . | Db6 - . Bb5 G5 . Eb5 . | D6 . C6 . A5 . F#5 ." } },
+  boss7: { bpm: 238, style: "express", add: "saw", key: 65, scale: MIN, leads: ["clarinet", "trumpet", "vibes"], chords: { a: "Fm6 Fm6 C7 C7", b: "Bbm6 Fm6 C7 Fm6", c: "Db7 C7 Db7 C7" }, tune: {
+    a: "F5 . C5 . Ab5 . C5 . | F5 . C5 . D6 . C6 . | Bb5 . G5 . E5 . G5 . | C6 . Bb5 . G5 . E5 .",
+    b: "Db6 . Bb5 . F5 . G5 . | C6 . Ab5 . F5 . Ab5 . | G5 . E5 . Bb5 . C6 . | F5 . C5 F5 Ab5 . . .",
+    c: "B5 - - . Ab5 . F5 . | Bb5 - - . G5 . E5 . | F5 . Ab5 . B5 . Db6 . | E6 . C6 . Bb5 . G5 ." } },
 };
 export const FORM = "ababccab";   // 32 bars, then round again with another player out front
 export const bars = s => s.split("|").map(b => b.trim().split(/\s+/));
@@ -109,14 +141,20 @@ export function playBar(id, n, hot = 0) {
   if (st === "jungle") { [1, 0.35, 0.45, 0.9, 0.35, 0.45, 0.9, 0.4].forEach((v, k) => add(k, "tom", k % 3 ? 43 : 38, 0.3, v)); [[0, low(c1)], [3, low(c1)], [6, fifth(c1)]].forEach(([k, m]) => add(k, "bass", m, 0.7, 1)); if (bar % 2) { comp(3, 0.25, 0.9, "brass"); comp(6, 0.25, 0.9, "brass"); } for (const k of [2, 6]) add(k, "hat", 0, 0.1, 0.8); if (last) for (const k of [6, 7]) add(k, "snare", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.6); }
   // The forge beats iron: big drums, and an anvil on the off beats.
   if (st === "forge") { [1, 0, 0, 0.8, 0.95, 0, 0.7, bar % 2 ? 0.6 : 0].forEach((v, k) => v && add(k, "drum", 0, 0.4, v)); for (const k of [2, 6]) add(k, "anvil", 0, 0.3, k === 6 ? 1 : 0.75); [[0, low(c1)], [3, low(c1)], [4, low(c2)], [6, fifth(c2)]].forEach(([k, m]) => add(k, "bass", m, 0.6, 1)); for (const k of bar % 2 ? [3, 6] : [3]) comp(k, 0.35, boss ? 0.9 : 0.6, "brass"); if (boss) { for (const k of [0, 2, 4, 6]) add(k, "kick", 0, 0.2, 0.7); for (const k of [2, 6]) add(k, "snare", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.7); } else for (const k of [1, 3, 5, 7]) add(k, "hat", 0, 0.08, 0.4); if (last) for (const k of [5, 6, 7]) add(k, "drum", 0, 0.3, 0.6); }
+  // The quarry: a work song, with a stamp on the beat and picks on stone between.
+  if (st === "work") { for (const k of [0, 4]) add(k, "drum", 0, 0.35, boss ? 0.95 : 0.7); for (const k of [2, 6]) { add(k, "pick", 0, 0.12, k === 6 ? 0.9 : 0.6); add(k, "clap", 0, 0.15, boss ? 0.7 : 0.45); } [[0, low(c1)], [3, fifth(c1)], [4, low(c2)], [7, nextRoot]].forEach(([k, m]) => add(k, "bass", m, 0.7, 1)); for (const k of bar % 2 ? [3, 6] : [3]) comp(k, 0.35, 0.6, boss ? "brass" : "keys"); if (boss) { for (const k of [0, 2, 4, 6]) add(k, "kick", 0, 0.2, 0.7); for (const k of [2, 6]) add(k, "snare", 0, 0.2, 0.75); if (last) for (const k of [4, 5, 7]) add(k, "snare", 0, 0.15, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.7); } }
+  // The Midnight Express: wheels over rail joints, faster and faster.
+  if (st === "express") { walk(); [1, 0.4, 0.55, 0.4, 0.9, 0.4, 0.6, 0.45].forEach((v, k) => add(k, "snare", 0, 0.1, v * 0.7)); for (const k of [0, 4]) add(k, "kick", 0, 0.2, 0.9); for (const k of [3, 7]) comp(k, 0.25, 0.8, "brass"); for (const k of [2, 6]) add(k, "hat", 0, 0.1, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.6); }
   // The tower: a clock that never misses, while the band runs in sevens on top of it.
-  if (st === "clock") { for (let k = 0; k < 7; k++) add(k, k % 2 ? "tock" : "tick", 0, 0.05, k === 0 ? 1 : 0.7); [[0, low(c1)], [2, fifth(c1)], [4, low(c2)], [6, nextRoot - 1]].forEach(([k, m]) => add(k, "bass", m, 0.6, 1)); for (const k of [0, 2, 4]) add(k, "kick", 0, 0.2, 0.8); for (const k of [3, 6]) add(k, "snare", 0, 0.2, 0.5); for (const k of bar % 2 ? [1, 4] : [4]) comp(k, 0.4, 0.8, "brass"); if (last) for (const k of [4, 5, 6]) add(k, "snare", 0, 0.15, 0.7); if (n % 8 === 0) { add(0, "bell", 48, 3, 1); add(0, "crash", 0, 2, 0.5); } }
+  if (st === "clock") { for (let k = 0; k < 7; k++) add(k, k % 2 ? "tock" : "tick", 0, 0.05, k === 0 ? 1 : 0.7); [[0, low(c1)], [2, fifth(c1)], [4, low(c2)], [6, nextRoot - 1]].forEach(([k, m]) => add(k, "bass", m, 0.6, 1)); for (const k of bar % 2 ? [1, 4] : [4]) comp(k, 0.4, boss ? 0.8 : 0.6, boss ? "brass" : "keys"); if (!boss) { add(3, "brush", 0, 0.2, 0.6); add(6, "brush", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "bell", 60, 2, 0.45); } else { for (const k of [0, 2, 4]) add(k, "kick", 0, 0.2, 0.8); for (const k of [3, 6]) add(k, "snare", 0, 0.2, 0.5); if (last) for (const k of [4, 5, 6]) add(k, "snare", 0, 0.15, 0.7); } if (boss && n % 8 === 0) { add(0, "bell", 48, 3, 1); add(0, "crash", 0, 2, 0.5); } }
   // The player each area brings along.
   const arp = (k, c, low, i) => near(c.root + c.tones[i % Math.min(3, c.tones.length)], low);
   if (T.add === "brass") { comp(bar % 2 ? 3 : 4, 0.8, 0.55, "brass"); if (last) comp(6, 0.4, 0.7, "brass"); }
   if (T.add === "banjo") for (let k = 0; k < 8; k++) add(k, "banjo", arp(k, of(k), 60, [0, 2, 1, 2][k % 4]), 0.3, k % 4 === 0 ? 0.8 : boss ? 0.4 : 0.55);
   if (T.add === "squeeze") for (const k of boss ? [2, 6] : [0, 4]) comp(k, boss ? 0.45 : 1.6, 0.8, "squeeze");
   if (T.add === "bells") for (const k of boss ? [0, 4] : [0, 2, 4, 6]) add(k, "bell", arp(k, of(k), 76, bar % 2 ? 2 - (k >> 1) % 3 : (k >> 1) % 3), 1, k ? 0.5 : 0.75);
+  if (T.add === "harp") for (const k of boss ? [2, 6] : bar % 2 ? [0, 5] : [2]) comp(k, boss ? 0.4 : 0.9, 0.7, "harp");
+  if (T.add === "saw") { const c = of(0), q = c.tones[(bar + round) % 3]; add(0, "saw", near(c.root + q, 72), boss ? 1.6 : 3, 0.7); if (!boss || bar % 2) add(4, "saw", near(of(4).root + of(4).tones[(bar + 1) % 3], 72), 1.6, 0.6); }
   // Second form: twice the drums.
   if (boss && hot >= 3) { for (let k = 1; k < (T.eighths || 8); k += 2) add(k, "kick", 0, 0.15, 0.55); for (const k of [1, 5]) add(k, "snare", 0, 0.12, 0.35); for (const k of [3, 6]) add(k, "tom", k === 3 ? 45 : 41, 0.25, 0.6); }
   if (hot >= 3 && !boss) for (const k of [0, 4]) comp(k, 0.4, 0.6, "brass");
