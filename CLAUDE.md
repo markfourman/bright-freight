@@ -20,6 +20,11 @@
 - Bosses act. `makePlan` in `rules.js` works out the boss's move at the start of each shot (`s.plan`), and a second one at half health (`plan.mad`). The plan is always announced in the hint line (`moveLine`) and marked on the board (`under` and `over` in `view.js`) before any glass is placed. Whatever is shown must be true: never let a move surprise the player.
 - Glass a boss has turned is jammed for that shot (`cell.jam`), or turning would be pointless. Use `canPlace` and `canTurn`, never `cells[i]` alone.
 - Each boss picture has a `face` box in `src/boss.js`. All of it must show, even in the thin strip on small phones.
+- Story is short and never in the way: the opening and ending (`story` in `main.js`), one line on arriving in an area, a boss's entrance (`curtain`, `play`), and one line when he is set free (`freed`). Any tap or key ends a scene. Nothing holds the player up for more than three seconds.
+- `run.freed` and `run.gain` are saved with the run until the player has seen them. `world().glow` is an area the map has not yet been seen to light up.
+- Before an order's last shot the band falls silent and a heart beats (`lastShot`). `snd.hush(false)` must follow whenever the game leaves that moment.
+- A shot that ends within 12% of the target, above or below, slows before its last crate. It must be both, or the slowing gives the result away.
+- The browser tests set `window.BFquick`, which skips all scenes. The "story and scenes" check and the full runs play them.
 - `RULES_VERSION` goes up whenever a rule or the saved state changes. Old saved runs are then dropped quietly, and old codes are refused.
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
@@ -48,14 +53,16 @@
 | `src/world.js` | The map of the Long Line, and what the player keeps between runs (`bf.world`): lamp powers won, areas relit, dangers met |
 | `src/tutorial.js` | The tutorial's board and its 14 steps; the words are `tut1` to `tut14` |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
-| `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; backgrounds; fireworks |
-| `src/music.js` | The tunes: eleven short original pieces in 1930s styles, as plain data |
+| `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces; backgrounds; fireworks |
+| `src/train.js` | The train, from the side and from above, in separate parts. `PAINTED` swaps a part for a painted picture |
+| `src/drama.js` | The story's pictures and the boss's entrance |
+| `src/music.js` | The tunes: 18 short original pieces in 1930s styles, as plain data. Each area has two, a boss tune and its own instrument (`add`); the Clock Tower is in 7/8 (`eighths`) |
 | `src/sound.js` | Plays the band and the effects, all made in code |
 | `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build copies them to `pics/`, with a name that changes when the picture does |
 | `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
 | `src/art/places/*.webp` | The six painted backgrounds, by area id; `src/scene.js` fits them to the screen and moves their lamp light |
 | `src/pics.js` | Loads each picture just before it is needed, and saves the rest quietly for offline play |
-| `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, and the map |
+| `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, the map, and the story's seven pictures |
 | `store/` | Pictures for the Play Store page only |
 | `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |

@@ -1,6 +1,6 @@
 // Draws the board, the beam and the send-off. It is told what happened; it never decides anything.
 import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded, facing } from "./rules.js";
-import * as D from "./draw.js";
+import * as D from "./draw.js"; import * as T from "./train.js";
 import { Fx } from "./fx.js";
 import { paintScene, ambient, mossOf } from "./scene.js"; import { onPic } from "./pics.js";
 const { rgba } = D, PAD = 0.62, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) ** 3;
@@ -53,9 +53,9 @@ export class View {
     }
     return out;
   }
-  fire(sim, area, hitFn, done) {
+  fire(sim, area, hitFn, done, close = false) {   // close: it ends near the target, one side or the other
     const hits = sim.events.filter(e => e.k !== "out" && e.k !== "pass" && e.k !== "exit" && e.k !== "in");
-    this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map() }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
+    this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1 }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
   }
   skip() { if (this.shot) this.shot.fast = 6; if (this.send) this.send.t = Math.max(this.send.t, this.send.len); }
   sendOff(s, lit, area, done, big) {
@@ -83,7 +83,8 @@ export class View {
   update(dt) {
     const q = this.shot, S = this.S; for (const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 1); if (this.keep && (this.keep.t += dt) > 1.4) this.keep = null; if (this.landing && (this.landing.t += dt) > 0.42) { this.landing = null; this.pieces = null; } for (const p of this.shards) { p.t += dt; p.vy += S * 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; } this.shards = this.shards.filter(p => p.t < 0.75);
     if (q) {
-      if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast; else q.fade -= dt * (q.fast > 1 ? 6 : 1.9);
+      if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast * (q.close >= q.k && q.fast === 1 && q.t > q.hits[q.close].t - 0.8 ? 0.2 : 1);   // a close call: the last crate comes up slowly
+      else q.fade -= dt * (q.fast > 1 ? 6 : 1.9);
       while (q.k < q.hits.length && q.hits[q.k].t + 0.5 <= q.t) {
         const e = q.hits[q.k++], [x, y] = this.cell(e.i); q.lit.set(e.i, this.t);
         // What this hit is worth: gold for the multiplier, white for cargo, as in the sum below the board.
@@ -161,7 +162,7 @@ export class View {
     x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx + this.bw + S * 0.2, this.by - S * 0.2, -this.bw - S * 0.4, this.bw + S * 0.4); x.clip("evenodd"); if (this.level !== "low" && this.fx.p.length) this.fx.draw(x, this.area === "yard" ? 0.18 : 0.42, this.hz, /harbour|pass/.test(this.area) ? S * 0.12 : S * 0.03); x.restore();
     // the train and its headlight
     const d = this.s.board.dock, [cx, cy] = dockCell(d), [px, py] = this.cell(at(cx, cy)), ex = px - DX[d.side] * S * 0.54, ey = py - DY[d.side] * S * 0.54;
-    if (!z) for (const e of this.s.twin ? [d, facing(d)] : [d]) { const [a, b] = this.cell(at(...dockCell(e))), X = a - DX[e.side] * S * 0.54, Y = b - DY[e.side] * S * 0.54; D.locoTop(x, X, Y, S, e.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2)), this.short && DY[e.side] > 0); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X - DX[e.side] * S * 0.2, Y - DY[e.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }
+    if (!z) for (const e of this.s.twin ? [d, facing(d)] : [d]) { const [a, b] = this.cell(at(...dockCell(e))), X = a - DX[e.side] * S * 0.54, Y = b - DY[e.side] * S * 0.54; T.locoTop(x, X, Y, S, e.side, 0.6 + 0.4 * (q ? 1 : 0.5 + 0.5 * Math.sin(this.t * 2)), this.short && DY[e.side] > 0); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X - DX[e.side] * S * 0.2, Y - DY[e.side] * S * 0.2, S * (q ? 1.5 : 0.75), q ? 0.9 : 0.55); x.globalCompositeOperation = "source-over"; }
     if (this.preview && !q && !z) { x.globalAlpha = 0.5; this.strokeSegs(x, this.preview, null, S * 0.1, 0.35); this.strokeSegs(x, this.preview, null, S * 0.045, 0.85, true); x.globalAlpha = 1; }
     const hint = this.hint; if (hint && !q && !z) { const [X, Y] = this.cell(hint.i), a = 0.55 + 0.45 * Math.sin(this.t * 5); x.strokeStyle = hint.ok ? `rgba(90,255,150,${a})` : `rgba(255,201,92,${a})`; x.lineWidth = S * 0.07; D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); x.globalCompositeOperation = "lighter"; this.spot(x, hint.ok ? "g" : "w", X, Y, S * 0.9, 0.3 * a); x.globalCompositeOperation = "source-over"; }
     if (q) { const f = Math.max(0, q.fade); x.globalCompositeOperation = "lighter"; for (const e of q.segs) if (q.t > e.t0 && e.t1 - e.t0 === 0.5) this.spot(x, e.c, (e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2, S * 0.95, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.32, 0.16 * f); this.strokeSegs(x, q.segs, q.t, S * 0.17, 0.4 * f); this.strokeSegs(x, q.segs, q.t, S * 0.06, f, true); x.globalCompositeOperation = "source-over"; }
@@ -182,19 +183,22 @@ export class View {
     if (this.fx.flash) { x.globalCompositeOperation = "lighter"; x.fillStyle = `rgba(150,190,220,${this.fx.flash * 0.5})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over"; }
   }
   drawSend(x, z) {
-    const { W, H, S } = this, still = this.opt.still, t = z.t, U = Math.min(W / (z.wagons > 2 ? 832 : 660), H / 330), ty = Math.min(H * 0.72, this.by + this.bw * 0.72);
+    const { W, H, S } = this, still = this.opt.still, t = z.t, U = Math.min(W / (z.wagons > 2 ? 916 : 744), H / 330), ty = Math.min(H * 0.72, this.by + this.bw * 0.72);
     x.fillStyle = `rgba(6,14,28,${0.5 * Math.min(1, t * 4)})`; x.fillRect(0, 0, W, H);
     // rails on stone
     const a = Math.min(1, t * 5); x.globalAlpha = a; const g = x.createLinearGradient(0, ty, 0, ty + 60 * U); g.addColorStop(0, "#46505f"); g.addColorStop(1, "rgba(24,30,42,0)"); x.fillStyle = g; x.fillRect(0, ty + 2 * U, W, 60 * U); x.fillStyle = "#6e4a2c"; for (let i = 0; i < W; i += 26 * U) x.fillRect(i, ty + 3 * U, 15 * U, 9 * U); x.fillStyle = "#aebccb"; x.fillRect(0, ty, W, 4 * U); x.globalAlpha = 1;
-    const len = (z.wagons > 2 ? 812 : 640) * U, stop = Math.min(W * 0.5 + len / 2, W - 14 * U), inn = ease(clamp(t / 0.45, 0, 1)), go = clamp((t - 1.25) / 1.4, 0, 1), nose = still ? stop : stop - (1 - inn) * (stop + 40) + go * go * (W + len) * 1.05, spin = nose / (24 * U);
+    const len = (z.wagons > 2 ? 856 : 684) * U, stop = Math.min(W * 0.5 + len / 2, W - 54 * U), inn = ease(clamp(t / 0.45, 0, 1)), go = clamp((t - 1.25) / 1.4, 0, 1), nose = still ? stop : stop - (1 - inn) * (stop + 40) + go * go * (W + len) * 1.05, spin = nose / (27 * U), out = still ? 0 : go;
     if (still) x.globalAlpha = Math.min(1, t * 3);
-    const slot = k => { const car = Math.floor(k / 4), col = k % 2, row = Math.floor(k % 4 / 2); return [nose - (300 + 14 + car * 172 + 46 + col * 74) * U, ty - (34 + 33 + row * 68) * U]; };
-    for (const car of z.wagons > 2 ? [0, 1, 2] : [0, 1]) { x.save(); x.translate(nose - (302 + car * 172) * U, ty); x.scale(U, U); D.carSide(x, 164, spin); x.restore(); }
-    x.save(); x.translate(nose, ty); x.scale(U, U); x.globalCompositeOperation = "lighter"; const cone = x.createLinearGradient(0, 0, 420, 0); cone.addColorStop(0, "rgba(255,232,160,.5)"); cone.addColorStop(1, "rgba(255,232,160,0)"); x.fillStyle = cone; x.beginPath(); x.moveTo(-10, -136); x.lineTo(420, -230); x.lineTo(420, 20); x.lineTo(-10, -120); x.fill(); x.globalCompositeOperation = "source-over"; D.locoSide(x, spin); x.restore();
-    for (const c of z.cars) { const f = still ? 1 : ease(clamp((t - 0.3 - c.k * 0.07) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i), [ex, ey] = slot(c.k), size = S + (78 * U - S) * f; D.crate(x, c.c, c.v, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, size, { signs: this.opt.signs }); }
+    const slot = k => { const car = Math.floor(k / 4), col = k % 2, row = Math.floor(k % 4 / 2); return [nose - (322 + 14 + car * 172 + 34 + col * 74) * U, ty - (38 + 33 + row * 68) * U]; };
+    // each piece of cargo presses its wagon down on the springs as it lands
+    const fall = (k, gap) => 0.75 + k * gap, dips = Array.from({ length: z.wagons }, () => 0), land = (car, at) => { const q = t - at; if (!still && q > 0 && q < 0.6) dips[car] += 5 * Math.exp(-q * 7) * Math.cos(q * 26); };
+    const gap = Math.min(0.07, 0.45 / (z.glass.length || 1)); for (const c of z.cars) land(Math.floor(c.k / 4), fall(c.k, 0.07)); for (const c of z.glass) land(z.first, fall(c.k, gap)); const dip = dips.map(d => clamp(d, -5, 7) + (out ? Math.sin(t * 31) * 0.9 : 0));
+    for (let car = z.wagons - 1; car >= 0; car--) { x.save(); x.translate(nose - (322 + car * 172) * U, ty); x.scale(U, U); T.wagon(x, spin, dip[car]); x.restore(); }
+    x.save(); x.translate(nose, ty); x.scale(U, U); T.beam(x, this.t, 1, 520, still); T.engine(x, spin, still ? 0.35 : t, out ? Math.sin(t * 29) * 0.8 : 0); x.restore();
+    for (const c of z.cars) { const f = still ? 1 : ease(clamp((t - 0.3 - c.k * 0.07) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i), [ex, e0] = slot(c.k), ey = e0 + (f === 1 ? dip[Math.floor(c.k / 4)] * U : 0), size = S + (78 * U - S) * f; D.crate(x, c.c, c.v, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, size, { signs: this.opt.signs }); }
     // the glass rides on its own car
-    const gap = Math.min(0.07, 0.45 / (z.glass.length || 1)); for (const c of z.glass) { const f = still ? 1 : ease(clamp((t - 0.3 - c.k * gap) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i), ex = nose - (300 + 14 + z.first * 172 + 26 + c.k % 4 * 38) * U, ey = ty - (34 + 19 + Math.floor(c.k / 4) * 39) * U; D.glass(x, c.glass, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, S + (42 * U - S) * f, { rot: c.rot, dir: c.dir, signs: this.opt.signs }); }
+    for (const c of z.glass) { const f = still ? 1 : ease(clamp((t - 0.3 - c.k * gap) / 0.45, 0, 1)), [sx, sy] = this.cell(c.i), ex = nose - (322 + 14 + z.first * 172 + 14 + c.k % 4 * 38) * U, ey = ty - (38 + 19 + Math.floor(c.k / 4) * 39) * U; D.glass(x, c.glass, sx + (ex - sx) * f, sy + (ey - sy) * f - Math.sin(f * Math.PI) * S * 1.1, S + (42 * U - S) * f, { rot: c.rot, dir: c.dir, signs: this.opt.signs }); }
     x.globalAlpha = 1;
-    if (!still) { if (go > 0 || t < 0.4) this.fx.smoke(nose - 76 * U, ty - 166 * U, 90 * U, 1); if (go > 0 && go < 0.7) this.fx.sparks(nose - (160 + Math.random() * 100) * U, ty, "w", 2, 170 * U, 70 * U); }
+    if (!still) { if (go > 0 || t < 0.4) this.fx.smoke(nose - 58 * U, ty - 212 * U, 90 * U, 1); if (go > 0 && go < 0.7) this.fx.sparks(nose - (160 + Math.random() * 120) * U, ty, "w", 2, 170 * U, 70 * U); }
   }
 }

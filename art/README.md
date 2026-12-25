@@ -10,8 +10,8 @@ Made by Mark with Google Gemini, kept at full size. Smaller copies used by the g
 | `cerberus`, `ymir`, `director-clockwork`, with `-angry` and `-friendly` | In the game: normal, `-angry` under half health, `-friendly` when beaten |
 | `screen-shop`, `story-run-lost` | In the game: the shop, and the losing screen |
 | `screen-map` | In the game: the map (`src/world.js`). Sealed areas are greyed in code, and the names are real text |
-| `story-6-ending` | Waiting: only after the Director is beaten (step 4) |
+| `story-6-ending` | In the game: only after the Director is beaten |
 | `baron-brick`, with `-angry` and `-friendly` | In the game: guest boss in the Warehouse |
-| `story-1` to `story-5` | Waiting for the opening story (step 4). `story-2b` is another take on picture 2. `story-3` has a cream border to crop off |
+| `story-1` to `story-5` | In the game: the six-picture opening. `story-2b` is the second picture and `story-2` the third. `story-3` had a cream border, cropped off in the game's copy |
 
 Runaway Ray keeps his smaller first picture on purpose; his angry look is drawn in code. `store/play-banner-1024x500.png` is for the Play Store page only.

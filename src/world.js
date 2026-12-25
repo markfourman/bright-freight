@@ -2,7 +2,7 @@
 import * as R from "./rules.js"; import { store, record } from "./save.js"; import { t } from "./text.js"; import { pic } from "./pics.js"; import { rr, INK } from "./draw.js";
 import mapPic from "./art/scenes/map.webp"; export { mapPic };
 const some = (all, v) => all.filter(x => Array.isArray(v) && v.includes(x)), obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-export const world = () => { const w = record("world"); return { powers: some(R.POWERS, w.powers), lit: some(R.AREA_IDS, w.lit), met: obj(w.met), pick: some(R.POWERS, w.pick) }; };
+export const world = () => { const w = record("world"); return { powers: some(R.POWERS, w.powers), lit: some(R.AREA_IDS, w.lit), met: obj(w.met), pick: some(R.POWERS, w.pick), glow: R.AREA_IDS.includes(w.glow) ? w.glow : null }; };   // glow: an area just relit, which the map has not shown yet
 export const saveWorld = w => store.set("world", w);
 export const areaOf = power => R.AREA_IDS.find(a => R.AREAS[a].power === power), opens = power => R.AREA_IDS.find(a => R.AREAS[a].needs === power);
 
@@ -20,7 +20,8 @@ export function tellHtml(v) {
   const a = v.at, A = R.AREAS[a], sealed = !v.open(a), from = sealed && areaOf(A.needs);
   return `<b>${t(a)}</b><p>${sealed ? `${t("needs", t(A.needs))}. ${t(from)}: ${t(R.AREAS[from].boss + "_n")}.` : t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${A.power && opens(A.power) && !sealed ? ` ${t(A.power)} (${t("opens", t(opens(A.power))).replace(/^./, c => c.toLocaleLowerCase())}).` : ""}</p>`;
 }
-const grey = (im, w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "saturation"; x.fillStyle = "#777"; x.fillRect(0, 0, c.width, c.height); return c; };
+let greyed = null; const grey = (im, w, h) => { if (greyed?.w === w && greyed.h === h && greyed.im === im) return copy(greyed.c); const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "saturation"; x.fillStyle = "#777"; x.fillRect(0, 0, c.width, c.height); greyed = { im, w, h, c }; return copy(c); };
+function copy(a) { const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.getContext("2d").drawImage(a, 0, 0); return c; }
 // Draws the painting: grey and dark where no lamp burns, in full colour where one does. pop: 0 to 1 while an area lights up.
 export function drawMap(v, pop = {}) {
   const box = document.getElementById("line"); if (!box) return; const k = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight, wide = W > H * 1.1 && W > 480, c = box.firstChild, x = c.getContext("2d"), im = pic(mapPic), at = wide ? WIDE : TALL; if (!W || !H) return;

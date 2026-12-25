@@ -9,7 +9,7 @@ The version before this work is commit `3d4a572` (`3d4a5727` on `main`). The tag
 - [x] Stage 1: bosses that act
 - [x] Stage 2: six areas and the map
 - [x] Stage 3: lamp powers
-- [ ] Stage 4: story and drama
+- [x] Stage 4: story and drama
 - [ ] Stage 5: test and balance
 
 Choices made along the way are listed at the bottom.
@@ -122,3 +122,16 @@ choices you made, win rates, and two things I should try first.
 - The daily pair changes from day to day. A challenge code carries the two parts its maker had. Codes are now 15 characters, and older codes get a clear message.
 - Balance: the Twin Headlight won far too often at first (53% with Heat Beam), so its light adds cargo but no multiplier. Colour customs still counts Heat Beam light as white. The Ram Beam was weakest, so a broken wall also gives multiplier +3.
 - Every pair now wins between 16% and 27% of runs with the "careful" computer player, against 9% with no parts.
+
+**Stage 4**
+
+- The opening plays once for everyone, before the next new run, and again from How to play. You tap from picture to picture, so nobody is rushed. Skip ends it.
+- For picture 2, I used the one with the Director at the switch, because the line is about him.
+- Arriving in an area shows its name and line for under three seconds (shorter on later visits). A tap ends it.
+- After each boss there is one short window: colour floods back, he says his line, and he hands over his lamp part if it is new. "Take the Ram Beam" is only said when you win it.
+- The guest bosses and Runaway Ray had no "after" line in ADVENTURE.md, so I wrote them. I also wrote the six area lines and eight lines for lost runs, which come one at a time.
+- A close call slows the last crate on both sides of the target, just over or just under. Slowing only the wins would give the result away.
+- The heartbeat plays before the last shot of every order, not only in boss fights. If sound effects are off, the music plays on instead.
+- With "Less motion" the boss's entrance is skipped, and the map and the bosses change at once.
+- Each area has two tunes and a boss tune of its own, and the menu and the shop have theirs: 18 in all. The Clock Tower has only a boss tune, in 7/8, as you asked, with a ticking clock.
+- The train is drawn in 20 separate parts. To use a painted picture for one, add it to `PAINTED` in `src/train.js`.

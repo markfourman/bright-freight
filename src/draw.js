@@ -172,56 +172,6 @@ export function tile(x, X, Y, S, k) {
   x.strokeStyle = "rgba(255,240,210,.2)"; x.lineWidth = 2.4 * u; x.beginPath(); x.moveTo(X - h + 6 * u, Y - h + 2 * u); x.lineTo(X + h - 6 * u, Y - h + 2 * u); x.stroke();
   x.fillStyle = "rgba(23,16,14,.45)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
 }
-// The train seen from above. (X, Y) is where its headlight meets the board; d is the way it faces.
-export function locoTop(x, X, Y, S, d, on = 1, short = false) {   // short: only the front, where a boss stands above it
-  const u = S / 100; x.save(); x.translate(X, Y); x.rotate(d * Math.PI / 2);
-  const box = (a, b, w, h, r, c0, c1, line) => { const g = x.createLinearGradient(0, b * u, 0, (b + h) * u); g.addColorStop(0, c0); g.addColorStop(0.45, c1); g.addColorStop(1, c0); x.fillStyle = g; rr(x, a * u, b * u, w * u, h * u, r * u); if (line) { x.strokeStyle = INK; x.lineWidth = 9 * u; x.stroke(); } x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = 2 * u; x.stroke(); } };
-  x.fillStyle = "rgba(2,8,18,.5)"; rr(x, (short ? -80 : -230) * u, -28 * u, (short ? 80 : 230) * u, 66 * u, 12 * u); x.fill();
-  if (!short) {
-  box(-330, -30, 96, 60, 5, "#5a2a22", "#8c4632", "#c9803f");                       // flat car behind
-  box(-222, -32, 78, 64, 8, "#8a3423", "#c25a38", "#ffb870");                       // cab roof
-  box(-206, -16, 40, 32, 5, "#3c4a5c", "#67788c");
-  }
-  box(-146, -25, 118, 50, 14, "#1f3f4c", "#4d8fa0", "#ffcf7a");                     // boiler
-  for (const k of [-128, -92, -56]) box(k, -26, 7, 52, 2, "#9a6a24", "#ffd98a");
-  x.fillStyle = "#d99c3c"; x.beginPath(); x.arc(-104 * u, 0, 12 * u, 0, TAU); x.fill();
-  x.fillStyle = "#10151d"; x.strokeStyle = "#ffcf7a"; x.lineWidth = 4 * u; x.beginPath(); x.arc(-68 * u, 0, 12 * u, 0, TAU); x.fill(); x.stroke();
-  x.fillStyle = "#b5482e"; x.strokeStyle = "#ffb870"; x.lineWidth = 2 * u;           // cowcatcher
-  x.beginPath(); x.moveTo(-30 * u, -32 * u); x.lineTo(-14 * u, -27 * u); x.lineTo(0, 0); x.lineTo(-14 * u, 27 * u); x.lineTo(-30 * u, 32 * u); x.closePath(); x.save(); x.strokeStyle = INK; x.lineWidth = 9 * u; x.stroke(); x.restore(); x.fill(); x.stroke();
-  const l = x.createRadialGradient(-20 * u, 0, 1, -20 * u, 0, 18 * u); l.addColorStop(0, "#fffdf0"); l.addColorStop(0.55, `rgba(255,226,140,${0.55 + 0.45 * on})`); l.addColorStop(1, "#b5742a");
-  x.fillStyle = l; x.beginPath(); x.arc(-20 * u, 0, 15 * u, 0, TAU); x.fill(); x.strokeStyle = "#ffe7ae"; x.lineWidth = 3 * u; x.stroke();
-  x.restore();
-}
-
-// The train from the side, for the send-off. Units: the engine is about 300 wide and 170 tall, wheels on y = 0, nose at x = 0.
-export function locoSide(x, spin) {
-  const grad = (y0, y1, ...c) => { const g = x.createLinearGradient(0, y0, 0, y1); c.forEach((q, i) => g.addColorStop(i / (c.length - 1), q)); return g; };
-  const box = (a, b, w, h, r, fill, line = "#ffcf7a", lw = 3) => { x.fillStyle = fill; rr(x, a, b, w, h, r); x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = lw; x.stroke(); } };
-  x.lineJoin = "round"; x.lineCap = "round";
-  box(-296, -40, 270, 16, 4, "#8e3826", "#d98a52", 2);
-  box(-200, -112, 158, 66, 16, grad(-112, -46, "#8a98a6", "#3b4756", "#1c2530"), "#1a222c", 2);              // boiler
-  box(-196, -66, 96, 30, 6, grad(-66, -36, "#3f8f9c", "#1d5562"));                                          // teal tank
-  for (const k of [-188, -146, -104, -62]) box(k, -114, 8, 70, 2, grad(-114, -44, "#ffe2a0", "#c98a34"), null);
-  box(-50, -118, 22, 78, 8, grad(-118, -40, "#6fc0cc", "#22606c"));                                         // smokebox front
-  box(-88, -156, 24, 44, 4, grad(-156, -112, "#5a6674", "#28313d")); box(-94, -164, 36, 12, 4, "#d39a3e", "#ffe2a0", 2);
-  x.fillStyle = grad(-140, -108, "#ffe08e", "#b87a28"); x.beginPath(); x.arc(-128, -112, 18, Math.PI, 0); x.fill();
-  box(-286, -146, 90, 110, 6, grad(-146, -36, "#3f8f9c", "#174853"));                                        // cab
-  box(-296, -162, 110, 22, 11, grad(-162, -140, "#d8683e", "#8e3423"), "#ffb870");
-  box(-274, -130, 28, 36, 5, "#ffd980"); box(-238, -130, 28, 36, 5, "#ffd980");
-  x.fillStyle = "#4a3021"; x.beginPath(); x.arc(-222, -108, 9, 0, TAU); x.fill(); rr(x, -233, -122, 24, 8, 3); x.fill(); x.fillStyle = "#7fe9dc"; x.beginPath(); x.arc(-218, -108, 3.4, 0, TAU); x.fill();   // the driver
-  x.fillStyle = "#b5482e"; x.strokeStyle = "#ffb870"; x.lineWidth = 2; x.beginPath(); x.moveTo(-34, -40); x.lineTo(-14, -40); x.lineTo(4, -3); x.lineTo(-34, -3); x.closePath(); x.fill(); x.stroke();
-  x.beginPath(); for (const k of [-28, -20, -12]) { x.moveTo(k, -38); x.lineTo(k + 8, -5); } x.stroke();
-  box(-42, -142, 26, 26, 8, "#d39a3e"); x.fillStyle = "#fffbe6"; x.beginPath(); x.arc(-18, -129, 10, 0, TAU); x.fill();
-  const wheel = (cx, r) => { x.fillStyle = "#1c1f27"; x.beginPath(); x.arc(cx, -r, r, 0, TAU); x.fill(); x.strokeStyle = "#d39a3e"; x.lineWidth = 3; x.stroke(); x.strokeStyle = "#c04a36"; x.lineWidth = 4; for (let k = 0; k < 4; k++) { const a = spin + k * Math.PI / 4; x.beginPath(); x.moveTo(cx - Math.cos(a) * r * 0.72, -r - Math.sin(a) * r * 0.72); x.lineTo(cx + Math.cos(a) * r * 0.72, -r + Math.sin(a) * r * 0.72); x.stroke(); } x.fillStyle = "#ffcf7a"; x.beginPath(); x.arc(cx, -r, 4, 0, TAU); x.fill(); };
-  for (const c of [-262, -206, -150]) wheel(c, 24); for (const c of [-94, -58]) wheel(c, 15);
-  x.strokeStyle = "#c9d4de"; x.lineWidth = 6; x.beginPath(); const rx = Math.cos(spin) * 13, ry = -24 + Math.sin(spin) * 13; x.moveTo(-262 + rx, ry); x.lineTo(-150 + rx, ry); x.stroke();
-}
-export function carSide(x, w, spin) {   // right-hand coupling at x = 0
-  x.fillStyle = "#8a3a28"; x.strokeStyle = "#e09a5c"; x.lineWidth = 2.5; rr(x, -w + 6, -34, w - 12, 14, 4); x.fill(); x.stroke();
-  x.strokeStyle = "#2a313c"; x.lineWidth = 5; x.beginPath(); x.moveTo(-w - 4, -26); x.lineTo(4, -26); x.stroke();
-  for (const c of [-w + 28, -w + 54, -54, -28]) { x.fillStyle = "#1c1f27"; x.beginPath(); x.arc(c, -11, 11, 0, TAU); x.fill(); x.strokeStyle = "#d39a3e"; x.lineWidth = 2.5; x.stroke(); x.strokeStyle = "#8492a2"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(c - Math.cos(spin) * 7, -11 - Math.sin(spin) * 7); x.lineTo(c + Math.cos(spin) * 7, -11 + Math.sin(spin) * 7); x.stroke(); }
-}
-
 /* ---------- Permit and inspection icons ---------- */
 export function badge(x, id, X, Y, S, bad = false) {
   const u = S / 100; x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";

@@ -16,7 +16,10 @@ export class Sound {
     const n = c.sampleRate; this.noise = c.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.setVolume(this.vol);
   }
-  setVolume(v) { Object.assign(this.vol, v); if (this.ctx) { this.mus.gain.setTargetAtTime(this.vol.music ** 1.5 * 0.5, this.ctx.currentTime, 0.05); this.sfx.gain.setTargetAtTime(this.vol.sound ** 1.5 * 0.9, this.ctx.currentTime, 0.02); } }
+  setVolume(v) { Object.assign(this.vol, v); if (this.ctx) { this.mus.gain.setTargetAtTime(this.vol.music ** 1.5 * (this.hushed ? 0.03 : 0.5), this.ctx.currentTime, this.hushed ? 0.25 : 0.05); this.sfx.gain.setTargetAtTime(this.vol.sound ** 1.5 * 0.9, this.ctx.currentTime, 0.02); } }
+  // Before the last shot the band drops away, and only a heartbeat is left. If effects are off, the band plays on.
+  hush(on) { on = on && this.vol.sound > 0; if (this.hushed === on) return; this.hushed = on; this.thump = 0; this.setVolume(this.vol); }
+  heart(at) { for (const [d, v] of [[0, 1], [0.24, 0.7]]) { const o = this.tone(this.sfx, 118, at + d, 0.2, 0.62 * v, "sine", 0.006); o.frequency.exponentialRampToValueAtTime(46, at + d + 0.13); this.hiss(this.sfx, at + d, 0.05, 0.07 * v, 260, 0.8); } }
   sleep(off) { if (!this.ctx) return; off ? this.ctx.suspend() : this.ctx.resume().catch(() => { }); }
   // Picks the tune. rage: the boss is under half health, so the band speeds up and climbs a step.
   tune(id, rage = false) { if (this.id !== id) { this.id = id; this.bar = 0; this.queue = []; this.next = this.ctx ? this.ctx.currentTime + 0.12 : 0; } this.rage = rage; }
@@ -25,12 +28,13 @@ export class Sound {
   tone(out, f, at, len, vol, type = "sine", att = 0.005, echo = 0) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(0.0004, at + len); o.connect(g); g.connect(out); if (echo) { const e = c.createGain(); e.gain.value = echo; g.connect(e); e.connect(this.echo); } o.start(at); o.stop(at + len + 0.02); return o; }
   hiss(out, at, len, vol, freq, q = 1, type = "bandpass") { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0004, at + len); s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random() * 0.5); s.stop(at + len + 0.02); return f; }
   pump() {
-    const c = this.ctx; if (!this.playing || !c || c.state !== "running" || this.vol.music <= 0) { if (c) this.next = c.currentTime + 0.1; this.queue = []; return; }
+    const c = this.ctx; if (this.hushed && c?.state === "running" && c.currentTime + 0.1 > (this.thump || 0)) { this.thump = Math.max(this.thump || 0, c.currentTime + 0.05); this.heart(this.thump); this.thump += 0.92; }
+    if (!this.playing || !c || c.state !== "running" || this.vol.music <= 0) { if (c) this.next = c.currentTime + 0.1; this.queue = []; return; }
     if (this.next < c.currentTime - 1) { this.next = c.currentTime + 0.05; this.queue = []; }
     this.fill(c.currentTime + 0.2);
     while (this.queue.length && this.queue[0][0] < c.currentTime + 0.2) { const [at, ...e] = this.queue.shift(); if (at > c.currentTime - 0.08) this.band(Math.max(at, c.currentTime), ...e); }
   }
-  fill(until) { while (this.next < until) { const beat = 60 / (TUNES[this.id].bpm * (this.rage ? 1.07 : 1)); for (const [k, i, n, l, v] of playBar(this.id, this.bar, this.rage ? 3 : this.heat)) this.queue.push([this.next + k * beat, i, n + (this.rage ? 1 : 0), l * beat, v]); this.bar++; this.next += beat * 4; } }
+  fill(until) { while (this.next < until) { const beat = 60 / (TUNES[this.id].bpm * (this.rage ? 1.07 : 1)); for (const [k, i, n, l, v] of playBar(this.id, this.bar, this.rage ? 3 : this.heat)) this.queue.push([this.next + k * beat, i, n + (this.rage ? 1 : 0), l * beat, v]); this.bar++; this.next += beat * (TUNES[this.id].eighths || 8) / 2; } }
   // The players. Each is one or two simple waves shaped to suggest the instrument.
   voice(f, at, len, vol, type, cut, { att = 0.01, end = cut * 0.6, q = 1, vib = 0, bend = 0, detune = 0, kind = "lowpass" } = {}) {
     const c = this.ctx, g = c.createGain(), l = c.createBiquadFilter(), hold = Math.max(att + 0.01, len * 0.8); l.type = kind; l.Q.value = q; l.frequency.setValueAtTime(cut, at); l.frequency.linearRampToValueAtTime(end, at + len);
@@ -48,6 +52,12 @@ export class Sound {
       case "brass": this.voice(f, at, len, 0.045 * v, "sawtooth", 2400, { att: 0.015, end: 900, detune: 7, bend: 0.98 }); break;
       case "bass": this.tone(m, f, at, Math.max(0.2, len), 0.42 * v, "triangle", 0.006); this.tone(m, f * 2, at, 0.09, 0.1 * v, "sine", 0.002); break;
       case "tuba": this.voice(f, at, len, 0.22 * v, "triangle", 700, { att: 0.02, end: 320 }); this.voice(f, at, len, 0.05 * v, "sawtooth", 420, { att: 0.02, end: 220 }); break;
+      case "banjo": this.tone(m, f, at, 0.26, 0.11 * v, "sawtooth", 0.002); this.tone(m, f * 2.01, at, 0.09, 0.05 * v, "square", 0.001); break;
+      case "squeeze": this.voice(f, at, len, 0.04 * v, "sawtooth", 2000, { att: 0.05, end: 1700, detune: 9 }); this.voice(f * 2, at, len, 0.012 * v, "square", 2600, { att: 0.05, end: 2200 }); break;
+      case "bell": this.tone(m, f, at, n < 60 ? 3 : 1.5, 0.13 * v, "sine", 0.002, 0.3); this.tone(m, f * 2.76, at, 0.6, 0.05 * v, "sine", 0.002); this.tone(m, f * 5.4, at, 0.2, 0.025 * v, "sine", 0.001); break;
+      case "drum": { const o = this.tone(m, 150, at, 0.42, 0.55 * v, "sine", 0.002); o.frequency.exponentialRampToValueAtTime(52, at + 0.14); this.hiss(m, at, 0.09, 0.16 * v, 420, 0.7); break; }
+      case "anvil": for (const [q, l, a] of [[1240, 0.34, 0.06], [3180, 0.2, 0.04], [5070, 0.1, 0.025]]) this.tone(m, q, at, l, a * v, "sine", 0.001); this.hiss(m, at, 0.02, 0.1 * v, 5200, 1); break;
+      case "tick": case "tock": this.tone(m, who === "tick" ? 2300 : 1650, at, 0.03, 0.09 * v, "square", 0.001); this.hiss(m, at, 0.015, 0.07 * v, 6000, 1.5); break;
       case "ride": this.hiss(m, at, 0.22, 0.05 * v, 6800, 2.2); break;
       case "hat": this.hiss(m, at, 0.04, 0.07 * v, 7000, 1, "highpass"); break;
       case "brush": this.hiss(m, at, 0.13, 0.09 * v, 3000, 0.6); break;
@@ -80,6 +90,10 @@ export class Sound {
     else if (name === "mv_ymir") { this.hiss(s, at, 0.55, 0.16, 5200, 0.4); [2637, 3136, 2349, 3520].forEach((f, i) => T(f, 0.12 + i * 0.09, 0.3, 0.07, "sine")); T(98, 0.05, 0.5, 0.26, "sine"); }
     else if (name === "mv_director") { for (let i = 0; i < 4; i++) T(i % 2 ? 1500 : 1900, i * 0.13, 0.03, 0.18, "square"); for (const f of [131, 262, 311]) T(f, 0.52, 0.45, 0.14, "triangle"); }
     else if (name === "mv_ray") { for (let i = 0; i < 4; i++) this.hiss(s, at + i * 0.11, 0.08, 0.2, 760 + i * 70, 0.7); for (const f of [622, 784]) this.tone(s, f, at + 0.42, 0.2, 0.1, "square", 0.03, 0.3); }
+    else if (name === "dark") { for (const [d, f] of [[0, 220], [0.12, 196], [0.24, 110]]) { const o = T(f, d, 0.3, 0.22, "sawtooth"); o.frequency.exponentialRampToValueAtTime(f / 3, at + d + 0.28); } this.hiss(s, at + 0.22, 0.4, 0.1, 300, 0.7); }
+    else if (name === "blow") for (const f of [440, 554, 659]) this.tone(s, f, at, 0.75, 0.08, "square", 0.06, 0.5);
+    else if (name === "flood") { [0, 4, 7, 11, 14, 16, 19].forEach((n, i) => this.tone(s, midi(60 + n), at + i * 0.1, 1.3 - i * 0.05, 0.13, "sine", 0.01, 0.6)); this.hiss(s, at, 0.9, 0.05, 6500, 0.5); }
+    else if (name === "lamp") { T(196, 0, 1.4, 0.2, "triangle"); [392, 494, 587, 784].forEach((f, i) => this.tone(s, f, at + 0.08 + i * 0.07, 1.4, 0.12, "sine", 0.02, 0.6)); }
     else if (name === "laugh") this.horn([[70, 0, 0.1], [67, 0.14, 0.1], [70, 0.28, 0.1], [67, 0.42, 0.1], [63, 0.58, 0.3]], 0.3);
     else if (name === "boss") { this.horn([[62, 0, 0.13], [62, 0.17, 0.09], [62, 0.3, 0.09], [68, 0.43, 0.75]], 0.3); this.horn([[53, 0.43, 0.75], [59, 0.43, 0.75]], 0.17); this.hiss(s, at + 0.43, 1.2, 0.14, 5200, 0.5); }
     else if (name === "ko") { this.hiss(s, at, 1.3, 0.22, 4800, 0.5); const o = T(300, 0.05, 1.1, 0.16); o.frequency.setValueAtTime(300, at + 0.05); o.frequency.exponentialRampToValueAtTime(1900, at + 0.95); this.horn([[65, 0, 0.12], [69, 0.15, 0.12], [72, 0.3, 0.12], [77, 0.45, 0.6]], 0.34); }

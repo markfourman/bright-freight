@@ -25,16 +25,18 @@ export const BOSSES = Object.keys(CAST);
 export const hasFriend = id => !!CAST[id].kind && !!pic(CAST[id].kind.src);   // without its picture, a beaten boss spins off instead
 export const warm = id => { const b = CAST[id]; for (const v of [b, b.mad, b.kind]) if (v) pic(v.src); };   // loads a boss before its fight
 export const bossPics = Object.values(CAST).flatMap(b => [b, b.mad, b.kind]).filter(Boolean).map(v => v.src);
-// since: seconds a boss has been friendly, for the fade.
+// since: seconds a boss has been friendly. The grey scene floods with colour, out from his face.
 export function paintBoss(c, id, t, o = {}) {
   const b = CAST[id]; if (o.mood !== "friend" || !hasFriend(id)) return scene(c, b, t, { ...o, id });
-  const k = o.still ? 1 : min(1, (o.since || 0) / 0.5), x = c.getContext("2d"); if (k < 1) scene(c, b, t, { ...o, id, mood: "ko" }); x.globalAlpha = k; scene(c, b, t, { ...o, rage: false }, k); x.globalAlpha = 1;
+  const k = o.still ? 1 : min(1, max(0, o.since || 0) / 0.9), x = c.getContext("2d"), W = c.width, H = c.height, X = W / 2, Y = H * 0.45, r = k * k * Math.hypot(W, H) * 0.62; if (k < 1) scene(c, b, t, { ...o, id, mood: "ko" }); if (!k) return;
+  x.save(); if (k < 1) { x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.arc(X, Y, r, 0, TAU); x.clip(); } scene(c, b, t, { ...o, rage: false }); x.restore();
+  if (k < 1) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "lighter"; for (const [w, a] of [[0.16, 0.16], [0.08, 0.3], [0.025, 0.7]]) { x.strokeStyle = `rgba(255,222,140,${a * (1 - k * 0.6)})`; x.lineWidth = H * w; x.beginPath(); x.arc(X, Y, r, 0, TAU); x.stroke(); } x.globalCompositeOperation = "source-over"; }
 }
 const softened = new WeakMap();   // the same picture with its left and right edges faded out
 function soft(im) { let c = softened.get(im); if (!c) { c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, c.width, 0); x.drawImage(im, 0, 0); for (const [p, a] of [[0, 0], [0.16, 1], [0.84, 1], [1, 0]]) g.addColorStop(p, `rgba(0,0,0,${a})`); x.globalCompositeOperation = "destination-in"; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); softened.set(im, c); } return c; }
-function scene(c, b, t, { id, lunge = 0, mood = "idle", rage = false, still = false, quality } = {}, fade = 1) {
+function scene(c, b, t, { id, lunge = 0, mood = "idle", rage = false, still = false, quality } = {}) {
   const x = c.getContext("2d"), W = c.width, H = c.height, friend = mood === "friend", v = friend ? b.kind : rage && b.mad && pic(b.mad.src) ? b.mad : b, im = pic(v.src), iw = im?.naturalWidth, ih = im?.naturalHeight;   // until the angry picture is here, the calm one turns red
-  x.setTransform(1, 0, 0, 1, 0, 0); if (fade === 1) { x.globalAlpha = 1; x.fillStyle = "#1b1418"; x.fillRect(0, 0, W, H); } if (!iw) { if (id) badge(x, id, W / 2, H / 2, min(W, H) * 0.7, true); return; }   // no picture: the sign of its trick
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = "#1b1418"; x.fillRect(0, 0, W, H); if (!iw) { if (id) badge(x, id, W / 2, H / 2, min(W, H) * 0.7, true); return; }   // no picture: the sign of its trick
   if (mood === "ko") rage = false; const hit = mood === "hit", ko = mood === "ko", laugh = mood === "laugh", T = still ? 0 : t, u = W / 100;
   // Fill the frame, keeping the face in it. Small frames move in closer; wide strips sit higher, so hats and crowns stay in.
   const near = (W / H < 1.5 ? 1.12 : 1) * (W / H > 1.7 && W / H < 1.9 ? 1 : v.zoom || 1), breathe = 1.035 + 0.018 * sin(T * (rage ? 6 : 2.4)) + (laugh ? 0.035 * abs(sin(T * 11)) : 0) + (hit ? 0.05 : 0), F = v.face || b.face, cover = max(W / iw, H / ih), snug = min(H * 0.95 / ((F[3] - F[1]) * ih), W * 0.95 / ((F[2] - F[0]) * iw)), dash = mood === "lunge" && !still ? sin(min(1, lunge) * Math.PI) : 0,
@@ -43,8 +45,9 @@ function scene(c, b, t, { id, lunge = 0, mood = "idle", rage = false, still = fa
   const slim = w < W, held = (p, lo, hi, size, len) => max(min(p, size * 0.02 - lo * len), size * 0.98 - hi * len), inX = p => slim ? p : min(0, max(W - w, p)), inY = p => min(0, max(H - h, p));
   let X = inX(slim ? W / 2 - (F[0] + F[2]) / 2 * w : W / 2 - v.at[0] * w), Y = inY(held(H * (W / H > 2.2 ? 0.6 : 0.46) - v.at[1] * h, F[1], F[3], H, h));
   const shake = still ? 0 : hit || ko ? 1.6 * u : rage ? 0.22 * u : 0; X += sin(t * 71) * shake; Y += cos(t * 57) * shake * 0.7 - (laugh ? abs(sin(T * 11)) * 0.9 * u : 0); X = inX(X); Y = inY(Y + dash * H * 0.05);
-  x.save(); if (fade < 1) { x.drawImage(slim ? soft(im) : im, X, Y, w, h); x.restore(); return; } if (ko) x.filter = "saturate(.25) brightness(.7)"; x.imageSmoothingQuality = "high";
+  x.save(); x.imageSmoothingQuality = "high";
   if (slim) { const q = cover * 1.1, a = iw * q, e = ih * q; x.drawImage(im, W / 2 - v.at[0] * a, min(0, max(H - e, H / 2 - v.at[1] * e)), a, e); x.fillStyle = "rgba(20,12,14,.62)"; x.fillRect(0, 0, W, H); x.drawImage(soft(im), X, Y, w, h); } else x.drawImage(im, X, Y, w, h); x.restore();
+  if (ko) { x.globalCompositeOperation = "saturation"; x.fillStyle = "rgba(119,119,119,.85)"; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over"; x.fillStyle = "rgba(10,12,24,.34)"; x.fillRect(0, 0, W, H); }
   // Eyes that smoulder, and blaze in the second form.
   if (!ko && !hit && !friend) { x.globalCompositeOperation = "lighter"; for (const [ex, ey] of v.eyes) { const a = X + ex * w, e = Y + ey * h, r = w * (rage ? 0.058 : 0.042) * (1 + 0.14 * sin(T * (rage ? 13 : 3) + ex * 9)), g = x.createRadialGradient(a, e, 0, a, e, r); g.addColorStop(0, `rgba(${rage ? "255,90,40" : b.glow},${rage ? (v === b ? 0.85 : 0.4) : 0.42})`); g.addColorStop(1, `rgba(${rage ? "255,40,20" : b.glow},0)`); x.fillStyle = g; x.fillRect(a - r, e - r, r * 2, r * 2); } x.globalCompositeOperation = "source-over"; }
   // Specks drifting through the scene; embers when angry.
