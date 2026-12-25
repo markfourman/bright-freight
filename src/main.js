@@ -8,7 +8,7 @@ import { store, record, goodSettings, goodRun } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
-import { paintBoss, bossIs3d } from "./boss.js";
+import { paintBoss, ready } from "./boss.js";
 import { STEPS, PRACTICE, startState } from "./tutorial.js";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
@@ -58,18 +58,19 @@ const foe = { id: null, mood: "idle", until: 0, t: 0.9, timer: 0 };
 const wideRoom = () => innerWidth >= innerHeight && innerHeight >= 640, tall = () => (innerHeight > innerWidth && innerHeight >= 800 && !set.big) || wideRoom();
 const look = o => ({ quality: set.quality === "auto" && (set.battery || view.level === "low") ? "low" : set.quality, still: set.still, ...o });
 const raging = s => R.isBoss(s.order) && s.phase === "play" && s.score >= R.targetOf(s) / 2;
-const face = (id, extra = "") => `<canvas width="720" height="600" data-foe="${id}" ${extra}></canvas>`;
+const face = (id, extra = "") => `<canvas width="840" height="470" data-foe="${id}" ${extra}></canvas>`;
 const cards = () => dlg.open ? [...dlg.querySelectorAll("canvas[data-foe]")] : [];
 function feel(mood, sec) { foe.mood = mood; foe.until = foe.t + sec; foe.real = performance.now() + sec * 1000; foeDraw(); }
 function foeSync() {
   const e = $("foe"), id = B.dataset.screen === "game" && !tut && run && (run.s.phase === "play" || ui.busy) ? insp() : null;
   if (id !== foe.id) { foe.id = id; foe.mood = "idle"; e.classList.remove("ko"); } e.hidden = !id; $("ko").hidden = true;
-  if (id) { const slot = $("fslot"), S = view.S; let x, y, w, h; if (slot) { const q = slot.getBoundingClientRect(); w = q.width; h = q.height; x = q.left; y = q.top; } else if (wideRoom()) { const a = $("hud").getBoundingClientRect(), low = $("info").getBoundingClientRect().top - 6; h = Math.max(60, Math.min(low - a.bottom - 8, a.width * 0.8)); w = Math.min(h * 1.2, a.width); x = a.left + (a.width - w) / 2; y = low - h; } else { const top = $("stage").getBoundingClientRect().top + 2, low = view.by - S * 0.2; h = Math.max(40, Math.min(low - top, innerWidth * 0.55)); w = h * 1.15; x = innerWidth / 2 - w / 2; y = low - h; const d = run.s.board.dock, c = R.dockCell(d); if (R.DY[d.side] > 0) { const tx = view.cell(R.at(...c))[0]; x = tx >= innerWidth / 2 ? Math.max(4, Math.min(x, tx - S * 0.4 - w)) : Math.min(innerWidth - w - 4, Math.max(x, tx + S * 0.4)); }   // beside a train that comes in from the top
+  if (id) { const slot = $("fslot"), S = view.S; let x, y, w, h; if (slot) { const q = slot.getBoundingClientRect(); w = q.width; h = q.height; x = q.left; y = q.top; } else if (wideRoom()) { const a = $("hud").getBoundingClientRect(), low = $("info").getBoundingClientRect().top - 6; h = Math.max(60, Math.min(low - a.bottom - 8, a.width * 0.8)); w = Math.min(h * 1.6, a.width - 16); h = Math.min(h, w / 1.2); x = a.left + (a.width - w) / 2; y = low - h; } else { const top = $("stage").getBoundingClientRect().top + 2, low = view.by - S * 0.2; h = Math.max(40, Math.min(low - top - 3, innerWidth * 0.55)); w = Math.min(h * 2.7, innerWidth - 16); x = innerWidth / 2 - w / 2; y = low - h - 2; const d = run.s.board.dock, c = R.dockCell(d); if (R.DY[d.side] > 0) { const tx = view.cell(R.at(...c))[0]; w = Math.min(w, Math.max(tx, innerWidth - tx) - S * 0.4 - 8); x = innerWidth / 2 - w / 2; x = tx >= innerWidth / 2 ? Math.max(8, Math.min(x, tx - S * 0.4 - w)) : Math.min(innerWidth - w - 8, Math.max(x, tx + S * 0.4)); }   // beside a train that comes in from the top
       } e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const k = Math.min(2, devicePixelRatio || 1); if (e.width !== Math.round(w * k) || e.height !== Math.round(h * k)) { e.width = Math.round(w * k); e.height = Math.round(h * k); } }
   foeDraw(); const on = id || cards().length; if (on && !foe.timer) { foe.now = performance.now(); foe.timer = setInterval(foeTick, 40); } if (!on && foe.timer) { clearInterval(foe.timer); foe.timer = 0; }
 }
+ready.then(() => foeDraw());
 function foeTick() {
-  const now = performance.now(), calm = !bossIs3d() || look().quality === "low"; if (document.hidden || (calm && now - foe.now < 78)) return;   // the flat drawings move at 12 frames a second, like an old cartoon
+  const now = performance.now(); if (document.hidden || now - foe.now < 78) return;   // bosses move at 12 frames a second, like an old cartoon
   if (!set.still) foe.t += Math.min(0.12, (now - foe.now) / 1000); foe.now = now; if (foe.mood !== "idle" && foe.mood !== "ko" && performance.now() > foe.real) { foe.mood = "idle"; foeDraw(true); } else if (!set.still) foeDraw(true); if (!foe.id && !cards().length) foeSync(); }
 function foeDraw(tick) { const front = cards(); if (foe.id && !(tick && front.length)) paintBoss($("foe"), foe.id, foe.t, look({ mood: foe.mood, rage: raging(run.s), glow: !$("fslot") && wideRoom() })); for (const c of front) paintBoss(c, c.dataset.foe, foe.t, look({ mood: c.dataset.mood || "idle", rays: !!c.dataset.rays })); }
 const quote = w => lang() === "en" ? `“${w}”` : lang() === "fr" ? `«\u00a0${w}\u00a0»` : `«${w}»`;
@@ -430,4 +431,4 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && B.
 applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); } else fit($("nav")); }); title();
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { });
-window.BF = { foe, bossIs3d, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t };   // for the browser tests
+window.BF = { foe, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t };   // for the browser tests

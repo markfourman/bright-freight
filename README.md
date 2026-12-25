@@ -16,13 +16,13 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 ## What it does
 
 - A guided tutorial before your first run, one tap at a time, then a practice order with a Show me button
-- 12 kinds of glass, 12 permits, 6 cartoon bosses in 3D and three places: a loading dock, a night yard and a harbour
+- 12 kinds of glass, 12 permits, 6 painted bosses, each with an angry second form, and three places: a loading dock, a night yard and a harbour
 - Works in portrait and landscape, left or right handed: tap to place, or slide your thumb from a piece
 - Plays with a keyboard or a TV remote's arrows, too
 - Saves after every move, and works offline after the first visit
 - A daily run that is the same for everyone, and challenge codes so a friend can play your exact boards
 - Shapes and line patterns for each colour, bigger text, light menus, less flashing, less motion and a battery saver
-- Fireworks, scenery, music and sounds are all made in code. The 3D bosses are drawn with [three.js](https://threejs.org) (MIT licence)
+- Fireworks, scenery, music and sounds are all made in code. The cover and boss pictures were made with Google Gemini.
 
 Leaderboards (daily best and all-time best) are optional: nothing is sent until you tap **Add my scores**. They run on Firebase with the rules in `firebase-rules.json`.
 

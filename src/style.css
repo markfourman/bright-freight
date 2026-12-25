@@ -100,11 +100,11 @@ body[data-tut=a] .score,body[data-tut=a] .bar,body[data-tut=a] #hand,body[data-t
 @media (orientation:portrait) and (max-height:700px){html.big:has(body[data-tut]){font-size:16px}html.big body[data-tut] #info{font-size:1.2rem}}
 
 /* Bosses */
-#foe{position:fixed;pointer-events:none;z-index:3;transform-origin:50% 90%;animation:popin .5s cubic-bezier(.3,1.6,.6,1)}@keyframes popin{from{transform:translateY(40%) scale(.3)}}
+#foe{position:fixed;border-radius:.7rem;box-shadow:0 0 0 2px #17100e,0 0 0 4px var(--brass),0 0 0 6px #17100e;pointer-events:none;z-index:3;transform-origin:50% 90%;animation:popin .5s cubic-bezier(.3,1.6,.6,1)}@keyframes popin{from{transform:translateY(40%) scale(.3)}}
 #foe.ko{animation:kayo 2.2s ease-in both}@keyframes kayo{0%{transform:none}18%{transform:translateY(-6%) scale(1.15,.8)}30%{transform:translateY(-14%) rotate(20deg)}100%{transform:translate(70vw,-70vh) rotate(1500deg) scale(.1)}}
 #ko{position:fixed;left:50%;top:30%;z-index:4;pointer-events:none;width:94vw;text-align:center;font-weight:900;font-size:clamp(2.4rem,11vmin,6rem);line-height:1;color:#ffd95c;-webkit-text-stroke:.16em #17100e;paint-order:stroke fill;transform:translate(-50%,-50%) rotate(-5deg);animation:slam .45s cubic-bezier(.2,1.7,.5,1)}@keyframes slam{from{transform:translate(-50%,-50%) rotate(8deg) scale(3);opacity:0}}
 .calm #foe{animation:none}.calm #foe.ko{animation:none;opacity:.35}.calm #ko{animation:none}
-.duel{display:grid;grid-template-columns:4.7rem minmax(0,1fr);gap:.5rem;align-items:center}#fslot{height:4.6rem;width:4.7rem;border-radius:.6rem;background:rgba(233,162,60,.16);border:1.5px solid rgba(255,154,114,.5)}
+.duel{display:grid;grid-template-columns:4.7rem minmax(0,1fr);gap:.5rem;align-items:center}#fslot{height:4.6rem;width:4.7rem;padding:0;border-radius:.6rem;background:rgba(233,162,60,.16);border:1.5px solid rgba(255,154,114,.5)}
 .heart{width:1.15rem;height:1.15rem;fill:#ff6a5e;flex:none;align-self:center}.bar.hp i{background:linear-gradient(90deg,#c92f3c,#ff8a6a)}
 .vs{text-align:center;display:grid;gap:.3rem;justify-items:center}.vs canvas{width:min(100%,24rem);max-height:34vh;object-fit:cover;border:4px solid #17100e;border-radius:.8rem;outline:2px solid var(--brass)}.vs h3{margin:.2rem 0 0;font-size:1.7rem;line-height:1.05;font-weight:900;color:var(--brass)}.vs p{font-style:italic;margin:0 0 .4rem}
 .item canvas.mug{object-fit:contain}

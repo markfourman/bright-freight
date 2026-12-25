@@ -32,14 +32,14 @@
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces and train; the three places; fireworks |
 | `src/music.js` | The tunes: eleven short original pieces in 1930s styles, as plain data |
 | `src/sound.js` | Plays the band and the effects, all made in code |
-| `src/boss3d.js` | The six bosses as 3D figures (three.js), posed and lit in code |
-| `src/boss.js` | Chooses 3D or flat for a boss, and draws the flat versions used where 3D is missing or slow |
+| `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build packs them into `index.html` |
+| `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
 | `src/save.js`, `src/online.js`, `src/names.js` | Phone storage (`bf.` prefix); leaderboards; rude-word filter |
 | `src/lang/*.js`, `src/text.js` | Words |
 | `tools/build.mjs` | Makes the single `index.html` and `sw.js` |
 | `tools/autoplay.mjs` | Balance report: `npm run autoplay -- 3000 docs/balance.md` |
 | `tools/verify.mjs` | Finds made-up leaderboard scores in a Firebase export |
-| `LICENSE-FONT.txt`, `LICENSE-THREE.txt` | Licences for the font and the 3D engine inside `index.html`; keep them with the game |
+| `LICENSE-FONT.txt` | Licence for the font inside `index.html`; keep it with the game |
 | `firebase-rules.json`, `online.json` | Leaderboard rules and settings (settings empty means off) |
 
 GitHub Pages serves the `main` branch.
