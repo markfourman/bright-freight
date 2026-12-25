@@ -4,7 +4,7 @@ import * as D from "./draw.js";
 import { bestStep } from "./bot.js";
 import { View } from "./view.js";
 import { Sound } from "./sound.js";
-import { store } from "./save.js";
+import { store, record, goodSettings, goodRun } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
@@ -15,9 +15,10 @@ const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet")
 const EMAIL = "markfourman@proton.me";
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "dark", hand: "right", learned: false };
-let set = { ...DEF, ...store.get("set", {}) };
+const CHOICES = { lang: Object.keys(LANGS), quality: ["auto", "low", "medium", "high"], theme: ["dark", "light"], hand: ["left", "right"] };
+let set = goodSettings(store.get("set", null), DEF, CHOICES);
 const view = new View($("cv")), snd = new Sound();
-view.level = store.get("level", "high"); view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
+view.level = ["low", "medium", "high"].find(l => l === store.get("level", "high")) || "high"; view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
 let run = null;                                  // { seed, mode, day, toBeat, practice, moves, s, done }
 let tut = null;                                  // the tutorial, while it runs
 let ui = { sel: -1, any: null, busy: false, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
@@ -42,10 +43,10 @@ function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where
 
 /* ---------- Title ---------- */
 function title() {
-  leaveTutorial();  B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav();
+  clearTimeout(ui.after); ui.after = null; leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav();
 }
 function nav() {
-  const live = run && !run.done, d = store.get("daily", null), done = d?.day === dayNumber();
+  const live = run && !run.done, d = record("daily", null), done = d?.day === dayNumber();
   $("cover").alt = t("coverAlt");
   $("nav").innerHTML = `${live ? `<button class="btn go" data-a="continue">${t("continue")}</button>` : ""}<button class="btn ${live ? "" : "go"}" data-a="new">${t("play")}</button><button class="btn" data-a="daily">${t("daily")}${done ? C() + num(d.score) : ""}</button><div class="row"><button class="btn" data-a="code">${t("challenge")}</button><button class="btn" data-a="scores">${t("scores")}</button></div><div class="row"><button class="btn" data-a="how">${t("how")}</button><button class="btn" data-a="settings">${t("settings")}</button></div>`;
   fit($("nav")); if (ui.kbd) $("nav").querySelector("button").focus();
@@ -82,7 +83,7 @@ function band() { const s = run?.s; if (B.dataset.screen !== "game" || !s) retur
 
 /* ---------- Starting and saving a run ---------- */
 const freshSeed = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return R.seedFrom(a[0]); };
-function begin(o) { run = { mode: "free", moves: [], ...o, s: R.newRun(o.seed), done: false }; saveRun(); enter(); }
+function begin(o) { if (run && !tut && !run.done && run.moves.length) bank(run); run = { mode: "free", moves: [], ...o, s: R.newRun(o.seed), done: false }; saveRun(); enter(); }
 function startWith(o) { if (!set.learned) return tutorial(o); if (run && !run.done && run.moves.length) ask(t("replaceRun"), t("start"), () => begin(o)); else begin(o); }
 const startFree = () => startWith({ seed: freshSeed() });
 function startDaily() { const day = dayNumber(), done = store.get("daily", null)?.day === day; if (run && !run.done && run.mode === "daily" && run.day === day) return enter(); startWith({ mode: "daily", day, seed: R.dailySeed(dayText(day)), practice: done }); }
@@ -114,7 +115,7 @@ function paint() {
 function refresh() { // the light parts: selection, buttons, path of the beam
   const s = run.s, off = ui.busy || s.phase !== "play", Q = step(); lesson();
   document.querySelectorAll("#hand .card").forEach((c, i) => { c.classList.toggle("sel", i === ui.sel); c.setAttribute("aria-pressed", i === ui.sel); c.classList.toggle("glow", !off && ((ui.lesson?.step === 1 && ui.lesson.card === i) || (Q?.want === "pick" && Q.card === i))); });
-  const q = k => $("acts").querySelector(k); q(".undo").disabled = off || !!Q || !R.canUndo(s); q(".swap").disabled = off || !!Q || !s.swaps || !s.pile.length; q(".fire").disabled = off || (!!Q && Q.want !== "fire"); q(".fire").classList.toggle("glow", !off && (ui.lesson?.step === 4 || Q?.want === "fire"));
+  const q = k => $("acts").querySelector(k); q(".undo").disabled = off || !!Q || !R.canUndo(s); q(".swap").disabled = off || !!Q || !canSwap(s); q(".fire").disabled = off || (!!Q && Q.want !== "fire"); q(".fire").classList.toggle("glow", !off && (ui.lesson?.step === 4 || Q?.want === "fire"));
   if (off) return point(); view.show(shown(s), zone(), R.simulate(s)); view.hint = ui.lesson?.cell !== undefined ? { i: ui.lesson.cell, ok: ui.lesson.ok } : Q?.cell !== undefined ? { i: Q.cell, ok: false } : null; info(); point();
   if (tut && ui.kbd && !dlg.open && tut.focused !== tut.i) { tut.focused = tut.i; focusHand(); }
 }
@@ -166,6 +167,7 @@ function point() {
 }
 
 /* ---------- Playing ---------- */
+const letGo = () => { ui.slide = null; press = null; unghost(); };   // forgets a drag that another finger or a key has interrupted
 function clearSel() { ui.sel = -1; ui.any = null; view.mark(null); }
 function choose(i, quiet) {
   if (ui.busy || !run.s.hand[i] || !allow("pick", i)) return; snd.start(); advance(); ui.tip = "";
@@ -191,10 +193,11 @@ function tapCell(i) {
 }
 function cellName(i, short) { const s = run.s, c = s.board.cells[i], hid = insp() === "hidden" && !s.seen.includes(i), what = !c ? t("cellEmpty") : c.wall ? t("cellWall") : c.glass ? t(c.glass) : hid ? t("cellUnknown") : t("cellCrate", t("c_" + c.crate), c.v); return short ? what : t("cell", Math.floor(i / 5) + 1, i % 5 + 1) + ". " + what; }
 const rebuild = moves => moves.reduce((s, m) => R.act(s, m), run.base || R.newRun(run.seed));
-function undo() { const s = run.s; if (ui.busy || step() || !R.canUndo(s)) return; run.moves.pop(); ui.plan = null; run.s = rebuild(run.moves); saveRun(); clearSel(); ui.tip = ""; snd.play("tap"); paint(); }
-function swap() { if (ui.busy || step()) return; ui.plan = null; clearSel(); if (!act(["s"])) return toast(t("noSwap")); ui.tip = ""; snd.play("swap"); buzz(15); paint(); if (ui.kbd) focusHand(); }
+function undo() { const s = run.s; if (ui.busy || step() || !R.canUndo(s)) return; letGo(); run.moves.pop(); ui.plan = null; run.s = rebuild(run.moves); saveRun(); clearSel(); ui.tip = ""; snd.play("tap"); paint(); }
+const canSwap = s => s.swaps > 0 && s.pile.length > 0 && s.hand.some(g => g !== "any");   // "any" pieces stay, so with nothing else in hand a swap would be wasted
+function swap() { if (ui.busy || step()) return; letGo(); ui.plan = null; clearSel(); if (!canSwap(run.s) || !act(["s"])) return toast(t("noSwap")); ui.tip = ""; snd.play("swap"); buzz(15); paint(); if (ui.kbd) focusHand(); }
 function fire() {
-  if (ui.busy || run.s.phase !== "play" || !allow("fire")) return; snd.start(); ui.plan = null; clearSel(); ui.tip = ""; const pre = run.s, sim = R.simulate(pre), tg = R.targetOf(pre); if (!act(["f"])) return;
+  if (ui.busy || run.s.phase !== "play" || !allow("fire")) return; letGo(); snd.start(); ui.plan = null; clearSel(); ui.tip = ""; const pre = run.s, sim = R.simulate(pre), tg = R.targetOf(pre); if (!act(["f"])) return;
   const post = run.s; ui.busy = true; ui.lesson = null; run.s = pre; refresh(); run.s = post; view.show(shown(pre), R.zoneOf(pre.order), null); $("skip").hidden = false; $("skip").innerHTML = ""; $("skip").setAttribute("aria-label", t("skip"));
   let cargo = sim.bonus.reduce((n, b) => n + (b.cargo || 0), 0), chain = 1 + sim.bonus.reduce((n, b) => n + (b.chain || 0), 0), hits = 0;
   const calc = end => { $("info").innerHTML = `<div class="calc"><small>${t("cargo")}</small>${num(cargo)}<em>×</em><small>${t("chain")}</small>${num(end ? sim.chain : chain)}${end ? `<em>= ${num(sim.score)}</em>` : ""}</div>`; fit($("info")); };
@@ -202,7 +205,7 @@ function fire() {
   view.fire(sim, R.zoneOf(pre.order), (e, q) => { cargo += (e.v || 0) + (e.pay || 0); chain += e.add || 0; if (e.k !== "wall") { snd.note(hits++, e.k); snd.heat = chain >= 14 ? 3 : chain >= 8 ? 2 : chain >= 4 ? 1 : 0; if (e.k === "crate") { buzz(12); if (foe.id) feel("hit", 0.35); } } if (q.fast === 1 || q.k === q.hits.length) calc(); }, () => {
     calc(true); { const left = Math.max(0, tg - post.score); $("sc").textContent = num(foe.id ? left : post.score); $("bar").style.width = (foe.id ? 100 * left / tg : Math.min(100, 100 * post.score / tg)) + "%"; } if (foe.id && sim.score) { feel("hit", 0.7); snd.play("bonk"); } if (post.score >= tg && !foe.id) $("bar").parentNode.classList.add("done");
     say(t("saidShot", num(sim.cargo), num(sim.chain), num(sim.score), num(post.score)));
-    const stats = store.get("stats", {}); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
+    const stats = record("stats"); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
     ui.land = () => settle(pre, post); ui.after = setTimeout(ui.land, view.shotFast ? 250 : 750);
   });
 }
@@ -233,11 +236,12 @@ function shop(fresh) {
     ${boss ? `<div class="item">${face(boss, 'class="mug"')}<div style="grid-column:2/4"><b>${t("inspection")}${C()}${t(boss + "_n")}</b><span>${t(boss + "_d")}</span></div></div>` : ""}
     <h3>${t("yourPermits")} (${s.permits.length}/${R.PERMIT_MAX})</h3>${s.permits.map((p, i) => `<div class="item">${pic("permit", p)}<div><b>${t(p)}</b><span>${t(p + "_d")}</span></div><button class="btn" data-sell="${i}">${t("sell", R.sellPrice(p))}</button></div>`).join("") || `<p class="note">${t("none")}</p>`}
     <h3>${t("manifest")} (${s.deck.length})</h3><div class="pool">${Object.keys(count).map(g => `<button data-glass="${g}" class="${ui.scrap === g ? "sel" : ""}" aria-label="${t(g)}: ${count[g]}">${pic("glass", g)}<i>${count[g]}</i></button>`).join("")}</div>
-    <p class="note" id="gi">${ui.scrap ? `<b>${t(ui.scrap)}.</b> ${t(ui.scrap + "_d")}` : t("scrapHelp")}</p><button class="btn" data-do="scrap" ${!ui.scrap || s.shop.scraps || s.coins < R.SCRAP_COST || s.deck.length <= 8 ? "disabled" : ""}>${t("scrap", R.SCRAP_COST)}</button><div class="stick"><button class="btn go" data-do="next">${t("next")}</button></div>`, {
+    <p class="note" id="gi">${ui.scrap ? `<b>${t(ui.scrap)}.</b> ${t(ui.scrap + "_d")}` : t("scrapHelp")}</p><button class="btn" data-do="scrap" ${!ui.scrap || s.shop.scraps || s.coins < R.SCRAP_COST || s.deck.length <= 8 ? "disabled" : ""}>${t("scrap", R.SCRAP_COST)}</button><button class="btn" data-do="home">${t("home")}</button><div class="stick"><button class="btn go" data-do="next">${t("next")}</button></div>`, {
     buy: i => { const it = s.shop.items[i]; if (it.kind === "permit" && s.permits.length >= R.PERMIT_MAX) { snd.play("no"); return toast(t("full")); } if (!act(["b", +i])) { snd.play("no"); return toast(t("poor")); } snd.play("coin"); buzz(12); shop(); },
     sell: i => { if (act(["v", +i])) { snd.play("coin"); shop(); } },
     glass: g => { ui.scrap = ui.scrap === g ? null : g; snd.play("tap"); shop(); },
     do: k => {
+      if (k === "home") { ui.scrap = null; snd.play("tap"); return title(); }
       if (k === "reroll" && act(["r"])) { snd.play("swap"); shop(); }
       if (k === "scrap" && act(["x", s.deck.indexOf(ui.scrap)])) { ui.scrap = null; snd.play("swap"); shop(); }
       if (k === "next" && act(["n"])) { ui.scrap = null; clearSel(); ui.tip = ""; closeSheet(); view.reset(); place(); paint(); requestAnimationFrame(() => { place(); refresh(); }); const b = insp(); if (b) { ui.tip = `<b>${t(b)}.</b> ${t(b + "_d")}`; info(); bossCard(b); } else if (ui.kbd) focusHand(); }
@@ -246,18 +250,21 @@ function shop(fresh) {
 }
 
 /* ---------- The end of a run ---------- */
+const shippedBy = s => s.phase === "champion" ? 9 : s.order + (s.phase === "won" || s.phase === "shop" ? 1 : 0);
+// Writes a finished run into the scores. Replacing an unfinished run counts too, so the daily run cannot be tried again for a better score.
+function bank(run) {
+  const s = run.s, won = s.phase === "champion", stats = record("stats"), entry = { seed: run.seed, moves: run.moves, score: s.total, orders: shippedBy(s) };
+  run.done = true; run.fresh = s.total > (stats.best || 0) && (stats.runs || 0) > 0;
+  stats.runs = (stats.runs || 0) + 1; stats.wins = (stats.wins || 0) + (won ? 1 : 0);
+  if (s.total > (stats.best || 0)) { stats.best = s.total; store.set("bestEntry", entry); } store.set("stats", stats);
+  if (run.mode === "daily" && !run.practice) { store.set("daily", { day: run.day, score: s.total, orders: entry.orders }); store.set("dailyEntry", { ...entry, day: run.day }); if (Online.joined) Online.queue({ ...entry, day: run.day }); } else if (Online.joined) Online.queue(entry);
+  saveRun(); Online.flush().catch(() => { });
+}
 function ended() {
-  const s = run.s, won = s.phase === "champion", shipped = won ? 9 : s.order, stats = store.get("stats", {});
-  if (!run.done) {
-    run.done = true; const entry = { seed: run.seed, moves: run.moves, score: s.total, orders: shipped }; run.fresh = s.total > (stats.best || 0) && (stats.runs || 0) > 0;
-    stats.runs = (stats.runs || 0) + 1; stats.wins = (stats.wins || 0) + (won ? 1 : 0);
-    if (s.total > (stats.best || 0)) { stats.best = s.total; store.set("bestEntry", entry); } store.set("stats", stats);
-    if (run.mode === "daily" && !run.practice) { store.set("daily", { day: run.day, score: s.total, orders: shipped }); store.set("dailyEntry", { ...entry, day: run.day }); if (Online.joined) Online.queue({ ...entry, day: run.day }); } else if (Online.joined) Online.queue(entry);
-    saveRun(); Online.flush().catch(() => { });
-    if (!won) { snd.rest(3); snd.play("lose"); }
-  }
+  const s = run.s, won = s.phase === "champion", shipped = shippedBy(s);
+  if (!run.done) { bank(run); if (!won) { snd.rest(3); snd.play("lose"); } }
   const nemesis = s.phase === "lost" ? insp() : null; foeSync(); snd.tune("title");
-  const d = run.toBeat ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total);
+  const d = Number.isFinite(run.toBeat) ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total);
   sheet(won ? t("champion") : s.phase === "lost" ? t("lost") : t("runTotal"), `${nemesis ? `<div class="vs">${face(nemesis, 'data-rays="1" data-mood="laugh"')}<p>${t(nemesis + "_n")}${C()}${quote(t("gloat"))}</p></div>` : ""}${s.phase === "lost" ? `<p>${t("lostBy", num(R.targetOf(s) - s.score))}</p>` : ""}${d !== null ? `<p><b>${d > 0 ? t("beatBy", num(d)) : d < 0 ? t("lostTo", num(-d)) : t("tie")}</b></p>` : ""}${run.fresh ? `<p><b>${t("newBest")}</b></p>` : ""}
     <div class="stats"><div><span>${t("runTotal")}</span><b>${num(s.total)}</b></div><div><span>${t("bestShot")}</span><b>${num(s.best)}</b></div><div><span>${t("reached")}</span><b>${shipped} / 9</b></div></div>
     <button class="btn go" data-do="again">${t("again")}</button><h3>${t("code")}</h3><div class="code">${code}</div><p class="note">${t("codeHelp")}</p><button class="btn" data-do="copy">${t("copy")}</button><div class="row"><button class="btn" data-do="same">${t("sameAgain")}</button><button class="btn" data-do="home">${t("home")}</button></div>`, {
@@ -277,6 +284,8 @@ function sheet(head, html, handlers = {}, o = {}) {
 function closeSheet() { if (dlg.open) { toastOff(); dlg.close(); } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
 function ask(text, yes, fn) { sheet(yes, `<p>${text}</p><div class="row"><button class="btn" data-do="no">${t("cancel")}</button><button class="btn go" data-do="yes">${yes}</button></div>`, { do: k => { closeSheet(); if (k === "yes") fn(); } }); }
 dlg.addEventListener("cancel", e => { e.preventDefault(); if (!locked) closeSheet(); });
+// A phone's Back button can close a window without asking. One that has to be answered comes straight back.
+dlg.addEventListener("close", () => { if (dlg.open) return; if (locked) { dlg.showModal(); foeSync(); } else if (Object.keys(on).length) closeSheet(); });
 dlg.addEventListener("click", e => {
   if (performance.now() < guard) return;   // the tap that opened this sheet must not also press something on it
   if (e.target === dlg && !locked) return closeSheet(); const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.id === "sx") { snd.play("tap"); return closeSheet(); }
@@ -300,10 +309,11 @@ function codeSheet() { sheet(t("challenge"), `<p>${t("codeHelp")}</p><label for=
 
 let tab = "daily", drawn = 0;
 async function scores() {
-  const s = store.get("stats", {}), d = store.get("daily", null), nick = store.get("nick", null), me = ++drawn;
+  const s = record("stats"), d = record("daily", null), nick = store.get("nick", null), me = ++drawn;
   sheet(t("scores"), `<h3>${t("yourBest")}</h3><div class="stats">${[["runTotal", s.best], ["bestShot", s.shot], ["dailyDone", d?.day === dayNumber() ? d.score : 0], ["runs", s.runs], ["wins", s.wins]].map(([k, v]) => `<div><span>${t(k)}</span><b>${num(v || 0)}</b></div>`).join("")}</div>${Online.ready ? `<div class="seg" style="justify-self:start">${["daily", "best"].map(k => `<button data-tab="${k}" aria-pressed="${tab === k}">${t(k === "daily" ? "today" : "allTime")}</button>`).join("")}</div>${nick ? "" : `<label for="ni"><b>${t("nick")}</b></label><input id="ni" type="text" maxlength="14" autocomplete="off"><p class="note" id="ne">${t("nickHelp")}</p><button class="btn go" data-do="join">${t("join")}</button>`}<div id="lb"><p class="note">${t("loading")}</p></div>${nick ? `<button class="btn" data-do="leave">${t("leave")}</button>` : ""}` : ""}`, {
     tab: k => { tab = k; scores(); },
-    do: async (k, b) => { b.disabled = true; try { if (k === "join") { const n = $("ni").value.trim(); if (!nameOk(n)) { $("ne").textContent = t("badName"); b.disabled = false; return; } await Online.join(n); toast(t("joined")); } else { await Online.leave(); toast(t("left")); } } catch { toast(t("offline")); } scores(); },
+    do: async (k, b) => { b.disabled = true; try { if (k === "join") { const n = $("ni").value.trim(); if (!nameOk(n)) { $("ne").textContent = t("badName"); b.disabled = false; return; } await Online.join(n); toast(t("joined")); } else { await Online.leave(); toast(t("left")); } } catch { toast(t("offline")); } if (dlg.open && $("lb")) scores(); },   // not if the player has moved on
+ 
   });
   if (!Online.ready) return; let html; try { await Online.flush().catch(() => { }); const list = await Online.board(tab); html = list.length ? `<ol class="lb">${list.map((e, i) => `<li class="${e.id === Online.uid ? "me" : ""}"><span>${i + 1}</span><span>${esc(nameOk(e.name) ? e.name : "***")}${e.id === Online.uid ? ` (${t("you")})` : ""}</span><b>${num(e.score)}</b></li>`).join("")}</ol>` : `<p class="note">${t("emptyBoard")}</p>`; } catch { html = `<p class="note">${t("offline")}</p>`; }
   if (me === drawn && $("lb")) $("lb").innerHTML = html;
@@ -319,8 +329,8 @@ function settings() {
   const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k)}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
   const keep = dlg.open && $("sh").textContent === t("settings") ? $("sb").scrollTop : 0;
   sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["dark", t("dark")], ["light", t("light_t")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.0.0 · ${EMAIL}</p>`, {
-    set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; if (key === "quality" && v === "auto") { view.level = "high"; store.del("level"); } saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
-    do: () => ask(t("eraseAsk"), t("erase"), async () => { try { if (Online.joined) await Online.leave(); } catch { return toast(t("eraseOffline")); } store.wipe(); set = { ...DEF }; run = null; saveSet(); title(); toast(t("erased")); }),
+    set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; if (key === "quality" && v === "auto") { view.level = "high"; store.del("level"); } if (key === "lang") ui.tip = ""; saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
+    do: () => ask(t("eraseAsk"), t("erase"), async () => { try { if (Online.joined) await Online.leave(); } catch { return toast(t("eraseOffline")); } store.wipe(); set = { ...DEF }; run = null; if (tut) tut.kept = null; saveSet(); title(); toast(t("erased")); }),
   }, { keep });
 }
 dlg.addEventListener("input", e => { const k = e.target.dataset?.vol; if (k) { set[k] = +e.target.value; snd.start(); snd.setVolume({ [k]: set[k] }); store.set("set", set); if (k === "sound") snd.note(4, "crate"); } });
@@ -385,6 +395,7 @@ document.addEventListener("keydown", e => {
   const k = e.key, typing = e.target.matches?.("input[type=text]"), d = { ArrowRight: 0, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 3 }[k]; if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (typing) { if (k === "Enter") { dlg.querySelector(".btn.go")?.click(); e.preventDefault(); } if (d !== 1 && d !== 3) return; }
   if (!$("skip").hidden) { if (["Enter", " ", "Escape"].includes(k) || d !== undefined) { e.preventDefault(); if (!e.repeat) skip(); } return; }
+  if (e.repeat && (k === "Enter" || k.length === 1)) { e.preventDefault(); return; }   // holding a key down counts once
   if (d !== undefined) {
     if (e.target.matches?.("input[type=range]") && d % 2 === 0) return; ui.kbd = true; e.preventDefault();
     if (document.activeElement === $("board") && !dlg.open) { const x = ui.cur % 5 + R.DX[d], y = Math.floor(ui.cur / 5) + R.DY[d]; if (R.inside(x, y)) { ui.cur = R.at(x, y); showCursor(); return; } }
@@ -404,7 +415,7 @@ addEventListener("resize", onSize); addEventListener("orientationchange", onSize
 document.addEventListener("visibilitychange", () => snd.sleep(document.hidden));
 // A new day: refresh the title so the daily button is right.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && B.dataset.screen === "title" && !dlg.open) title(); });
-{ const r = store.get("run", null); if (r?.seed && r.s?.v === R.RULES_VERSION) run = r; }
+{ const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; }
 applySet(); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); } else fit($("nav")); }); title();
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { });

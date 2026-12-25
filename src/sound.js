@@ -4,7 +4,7 @@ const midi = n => 440 * 2 ** ((n - 69) / 12);
 export class Sound {
   constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7 }; this.id = "title"; this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
   start() { // only after a tap, as browsers require
-    if (this.ctx) { if (this.ctx.state === "suspended" && !document.hidden) this.ctx.resume().catch(() => { }); return; }
+    if (this.ctx) { if (this.ctx.state !== "running" && !document.hidden) this.ctx.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.ctx = new AC({ latencyHint: "interactive" }); } catch { return; }
     this.wire(); this.timer = setInterval(() => this.pump(), 40); if (document.hidden) this.ctx.suspend();

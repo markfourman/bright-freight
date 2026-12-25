@@ -17,4 +17,6 @@ const starred = w => w.replace(/[^\s.,!?;:]/g, "*");
 export function clean(text) { // words, then letters spaced out one by one
   return String(text).replace(/\S+/g, w => isRude(w) || w.split(/[-/,.]+/).some(isRude) ? starred(w) : w).replace(/(?:^|\s)\S(?:\s+\S){2,}(?=\s|$)/g, m => isRude(m) ? starred(m) : m);
 }
-export const nameOk = text => { const t = String(text).trim(); return t.length >= 1 && t.length <= 14 && clean(t) === t; };
+// Blank-looking characters, ones that flip the text around, and piles of accents.
+const HIDDEN = /[\p{Cc}\p{Zl}\p{Zp}\u115f\u1160\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0]|\p{M}{3}/u;
+export const nameOk = text => { const t = String(text).trim(); return t.length >= 1 && t.length <= 14 && /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(t) && !HIDDEN.test(t) && clean(t) === t; };

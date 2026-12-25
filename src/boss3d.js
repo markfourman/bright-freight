@@ -117,15 +117,17 @@ const CAST = {
 };
 
 /* ---------- The stage ---------- */
-let gl = null, scene, cam, dead = false, soft = null, box = 0; const made = {};
+let gl = null, scene, cam, dead = false, soft = null, box = 0, losses = 0, again = 0; const made = {};
 // strict: refuse graphics that only the main processor can draw, which would be far too slow. Asked once, with a tiny throwaway canvas.
 function software() {
   if (soft !== null) return soft; const g = document.createElement("canvas").getContext("webgl2"), i = g?.getExtension("WEBGL_debug_renderer_info"); soft = !g || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER))); g?.getExtension("WEBGL_lose_context")?.loseContext(); return soft;
 }
+// Phones can take the 3D graphics away, for example after switching apps. The flat drawing steps in, and the 3D is built again a little later. After four times it stays flat.
+function gone() { gl = null; box = 0; for (const k in made) delete made[k]; again = performance.now() + 1500; if (losses++ > 3 || losses === 1 && !scene) dead = true; }
 function start(strict) {
-  if (dead || (strict && software())) return false; if (gl) return true;
-  try { gl = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: "default" }); } catch { dead = true; return false; }
-  gl.toneMapping = NeutralToneMapping; gl.toneMappingExposure = 0.92; gl.outputColorSpace = SRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.setScissorTest(true); gl.domElement.addEventListener("webglcontextlost", () => { dead = true; });
+  if (dead || (strict && software())) return false; if (gl) return true; if (performance.now() < again) return false;
+  try { gl = new WebGLRenderer({ alpha: true, antialias: true, powerPreference: "default" }); } catch { gone(); return false; }
+  gl.toneMapping = NeutralToneMapping; gl.toneMappingExposure = 0.92; gl.outputColorSpace = SRGBColorSpace; gl.shadowMap.enabled = true; gl.shadowMap.type = PCFShadowMap; gl.setScissorTest(true); gl.domElement.addEventListener("webglcontextlost", gone);
   // A little photo studio: soft boxes reflected in the shiny paint.
   const studio = new Scene(), wall = new Mesh(new SphereGeometry(10, 24, 16), new MeshBasicMaterial({ color: 0x35445e, side: BackSide })); studio.add(wall); for (const [x, y, z, w, h, c, i] of [[-4, 5, 4, 3.5, 3.5, 0xfff0d0, 9], [5, 3, 3, 1.6, 4, 0xbfe0ff, 5], [0, 7, -2, 6, 2, 0xffffff, 6], [0, -5, 2, 8, 3, 0xd07a40, 1.1], [-6, 1, -4, 2, 4, 0xff9a60, 5]]) { const m = new Mesh(new BoxGeometry(w, h, 0.1), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(i) })); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); }
   const pm = new PMREMGenerator(gl); scene = new Scene(); scene.environment = pm.fromScene(studio, 0.03).texture; scene.environmentIntensity = 0.62; pm.dispose();
@@ -147,6 +149,6 @@ export function paint3d(c, id, t, o = {}) {
   if (D.width < w || D.height < h) { box = max(box, w, h, 256); gl.setPixelRatio(1); gl.setSize(box, box, false); }
   for (const i in made) made[i].root.visible = made[i] === q; scene.podium.visible = !!o.rays; scene.floor.visible = !o.rays; if (gl.shadowMap.enabled !== (k > 0.7)) { gl.shadowMap.enabled = k > 0.7; scene.traverse(m => { if (m.material) m.material.needsUpdate = true; }); }
   pose(q, t, o); const tall = o.rays ? 2.45 : 2.3, wide = { small: 2.72, blocked: 2.5 }[id] || 2.36, half = Math.tan(cam.fov * PI / 360), a = w / h, d = max(tall / 2 / half, wide / 2 / half / a) + 0.55, mid = o.rays ? 0.97 : 1.02; cam.aspect = a; cam.position.set(0, mid + 0.42, d); cam.lookAt(0, mid, 0); cam.updateProjectionMatrix();
-  gl.setViewport(0, 0, w, h); gl.setScissor(0, 0, w, h); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); if (dead) return false;
+  gl.setViewport(0, 0, w, h); gl.setScissor(0, 0, w, h); gl.setClearColor(0, 0); gl.clear(); gl.render(scene, cam); if (!gl || gl.getContext().isContextLost()) return false;
   c.getContext("2d").drawImage(D, 0, D.height - h, w, h, 0, 0, c.width, c.height); return true;
 }
