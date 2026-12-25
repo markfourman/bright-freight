@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bright Freight: Light Puzzle</title>
+<meta name="description" content="Aim a train's headlight through glass, light the crates and set off fireworks. A free one-thumb puzzle game with no ads and no account.">
+<meta name="theme-color" content="#0b1a2e">
+<meta property="og:title" content="Bright Freight: Light Puzzle">
+<meta property="og:description" content="Aim a train's headlight through glass, light the crates and set off fireworks. Free, no ads, no account.">
+<meta property="og:image" content="https://markfourman.github.io/bright-freight/share.jpg">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>/*CSS*/</style>
+</head>
+<body data-screen="title" data-theme="dark">
+<canvas id="cv" aria-hidden="true"></canvas>
+<main id="title">
+  <img id="cover" alt="" src="/*COVER*/">
+  <h1 class="sr">Bright Freight</h1>
+  <nav id="nav"></nav>
+</main>
+<main id="game" hidden>
+  <header id="hud"></header>
+  <div id="stage"><div id="board" tabindex="0" role="application"></div></div>
+  <section id="ctl"><div id="info"></div><div id="hand" role="group"></div><div id="acts"></div></section>
+</main>
+<button id="skip" hidden></button>
+<dialog id="sheet"><header><h2 id="sh"></h2><button id="sx" class="ic"></button></header><div id="sb"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="say" class="sr" aria-live="polite"></div>
+<noscript>Bright Freight needs JavaScript.</noscript>
+<script>/*JS*/</script>
+</body>
+</html>

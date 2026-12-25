@@ -2,7 +2,7 @@
 export default {
   _name: "Français",
   play: "Nouvelle partie", continue: "Continuer", daily: "Partie du jour", challenge: "Code de défi", scores: "Scores", how: "Comment jouer", settings: "Réglages",
-  privacy: "Confidentialité", close: "Fermer", back: "Retour", cancel: "Annuler", yes: "Oui", home: "Menu principal", support: "Écrire au soutien",
+  privacy: "Confidentialité", close: "Fermer", cancel: "Annuler", yes: "Oui", home: "Menu principal", support: "Écrire au soutien",
   coverAlt: "Bright Freight : un train à vapeur transporte des caisses lumineuses près d’un plateau de rayons",
   zone0: "Quai", zone1: "Cour de nuit", zone2: "Port",
   orderOf: "Commande {a} sur {b}", target: "Objectif", score: "Score", shots: "Tirs", coins: "Pièces", permits: "Permis", inspection: "Inspection",

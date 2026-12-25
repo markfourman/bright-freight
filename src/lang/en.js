@@ -2,7 +2,7 @@
 export default {
   _name: "English",
   play: "New run", continue: "Continue", daily: "Daily run", challenge: "Challenge code", scores: "Scores", how: "How to play", settings: "Settings",
-  privacy: "Privacy", close: "Close", back: "Back", cancel: "Cancel", yes: "Yes", home: "Main menu", support: "Email support",
+  privacy: "Privacy", close: "Close", cancel: "Cancel", yes: "Yes", home: "Main menu", support: "Email support",
   coverAlt: "Bright Freight: a steam train carries glowing crates past a board of light beams",
   zone0: "Loading dock", zone1: "Night yard", zone2: "Harbour",
   orderOf: "Order {a} of {b}", target: "Target", score: "Score", shots: "Shots", coins: "Coins", permits: "Permits", inspection: "Inspection",

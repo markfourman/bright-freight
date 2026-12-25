@@ -2,7 +2,7 @@
 export default {
   _name: "Русский",
   play: "Новая игра", continue: "Продолжить", daily: "Игра дня", challenge: "Код вызова", scores: "Рекорды", how: "Как играть", settings: "Настройки",
-  privacy: "Конфиденциальность", close: "Закрыть", back: "Назад", cancel: "Отмена", yes: "Да", home: "Главное меню", support: "Написать в поддержку",
+  privacy: "Конфиденциальность", close: "Закрыть", cancel: "Отмена", yes: "Да", home: "Главное меню", support: "Написать в поддержку",
   coverAlt: "Bright Freight: паровоз везёт светящиеся ящики мимо поля со световыми лучами",
   zone0: "Погрузка", zone1: "Ночной двор", zone2: "Гавань",
   orderOf: "Заказ {a} из {b}", target: "Цель", score: "Счёт", shots: "Залпы", coins: "Монеты", permits: "Допуски", inspection: "Проверка",

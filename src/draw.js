@@ -86,7 +86,7 @@ export function num(x, s, X, Y, size, fill, stroke = "rgba(6,14,26,.85)") {
 /* ---------- Crates, walls, floor, dock ---------- */
 const CRATE = { w: [[190, 142, 78], [120, 82, 44], [255, 206, 120]], r: [[196, 62, 72], [112, 28, 42], [255, 122, 126]], g: [[52, 158, 92], [22, 84, 52], [120, 255, 170]], b: [[50, 128, 196], [20, 62, 116], [130, 210, 255]], u: [[92, 104, 122], [48, 56, 72], [170, 186, 206]] };
 const css = (a, o = 1) => `rgba(${a[0]},${a[1]},${a[2]},${o})`;
-export function crate(x, c, v, X, Y, S, { signs = true, hidden = false } = {}) {
+export function crate(x, c, v, X, Y, S, { signs = true, hidden = false, blank = false } = {}) {
   const [face, dark, edge] = CRATE[hidden ? "u" : c], u = S / 100, h = 37 * u, lift = 9 * u;
   x.save(); x.translate(X, Y);
   x.fillStyle = "rgba(2,8,18,.5)"; rr(x, -h - 2 * u, -h + 8 * u, h * 2 + 6 * u, h * 2 + 4 * u, 8 * u); x.fill();
@@ -99,7 +99,7 @@ export function crate(x, c, v, X, Y, S, { signs = true, hidden = false } = {}) {
   x.strokeStyle = css(edge, 0.75); x.lineWidth = 3 * u; x.beginPath();                          // glowing circuit corners, as on the cover
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.moveTo(a * 28 * u, b * 14 * u); x.lineTo(a * 28 * u, b * 28 * u); x.lineTo(a * 14 * u, b * 28 * u); }
   x.stroke();
-  if (hidden) num(x, "?", 0, 1 * u, 40 * u, "#dfe9f4");
+  if (blank) {} else if (hidden) num(x, "?", 0, 1 * u, 40 * u, "#dfe9f4");
   else {
     num(x, String(v), 0, signs && c !== "w" ? 9 * u : 2 * u, 31 * u, "#fff");
     if (signs && c !== "w") { x.fillStyle = "#fff"; x.strokeStyle = "rgba(6,14,26,.75)"; x.lineWidth = 3 * u; sign(x, c, 0, -17 * u, 8.5 * u, false); sign(x, c, 0, -17 * u, 8.5 * u); }
