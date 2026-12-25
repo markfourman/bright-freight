@@ -143,7 +143,7 @@ public class MainActivity extends ComponentActivity {
 
     private void tellSafe() {
         if (web == null) return;
-        web.evaluateJavascript("(q => { if (window.BFsafe) BFsafe(q); else ['--st','--sr','--sb','--sl'].forEach((k, i) => document.documentElement.style.setProperty(k, q.split(',')[i] + 'px')); })('" + safe + "')", null);
+        web.evaluateJavascript("(q => { if (window.BFsafe) BFsafe(q); else if (document.documentElement) ['--st','--sr','--sb','--sl'].forEach((k, i) => document.documentElement.style.setProperty(k, q.split(',')[i] + 'px')); })('" + safe + "')", null);
     }
 
     /** The page uses features that very old web views don't have. Say so, instead of showing a blank screen. */

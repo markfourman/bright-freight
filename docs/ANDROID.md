@@ -60,7 +60,13 @@ The `.aab` is in `app/build/outputs/bundle/release`, and the `.apk` in `app/buil
 
 **In a real browser, standing in for the app:** Back, safe edges at six sizes with cut-outs and bars, both hands, the strip kept free of Back swipes, and the second copy of saves (`node tests/browser-checks.mjs "Android shell"`).
 
-**On an emulated phone:** in progress. The cloud computer that built the app has no hardware support for emulators, so the phone ran very slowly.
+**On an emulated phone (Android 14, offline, test build of the app):**
+
+- Passed: opening, starting a run, dragging a piece from 14 units off the screen edge both ways up, turning without losing the run, the camera cut-out, Back from every screen, the privacy page, being closed suddenly mid-order, and restoring saves from the second copy.
+- The computer had no hardware support for emulators. Android's web view stopped at one of its own start-up checks there, so that check was skipped on the emulator only. The app was not changed for this.
+- Low graphics, battery saver and Less motion were on, and sound was off for most of it, so it says nothing about speed or sound.
+- One line changed afterwards, to stop a harmless error as the app opens. The final signed build was checked for its contents but not run.
+- Not tested: the Back swipe from the screen edge (this emulator has none), music pausing, vibration, and Android 16. On an Android 16 emulator the web view crashed, and so did Android's own test browser.
 
 **On a real phone:** nothing yet. `docs/PLAY-STORE.md`, step 2, has the list to go through.
 
