@@ -143,10 +143,10 @@ const checks = {
       assert.deepEqual(p.errs, []); await p.context().close(); })); assert.equal(out.join("; "), ""); return "six sizes with cut-outs, bars and both hands";
   },
   async "every piece's words fit on the smallest screens"() {
-    const out = []; await Promise.all([[320, 568], [568, 320], [360, 640]].flatMap(size => ["en", "fr", "ru"].map(async lang => {
-      const p = await open(size, { learned: true, quality: "low", music: 0, lang }); await put(p, saved(stand({ order: 1 }))); await p.reload(); await p.tap("[data-a=continue]"); await p.waitForTimeout(200);
-      for (const id of R.GLASS_IDS) { await p.evaluate(id => { const s = BF.run.s; s.hand = [id, "mirror", "mirror", "mirror", "mirror"]; BF.paint(); }, id); await p.tap(".card:nth-child(1)"); await p.waitForTimeout(30); assert.ok((await p.locator("#info").innerText()).includes((await p.evaluate(id => BF.t(id), id)))); for (const b of await p.evaluate(audit)) out.push([size.join("x"), lang, id, ...b].join(" ")); await p.tap(".card:nth-child(1)"); }
-      await p.context().close(); }))); assert.deepEqual(out, []); return "every piece, three screens, three languages";
+    const out = []; await Promise.all([[320, 568], [568, 320], [360, 640], [640, 360], [390, 844]].flatMap(size => ["en", "fr", "ru"].map(async lang => {
+      const p = await open(size, { learned: true, quality: "low", music: 0, lang }); for (const powers of [[], ["ghost"], ["key", "ghost"]]) { await put(p, saved({ ...stand({ order: 1 }), powers })); await p.reload(); await p.tap("[data-a=continue]"); await p.waitForTimeout(200);
+      for (const id of [...R.GLASS_IDS, "prism+", "dye+"]) { await p.evaluate(id => { const s = BF.run.s; s.hand = [id, "mirror", "mirror", "mirror", "mirror"]; BF.paint(); }, id); await p.tap(".card:nth-child(1)"); await p.waitForTimeout(30); assert.ok((await p.locator("#info").innerText()).includes((await p.evaluate(id => BF.t(id), id)))); for (const b of await p.evaluate(audit)) out.push([size.join("x"), lang, powers.length, id, ...b].join(" ")); await p.tap(".card:nth-child(1)"); } }
+      await p.context().close(); }))); assert.deepEqual(out, []); return "every piece, with none to two lamp parts, five screens, three languages";
   },
   async "the boss never gives the result away, and glass shows if it stays"() {
     const save = (id, set = {}, extra = {}) => { return [saved({ ...stand({ boss: id, area: "warehouse" }), ...extra }), set]; };

@@ -4,7 +4,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 **Play in your browser:** https://markfourman.github.io/bright-freight/
 
-![Three screens: lit crates on the wagons as new ones drop in at the Drowned Harbour, fighting Triple-Engine Cerberus, and the train leaving under fireworks](docs/screens.jpg)
+![Three screens: choosing between the Ember Forge and the Frozen Pass on the painted map, fighting Triple-Engine Cerberus, and lit crates on the wagons as new ones drop in at the Drowned Harbour](docs/screens.jpg)
 
 ## How it plays
 
