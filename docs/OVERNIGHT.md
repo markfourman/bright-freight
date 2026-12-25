@@ -1,0 +1,89 @@
+# Overnight job: the adventure update
+
+Mark's request, saved word for word so a later session can pick up where this one stopped. Progress is at the top.
+
+## Progress
+
+The version before this work is commit `3d4a572` (`3d4a5727` on `main`). The tag `before-adventure` was made here, but this cloud session is not allowed to push tags, so it is not on GitHub yet.
+
+- [ ] Stage 1: bosses that act
+- [ ] Stage 2: six areas and the map
+- [ ] Stage 3: lamp powers
+- [ ] Stage 4: story and drama
+- [ ] Stage 5: test and balance
+
+Choices made along the way are listed at the bottom.
+
+## The request
+
+I'm going to bed. Work through this on your own, in order. Don't ask me
+questions: make the sensible choice and list it for me at the end.
+
+FIRST
+- Tag the current version "before-adventure" so we can go back.
+- Save the attached ADVENTURE.md and world-map.png in docs/. This copy
+  replaces any older one. Save this prompt there too, as OVERNIGHT.md, and
+  tick off each stage, so you can pick up where you left off.
+- After each stage: run all tests, commit, publish, then start the next.
+  Never publish a broken stage. If one won't work, leave it out and explain.
+
+STAGE 1: BOSSES THAT ACT
+- Use the boss moves in ADVENTURE.md, with a second move at half health.
+- Announce each move before I place glass, and mark the exact squares or
+  pieces it affects. One short line and one clear symbol.
+- The move is a quick lunge and a sound, under one second.
+- On the smallest phones the boss is a thin strip. Always show the whole face.
+
+STAGE 2: SIX AREAS AND THE MAP
+- Build all six areas with their dangers, painted backgrounds and bosses,
+  including Cerberus, Ymir and Director Clockwork. The art is in art/.
+- A run is 10 orders: three areas of three, then the Director. I pick the
+  route on the painted map. Sealed areas show what opens them.
+- Guest bosses: only Swipes, Baron Brick, The Midnight Express and Runaway
+  Ray.
+- Teach each danger the first time I meet it, in one line.
+
+STAGE 3: LAMP POWERS
+- Build the five powers. Winning one is a big moment. They are kept forever,
+  even after a loss, and open new areas straight away.
+- I choose two before a run. Daily runs and challenge codes give everyone
+  the same two powers, with every area open.
+
+STAGE 4: STORY AND DRAMA
+- Six-picture opening, one line per area, one boss line before and after.
+  Everything skippable. The ending plays only after beating the Director.
+- Boss entrance: lights fail, a whistle, the headlight finds the boss. Two
+  seconds, skippable.
+- A beaten boss turns friendly as colour floods back. The map brightens with
+  each area relit. A heartbeat plays before the last shot. Each area gets its
+  own version of the music.
+- Redraw the send-off train to match the cover art: teal boiler, red cab and
+  cowcatcher, brass bands and pipes, rivets, glowing windows, the goggled
+  driver waving, painted shading, ink outlines, turning wheels with moving
+  rods, smoke, sparks and a real headlight beam. Wagons need wood grain,
+  metal edges and a small bounce as cargo lands. Match the small train on the
+  board. Build it from separate parts, so painted pictures can replace them.
+  Keep the send-off under 3 seconds.
+
+STAGE 5: TEST AND BALANCE
+- Auto-play thousands of runs with no powers and with every pair. No pair
+  should win far more than the rest. A new player should usually beat the
+  first area within a few tries. Keep the numbers in docs/balance.md.
+- Play full runs in a browser at every size, both ways up, in all three
+  languages. Check for cut-off text and covered crates.
+- Then hunt for bugs as if someone else wrote it, and fix them.
+
+RULES
+- One-thumb play, Less motion, Less flashing, battery saver and offline play
+  must keep working. Load each area's pictures only when needed.
+- Old saves must not crash. Don't delete leaderboard scores: put the new
+  version's scores on a separate board. If that needs new Firebase rules,
+  write them and give me the steps. Until I add them, hide the new board.
+- All names, art and music stay original. No Android build yet. Never commit
+  signing keys or passwords.
+
+WHEN DONE, tell me in plain language: the link, what's finished, what isn't,
+choices you made, win rates, and two things I should try first.
+
+## Choices made
+
