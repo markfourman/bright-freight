@@ -264,11 +264,18 @@ document.addEventListener("click", e => { if (dlg.contains(e.target)) return; co
 $("skip").addEventListener("click", skip);
 
 // Hand: tap to pick, or keep the thumb down and slide to steer a marker on the board without covering it.
+// A mouse or pen drags the piece itself: the square under the pointer is the one that counts.
 const wide = () => innerWidth > innerHeight;
+let ghost = null; const unghost = () => { ghost?.remove(); ghost = null; };
+function drag(e, i) {
+  if (!ghost) { const c = $("hand").querySelector(`.card[data-i="${i}"] canvas`), r = c.getBoundingClientRect(); ghost = document.createElement("canvas"); ghost.id = "ghost"; ghost.width = c.width; ghost.height = c.height; ghost.getContext("2d").drawImage(c, 0, 0); ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px"; B.append(ghost); }
+  ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px"; const cell = view.hit(e.clientX, e.clientY); ghost.style.opacity = cell < 0 ? 0.9 : 0; return cell;   // on the board the marker shows the piece
+}
 $("hand").addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || ui.busy) return; ui.kbd = false; ui.slide = { id: e.pointerId, i: +c.dataset.i, x: e.clientX, y: e.clientY, was: ui.sel === +c.dataset.i, on: false }; $("hand").setPointerCapture(e.pointerId); });
 $("hand").addEventListener("pointermove", e => {
   const z = ui.slide; if (!z || z.id !== e.pointerId) return; const dx = e.clientX - z.x, dy = e.clientY - z.y; if (!z.on && Math.hypot(dx, dy) < 14) return;
   if (!z.on) { z.on = true; if (ui.sel !== z.i) choose(z.i, true); if (ui.sel !== z.i) { ui.slide = null; return; } }
+  if (e.pointerType !== "touch") { z.cell = drag(e, z.i); steer(z.cell); return; }
   const g = Math.max(24, view.S * 0.52), left = set.hand === "left"; let col, row;
   if (wide()) { col = left ? Math.floor(dx / g + 0.4) - 1 : 5 - Math.floor(-dx / g + 0.4); row = 2 + Math.round(dy / g); } else { col = Math.min(4, z.i) + Math.round(dx / g); row = 5 - Math.floor(-dy / g + 0.4); }
   const off = wide() ? (left ? col < 0 : col > 4) : row > 4; z.cell = off ? -1 : R.at(Math.max(0, Math.min(4, col)), Math.max(0, Math.min(4, row)));
@@ -278,11 +285,13 @@ function steer(i) { // shows the marker, the piece and the light's new path
   if (i < 0) { view.mark(null); view.show(shown(run.s), zone(), R.simulate(run.s)); return; } const card = run.s.hand[ui.sel], g = ui.any || (card === "any" ? null : card), ok = !run.s.board.cells[i]; if (view.marker?.i === i && view.marker.glass === g) return; view.mark({ i, glass: g, ok });
   if (ok && g) { const n = R.act(run.s, card === "any" ? ["p", ui.sel, i, g] : ["p", ui.sel, i]); if (n) { view.preview = view.path(R.simulate(n)); view.dirty = true; } }
 }
-const drop = e => { const z = ui.slide; if (!z || z.id !== e.pointerId) return; ui.slide = null; if (!z.on) { if (e.type === "pointerup") choose(z.i); return; } const i = z.cell; view.mark(null); if (e.type === "pointerup" && i >= 0 && put(i)) return; refresh(); };
+const drop = e => { const z = ui.slide; if (!z || z.id !== e.pointerId) return; ui.slide = null; unghost(); if (!z.on) { if (e.type === "pointerup") choose(z.i); return; } const i = z.cell; view.mark(null); if (e.type === "pointerup" && i >= 0 && put(i)) return; refresh(); };
 $("hand").addEventListener("pointerup", drop); $("hand").addEventListener("pointercancel", drop);
 let press = null;
 $("board").addEventListener("pointerdown", e => { if (ui.busy) return; ui.kbd = false; $("board").setPointerCapture(e.pointerId); press = { id: e.pointerId, i: view.hit(e.clientX, e.clientY) }; if (ui.sel >= 0) steer(press.i); });
-$("board").addEventListener("pointermove", e => { if (!press || press.id !== e.pointerId || ui.sel < 0) return; const i = view.hit(e.clientX, e.clientY, 0.3); if (i !== press.i) { press.i = i; steer(i); } });
+const hover = (e, i) => { if (e.pointerType === "touch" || press || ui.slide || ui.busy || ui.kbd || ui.sel < 0) return; if (i >= 0 || view.marker) steer(i); };
+$("board").addEventListener("pointerleave", e => hover(e, -1));
+$("board").addEventListener("pointermove", e => { hover(e, view.hit(e.clientX, e.clientY)); if (!press || press.id !== e.pointerId || ui.sel < 0) return; const i = view.hit(e.clientX, e.clientY, 0.3); if (i !== press.i) { press.i = i; steer(i); } });
 $("board").addEventListener("pointerup", e => { if (!press || press.id !== e.pointerId) return; const i = press.i; press = null; view.mark(null); if (i >= 0) tapCell(i); else refresh(); });
 $("board").addEventListener("pointercancel", () => { press = null; view.mark(null); refresh(); });
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input,.code")) e.preventDefault(); });

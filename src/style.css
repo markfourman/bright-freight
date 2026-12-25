@@ -36,7 +36,7 @@ body.away #hud,body.away #ctl{opacity:0;pointer-events:none}
 .bar{height:.5rem;border-radius:.25rem;background:rgba(150,190,215,.22);overflow:hidden;margin:.25rem 0}.bar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#f0a22e,#ffe59a);transition:width .35s}.bar.done i{background:linear-gradient(90deg,#2fbf74,#b5ffd2)}
 .chips{display:flex;gap:.35rem;min-height:2.1rem;align-items:center}.chips button{padding:0;border-radius:.45rem;display:flex;align-items:center;gap:.4rem;font-weight:700;color:var(--bad);font-size:.95rem;min-height:2.1rem;min-width:2.1rem;text-align:left;line-height:1.05}.chips span{display:block;min-width:0;overflow:hidden}.chips canvas{width:2rem;height:2rem;flex:none}
 #stage{position:relative;min-height:0}
-#board{position:absolute;touch-action:none;border-radius:.5rem}#board:focus{outline:none}
+#board{position:absolute;touch-action:none;border-radius:.5rem}#board:focus{outline:none}#ghost{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:8}
 #ctl{padding:.2rem .7rem .7rem;display:grid;gap:.45rem;background:linear-gradient(transparent,rgba(8,18,34,.82) .5rem);max-width:38rem;width:100%;justify-self:center}
 #info{height:2.9rem;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.14;font-size:1.02rem;text-shadow:0 1px 3px #06101c;overflow:hidden}
 #info b{color:var(--brass)}

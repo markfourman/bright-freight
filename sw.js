@@ -1,5 +1,5 @@
 // Lets Bright Freight open without internet. It always tries for the newest version first.
-const NAME = "bright-freight-3b0e0c0e6f";
+const NAME = "bright-freight-43b7dca360";
 const FILES = ["./", "manifest.webmanifest", "privacy.html", "icon-192.png", "icon-512.png", "online.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("bright-freight-") && k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
