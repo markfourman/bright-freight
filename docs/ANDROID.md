@@ -39,7 +39,7 @@ Everything is in `android/`, and the code is one file, `MainActivity.java`.
 The rules change from version 10 to 11, so the website and the app must change together, or players land on separate leaderboards.
 
 1. Send 1.1 to the same closed test once the 1.0 review is finished: `docs/PLAY-STORE.md`, "Updating to version 1.1". Google's page on testing doesn't say whether an update restarts the 14 days.
-2. Merge the branch into `main` on the day Google approves the update.
+2. The website already runs 1.1 (December 25, 2026).
 3. Unfinished 1.0 runs carry over with their own targets, and stay off the leaderboards. Lamp parts and bests are kept. Old challenge codes stop working.
 
 ## Building it

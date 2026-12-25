@@ -254,7 +254,7 @@ Open **Publishing overview**. If anything is still "in review", wait. Google say
 
 ### 5. On the day Google approves it
 
-- Switch the website to 1.1 the same day. The rules changed, so the website and the app would otherwise have separate leaderboards.
+- The website already runs 1.1, so the app and the website share leaderboards again from this day.
 - Testers do nothing. The Play Store updates the app for them (Google, n.d.-b), and their lamp parts and bests stay. An unfinished run carries on, but doesn't count for the leaderboards. Old challenge codes stop working.
 - The Firebase rules don't change.
 - ⚠ Google's page doesn't say whether an update restarts the 14 days. It does encourage fixing problems during the test, and it counts how long testers stay opted in (Google, n.d.-a). Watch the count on your **Dashboard** after the update.
