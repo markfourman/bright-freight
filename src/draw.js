@@ -64,7 +64,8 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
     });
   } else if (id === "cross") {
     for (const [q, w] of [[25, 6], [15, 4]]) { x.lineWidth = w * u; x.strokeStyle = q > 20 ? rgba("p", 1) : ink; x.beginPath(); x.arc(0, 0, q * u, 0, TAU); inked(w); x.stroke(); }
-    if (pair) num(x, String(pair), 0, 1 * u, 22 * u, "#fff"); else { x.fillStyle = "#fff"; x.beginPath(); x.arc(0, 0, 5 * u, 0, TAU); x.fill(); }
+    if (pair < 0) { x.setLineDash([9 * u, 9 * u]); x.lineWidth = 5 * u; x.strokeStyle = "#ff8a5c"; x.beginPath(); x.arc(0, 0, 33 * u, 0, TAU); x.stroke(); x.setLineDash([]); x.fillStyle = "#a02c14"; x.beginPath(); x.arc(0, 0, 17 * u, 0, TAU); x.lineWidth = 4 * u; x.strokeStyle = INK; x.stroke(); x.fill(); num(x, "?", 0, 1 * u, 26 * u, "#fff"); }   // no partner
+    else if (pair) num(x, String(pair), 0, 1 * u, 22 * u, "#fff"); else { x.fillStyle = "#fff"; x.beginPath(); x.arc(0, 0, 5 * u, 0, TAU); x.fill(); }
   } else if (id === "safety") {
     x.strokeStyle = ink; x.fillStyle = "#3f9a63";
     x.beginPath(); x.moveTo(0, -27 * u); x.lineTo(23 * u, -17 * u); x.lineTo(20 * u, 10 * u); x.lineTo(0, 27 * u); x.lineTo(-20 * u, 10 * u); x.lineTo(-23 * u, -17 * u); x.closePath(); inked(4); x.stroke(); x.fill();

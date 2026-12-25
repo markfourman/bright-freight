@@ -10,7 +10,9 @@
 - Every word lives in `src/lang/en.js`, `fr.js` and `ru.js`, with the same keys. Leave 40% extra room for French and Russian.
 - Dragging: the square under the finger is the one that counts (tested on 12 phone sizes, both hands). The piece is drawn large on the board (`marker.big` in `view.js`) with its row and column lit. "Short reach" (`set.reach`, off) is the old way: small slides steer the marker.
 - New glass may go on top of glass from an earlier shot (`covers` in `rules.js`; `cell.old` is set when firing). Never on jammed, locked or boarded squares, or on the same piece. The old piece stays in the deck. Taught once, outside boss fights (`overHelps`).
-- A cross-dock never stays alone: placing one brings its partner to the hand (`partner` in `rules.js`), from the pile, or a new one if it came from Mystery load (tested).
+- A Cross-dock costs one placement for the pair. Placing the first half always brings the other to the hand (`partner` in `rules.js`), from the pile or new, and the second half is free (`costOf`). Swap and Captain Pinch leave the waiting half in the hand (`waiting`). `cell.pair` keeps a pair together; a half with no partner is marked "?" on the board. If one made with Mystery load (`cell.wild`) loses its partner, a new one comes in place of the next draw. The shop removes both halves together.
+- The hand never goes over five, counting what a boss holds (`room`). Use `canPick`, not `placed`, to ask if a card can still be placed.
+- Every sentence on a card, lamp part, boss or area is a promise with its own check in `tests/promises.test.mjs`, which fails if a sentence has none or the numbers differ between languages. Change the words and the check together.
 - New stock costs 1 more each time in the same shop: use `rerollCost`. `weakest` picks the piece the shop suggests removing.
 - Nothing may cover the board while placing, apart from the piece being dragged. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).

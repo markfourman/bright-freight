@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 9;
+export const RULES_VERSION = 10;
 export const SIZE = 5;
 export const ORDERS = 10;                // nine, until the Clock Tower is open: see ordersOf
 export const HAND = 5;
@@ -178,6 +178,16 @@ const TURN = [
 export function shotsAllowed(s) { return SHOTS + (s.extra ? 1 : 0); }
 export function isLastShot(s) { return s.shot >= shotsAllowed(s) - 1; }
 
+// Cross-docks work in pairs. cell.pair says which pair a half belongs to. Halves without a partner join up in the order they were placed.
+// Gives a map from each half to its partner; a half that is alone is not in it.
+export function matesOf(cells) {
+  const all = cells.flatMap((c, i) => (c?.glass === "cross" ? [i] : [])).sort((a, b) => cells[a].n - cells[b].n), out = new Map(), join = (a, b) => out.set(a, b).set(b, a);
+  for (const i of all) if (!out.has(i) && cells[i].pair !== undefined) { const j = all.find(k => k !== i && !out.has(k) && cells[k].pair === cells[i].pair); if (j !== undefined) join(i, j); }
+  const lone = all.filter(i => !out.has(i)); for (let k = 0; k + 1 < lone.length; k += 2) join(lone[k], lone[k + 1]); return out;
+}
+// The half with no partner on the board, or -1. There is never more than one.
+export function loneCross(cells) { const m = matesOf(cells); return cells.findIndex((c, i) => c?.glass === "cross" && !m.has(i)); }
+
 // Works out one shot. Changes nothing. events are in time order, one tick per square.
 export function simulate(s) {
   const has = p => s.permits.includes(p), plan = s.plan || {};
@@ -188,7 +198,7 @@ export function simulate(s) {
   const count = {};
   let empty = 0;
   for (const c of cells) { if (!c) empty++; else if (c.glass) count[c.glass] = (count[c.glass] || 0) + 1; }
-  const crossAt = cells.flatMap((c, i) => (c?.glass === "cross" ? [i] : []));
+  const mates = matesOf(cells);
   let cargo = 0, chain = 1;
   const wrap = { left: has("wrap") && !isLastShot(s) ? 1 : 0 };   // wraparound route: only the first beam to leave, and never on the last shot (it won far too often)
   const bonus = [];
@@ -238,9 +248,7 @@ export function simulate(s) {
           else outs.push([b.d, c]);
         } else if (g === "back") { outs.push([(b.d + 2) % 4, c]); if (has("backhaul")) outs.push([b.d, c]); }
         else if (g === "cross") {
-          // Pairs are made in the order placed: first with second, third with fourth.
-          const mates = crossAt.slice().sort((p, q) => cells[p].n - cells[q].n), k = mates.indexOf(i), mate = mates[k ^ 1];
-          if (mate !== undefined) to = mate;
+          if (mates.has(i)) to = mates.get(i);
           outs.push([b.d, c]);
         } else {
           if (g === "double") m = Math.min(16, m * 2);
@@ -361,7 +369,8 @@ const MOVES = {
     p.cols = all.slice(0, mad ? 2 : 1).sort(); p.turned = [];
     for (const i of cellsWhere(s, (c, k) => c?.glass && p.cols.includes(k % SIZE))) if (loose(i)) { const c = s.board.cells[i]; c.rot = (c.rot + 1) % GLASS[c.glass].rot; c.jam = 1; p.turned.push(i); }
   },
-  pinch(s, p, mad, r) { hold(s, p, shuffle(r, s.hand.map((_, k) => k)).slice(0, Math.min(mad ? 2 : 1, s.hand.length - 1))); },
+  // He leaves the other half of a Cross-dock that is waiting to be placed.
+  pinch(s, p, mad, r) { const w = waiting(s); hold(s, p, shuffle(r, s.hand.map((_, k) => k)).filter(k => k !== w).slice(0, Math.min(mad ? 2 : 1, s.hand.length - 1))); },
   // Takes the mirrors in your hand on every other shot. From half health he also takes the newest piece on the board.
   swipes(s, p, mad) {
     if (s.shot % 2 === 0) { p.nomirror = 1; hold(s, p, s.hand.flatMap((g, k) => (g === "mirror" ? [k] : []))); }
@@ -388,12 +397,21 @@ const MOVES = {
 };
 function rollOn(s, p, two) { const d = { ...s.board.dock }; for (let k = two ? 2 : 1; k > 0; k--) do d.i = (d.i + 1) % SIZE; while (s.board.cells[at(...dockCell(d))]?.wall); p.dock = d; }
 
-// Cross-docks work in pairs. While one is alone on the board, the other comes to the hand: from the pile, or new if it was made from Mystery load.
-function partner(s, wild) {
-  if (s.board.cells.filter(c => c?.glass === "cross").length % 2 === 0 || s.hand.includes("cross") || s.held.includes("cross")) return;
-  const k = s.pile.indexOf("cross"); if (k >= 0) s.pile.splice(k, 1); else if (!wild) return; s.hand.push("cross");
+const room = s => s.handSize - s.hand.length - s.held.length;   // the hand never goes over five, counting what a boss holds
+// Which card in the hand is the other half of the Cross-dock that is alone on the board, or -1.
+export const waiting = s => (loneCross(s.board.cells) < 0 ? -1 : s.hand.indexOf("cross"));
+// What placing a card costs: one of the three placements, or nothing for the second half of a pair.
+export const costOf = (s, g) => (g === "cross" && loneCross(s.board.cells) >= 0 ? 0 : 1);
+export const canPick = (s, k) => !!s.hand[k] && s.placed + costOf(s, s.hand[k]) <= PLACE_MAX;
+// While one half is alone, the other comes to the hand in place of a normal draw: from the pile, or a new one.
+// first: it has just been placed, so it always gets its partner. Later on, only a half made with Mystery load (wild) can get a new one.
+function partner(s, first) {
+  const i = loneCross(s.board.cells); if (i < 0 || room(s) < 1 || s.hand.includes("cross") || (!first && s.held.includes("cross"))) return;
+  const k = s.pile.indexOf("cross"); if (k >= 0) s.pile.splice(k, 1); else if (first) s.board.cells[i].wild = 1; else if (!s.board.cells[i].wild) return; s.hand.push("cross");
 }
-function refill(s) { while (s.hand.length < s.handSize && s.pile.length) s.hand.push(s.pile.shift()); }
+// Writes down who belongs to whom, so a pair stays together when another half breaks. Both halves count as made with Mystery load if one was.
+function couple(s) { const { cells } = s.board; for (const [i, j] of matesOf(cells)) if (i < j) { const a = cells[i], b = cells[j]; a.pair = b.pair = Math.min(a.n, b.n); if (a.wild || b.wild) a.wild = b.wild = 1; } }
+function refill(s) { partner(s); while (room(s) > 0 && s.pile.length) s.hand.push(s.pile.shift()); }
 
 export function makeShop(s) {
   const k = s.shop?.rolls || 0, r = rng(`${s.seed}/shop/${s.order}/${k}`);
@@ -421,12 +439,12 @@ export function act(state, move) {
   if (s.phase === "play") {
     if (k === "p") {
       let g = s.hand[a]; const h = g;
-      if (!g || s.placed >= PLACE_MAX) return null;
+      if (!g) return null;
       if (g === "any") { if (!GLASS[c] || (c === "mirror" && noMirror(s))) return null; g = c; }
-      if (!canPlace(s, b, g)) return null;
+      const cost = costOf(s, g); if (s.placed + cost > PLACE_MAX || !canPlace(s, b, g)) return null;
       s.hand.splice(a, 1);
-      s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(g === "safety" ? { stock: 0 } : {}), ...(s.plan?.cols?.includes(b % SIZE) ? { jam: 1 } : {}) };
-      if (g === "cross") partner(s, h === "any"); s.placed++; s.turn.push(move);
+      s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(g === "safety" ? { stock: 0 } : {}), ...(g === "cross" && h === "any" ? { wild: 1 } : {}), ...(s.plan?.cols?.includes(b % SIZE) ? { jam: 1 } : {}) };
+      couple(s); if (cost && g === "cross") partner(s, true); s.placed += cost; s.turn.push(move);
       return s;
     }
     if (k === "t") {
@@ -437,8 +455,8 @@ export function act(state, move) {
     }
     if (k === "s") {
       if (s.swaps < 1 || !s.hand.length || !s.pile.length) return null;
-      const old = s.hand, keep = old.filter(g => g === "any"), back = old.filter(g => g !== "any");
-      s.hand = keep;
+      const old = s.hand, w = waiting(s), stays = (g, k) => g === "any" || k === w, back = old.filter((g, k) => !stays(g, k));   // the other half of a Cross-dock waits in the hand
+      if (!back.length) return null; s.hand = old.filter(stays); partner(s);
       while (s.hand.length < old.length && s.pile.length) s.hand.push(s.pile.shift());
       s.pile.push(...back);
       while (s.hand.length < old.length && s.pile.length) s.hand.push(s.pile.shift());
@@ -469,7 +487,7 @@ export function act(state, move) {
     if (k === "r") { if (s.coins < rerollCost(s)) return null; s.coins -= rerollCost(s); s.shop.rolls++; s.shop = makeShop(s); return s; }
     if (k === "x") {
       if (s.coins < SCRAP_COST || s.deck.length <= 8 || !(a >= 0 && a < s.deck.length) || s.shop.scraps >= 1) return null;
-      s.coins -= SCRAP_COST; s.deck.splice(a, 1); s.shop.scraps++; return s;
+      const g = s.deck[a]; s.coins -= SCRAP_COST; s.deck.splice(a, 1); if (g === "cross" && s.deck.includes("cross")) s.deck.splice(s.deck.indexOf("cross"), 1); s.shop.scraps++; return s;   // a pair is bought and removed together
     }
     if (k === "v") { const p = s.permits[a]; if (!p) return null; s.permits.splice(a, 1); s.coins += sellPrice(p); return s; }
     if (k === "n") { s.shop = null; if (s.order % 3 === 2) { s.phase = "map"; return s; } s.order++; return startOrder(s); }
@@ -511,9 +529,9 @@ function fire(s) {
   for (const i of s.board.hot || []) if (cells[i]?.glass) cells[i] = null;
   for (const i of s.board.turn ? cells.keys() : s.board.points || []) if (canTurn(s, i)) { cells[i].rot = (cells[i].rot + 1) % GLASS[cells[i].glass].rot; cells[i].jam = 1; }
   if (plan?.dock) s.board.dock = plan.dock;
-  if (plan?.nest && res.ends >= 3) s.held.push(plan.nest);   // three beams win the stolen piece back
   s.hand.push(...s.held); s.held = [];
-  partner(s); refill(s); makePlan(s);
+  if (plan?.nest && res.ends >= 3) { if (room(s) > 0) s.hand.push(plan.nest); else s.pile.unshift(plan.nest); }   // three beams win the stolen piece back; with a full hand it is the next one drawn
+  couple(s); refill(s); makePlan(s);
   return s;
 }
 

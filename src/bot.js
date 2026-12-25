@@ -1,14 +1,14 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, BACK_LANES, PLACE_MAX, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SIZE, BACK_LANES, GLASS, GLASS_IDS, PERMITS, PERMIT_MAX, SCRAP_COST, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep) {
   const out = [], { cells } = s.board, tried = new Set();
   const test = move => { if (keep < 1 && rand() > keep) return; out.push({ move, score: simulate(s).score }); };
-  if (s.placed < PLACE_MAX) s.hand.forEach((h, k) => {
-    if (tried.has(h)) return; tried.add(h);
+  s.hand.forEach((h, k) => {
+    if (tried.has(h) || !canPick(s, k)) return; tried.add(h); const cost = costOf(s, h);
     const kinds = h === "any" ? GLASS_IDS.filter(g => !(g === "mirror" && s.plan?.nomirror)) : [h];
-    s.hand.splice(k, 1); s.placed++;
+    s.hand.splice(k, 1); s.placed += cost;
     for (const g of kinds) for (let i = 0; i < SIZE * SIZE; i++) {
       if (!canPlace(s, i, g)) continue; const under = cells[i];   // may be old glass, which the new piece replaces
       for (let r = 0; r < (s.plan?.cols?.includes(i % SIZE) ? 1 : GLASS[g].rot); r++) {
@@ -17,7 +17,7 @@ function options(s, rand, keep) {
       }
       cells[i] = under;
     }
-    s.placed--; s.hand.splice(k, 0, h);
+    s.placed -= cost; s.hand.splice(k, 0, h);
   });
   cells.forEach((c, i) => {
     if (!canTurn(s, i)) return;

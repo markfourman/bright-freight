@@ -272,8 +272,8 @@ test("the shop suggests removing a plain piece", () => { assert.equal(R.weakest(
 test("placing one cross-dock brings the other to the hand", () => {
   const s0 = { ...R.newRun("7K3QPM"), goal: 1e9 }, free = s0.board.cells.flatMap((c, k) => c ? [] : [k]), n = (s, q = "hand") => s[q].filter(g => g === "cross").length;
   const bought = { ...s0, hand: ["cross", "red", "mirror", "red", "blue"], pile: ["mirror", "green", "cross"] }; let s = R.act(bought, ["p", 0, free[0]]); assert.deepEqual([n(s), n(s, "pile"), s.hand.length], [1, 0, 5]);
-  s = R.act(s, ["p", s.hand.indexOf("cross"), free[1]]); assert.deepEqual([n(s), s.placed], [0, 2], "a full pair needs no more");
-  s = R.act({ ...s0, hand: ["any", "red"], pile: [] }, ["p", 0, free[0], "cross"]); assert.equal(n(s), 1, "Mystery load gives the pair too"); s = R.act(s, ["p", 1, free[1]]); assert.equal(n(s), 0);
+  s = R.act(s, ["p", s.hand.indexOf("cross"), free[1]]); assert.deepEqual([n(s), s.placed], [0, 1], "a full pair needs no more, and costs one placement");
+  s = R.act({ ...s0, hand: ["any", "red"], pile: [] }, ["p", 0, free[0], "cross"]); assert.equal(n(s), 1, "Mystery load gives the pair too"); s = R.act(s, ["p", s.hand.indexOf("cross"), free[1]]); assert.equal(n(s), 0);
   s = R.act({ ...s0, hand: ["cross", "cross"], pile: ["cross"] }, ["p", 0, free[0]]); assert.deepEqual([n(s), n(s, "pile")], [1, 1], "already in hand");
-  s = R.act({ ...s0, hand: ["cross"], pile: [] }, ["p", 0, free[0]]); assert.equal(n(s), 0, "none out of nowhere");
+  s = R.act({ ...s0, hand: ["cross"], pile: [] }, ["p", 0, free[0]]); assert.equal(n(s), 1, "the pair always comes, even if the other half is gone from the pile");
 });
