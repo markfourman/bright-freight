@@ -115,7 +115,7 @@ export class View {
       x.strokeStyle = core ? `rgba(255,252,240,${alpha})` : rgba(c, alpha); x.lineWidth = w;
       if (core && this.opt.signs) { if (c === "r") x.setLineDash([w * 2.6, w * 2.6]); if (c === "g") x.setLineDash([0.1, w * 2]); }
       x.stroke(); x.setLineDash([]);
-      if (core && this.opt.signs && c === "b") { x.globalCompositeOperation = "source-over"; x.strokeStyle = "rgba(16,70,130,.95)"; x.lineWidth = w * 0.42; x.stroke(); x.globalCompositeOperation = "lighter"; }
+      if (core && this.opt.signs && c === "b") { const op = x.globalCompositeOperation; x.globalCompositeOperation = "source-over"; x.strokeStyle = "rgba(16,70,130,.95)"; x.lineWidth = w * 0.42; x.stroke(); x.globalCompositeOperation = op; }
     }
   }
   render() {

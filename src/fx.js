@@ -51,7 +51,7 @@ export class Fx {
       x.beginPath();
       for (const p of list) { let y = p.y, vy = p.vy, X = p.x; if (mirrorY !== null) { y = mirrorY + (mirrorY - y) * 0.7; vy = -vy * 0.7; if (y < mirrorY) continue; X += Math.sin(y * 0.09 + this.t * 3) * wobble; } x.moveTo(X, y); x.lineTo(X - p.vx * tail, y - vy * tail); }
       x.strokeStyle = rgba(c in RGB ? c : "w", [0.25, 0.5, 0.8, 1][b] * dim); x.lineWidth = list[0].size * (b > 1 ? 1.5 : 1.1); x.stroke();
-      if (b === 3 && mirrorY === null) { x.strokeStyle = "rgba(255,255,255,.7)"; x.lineWidth = list[0].size * 0.6; x.stroke(); }
+      if (b === 3 && mirrorY === null) { x.strokeStyle = "rgba(255,255,255,.42)"; x.lineWidth = list[0].size * 0.6; x.stroke(); }
     }
     x.globalCompositeOperation = "source-over";
   }
