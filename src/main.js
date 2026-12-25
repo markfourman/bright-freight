@@ -16,7 +16,7 @@ import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
 const EMAIL = "markfourman@proton.me";
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, reach: false, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", ride: "normal", learned: false };
+const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", ride: "normal", learned: false };
 const CHOICES = { lang: Object.keys(LANGS), quality: ["auto", "low", "medium", "high"], theme: ["cream", "night"], hand: ["left", "right"], ride: ["normal", "relaxed"] };
 let set = goodSettings(store.get("set", null), DEF, CHOICES);
 const view = new View($("cv")), snd = new Sound();
@@ -509,9 +509,9 @@ function applySet() {
   view.setOptions({ quality: set.quality, battery: set.battery, calm: set.calm, still: set.still, signs: set.signs }); snd.setVolume({ music: set.music, sound: set.sound });
 }
 function settings() {
-  const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k === "reach" ? "shortReach" : k)}${k === "reach" ? `<small class="note">${t("reachHelp")}</small>` : ""}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
+  const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k)}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
   const keep = dlg.open && $("sh").textContent === t("settings") ? $("sb").scrollTop : 0;
-  sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["cream", t("light_t")], ["night", t("dark")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}${yn("reach")}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.0.0 · ${EMAIL}</p>`, {
+  sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["cream", t("light_t")], ["night", t("dark")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.0.0 · ${EMAIL}</p>`, {
     set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; if (key === "quality" && v === "auto") { view.level = "high"; store.del("level"); } if (key === "lang") ui.tip = ""; saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
     do: () => ask(t("eraseAsk"), t("erase"), async () => { try { if (Online.joined) await Online.leave(); } catch { return toast(t("eraseOffline")); } store.wipe(); set = { ...DEF }; run = null; if (tut) tut.kept = null; saveSet(); title(); toast(t("erased")); }),
   }, { keep });
@@ -527,40 +527,50 @@ function click(a, b) {
 document.addEventListener("click", e => { if (dlg.contains(e.target)) return; const b = e.target.closest("[data-a]"); if (b && !b.disabled) click(b.dataset.a, b); });
 $("skip").addEventListener("click", skip);
 
-// Hand: tap to pick, or drag the piece onto the board. The square under the finger or pointer is the one that counts.
-// "Short reach" in Settings brings back the old way for thumbs: small slides steer a marker, without reaching the board.
-const wide = () => innerWidth > innerHeight;
-let ghost = null; const unghost = () => { ghost?.remove(); ghost = null; };
-function drag(e, i) {
-  if (!ghost) { const c = $("hand").querySelector(`.card[data-i="${i}"] canvas`), r = c.getBoundingClientRect(); ghost = document.createElement("canvas"); ghost.id = "ghost"; ghost.width = c.width; ghost.height = c.height; ghost.getContext("2d").drawImage(c, 0, 0); const k = e.pointerType === "touch" ? Math.max(1.35, view.S * 1.9 / r.width) : 1; ghost.style.width = r.width * k + "px"; ghost.style.height = r.height * k + "px"; B.append(ghost); }
-  ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px"; const cell = view.hit(e.clientX, e.clientY); ghost.style.opacity = cell < 0 ? 0.9 : 0; return cell;   // on the board the marker shows the piece
+// Hand: tap to pick, or drag the piece onto the board. The square under the piece is the one that counts.
+// By touch the piece floats LIFT squares away from the finger, so a thumb never covers it: straight above it, or sideways to the side away from the hand.
+// It keeps that distance exactly. Only its first GLIDE thousandths of a second, on the way there, are for show. A mouse or pen drags right under the pointer.
+const wide = () => innerWidth > innerHeight, LIFT = 1.3, GLIDE = 90;
+let ghost = null; const unghost = () => { if (ghost) { cancelAnimationFrame(ghost.raf); ghost.el.remove(); } ghost = null; };
+const lift = () => { const h = $("hand").getBoundingClientRect(), S = view.S * LIFT; return h.top + h.height / 2 > view.by + view.bw ? [0, -S] : [h.left > view.bx ? -S : S, 0]; };
+function float() { // draws the piece in the air
+  const g = ghost, k = g.still ? 1 : Math.min(1, (performance.now() - g.t0) / GLIDE), f = k * (2 - k); g.el.style.left = g.x + g.off[0] * f + "px"; g.el.style.top = g.y + g.off[1] * f + "px"; cancelAnimationFrame(g.raf); if (k < 1) g.raf = requestAnimationFrame(float);
 }
-$("hand").addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || ui.busy) return; ui.kbd = false; ui.slide = { id: e.pointerId, i: +c.dataset.i, x: e.clientX, y: e.clientY, was: ui.sel === +c.dataset.i, on: false }; $("hand").setPointerCapture(e.pointerId); });
-$("hand").addEventListener("pointermove", e => {
-  const z = ui.slide; if (!z || z.id !== e.pointerId) return; const dx = e.clientX - z.x, dy = e.clientY - z.y; if (!z.on && Math.hypot(dx, dy) < 14) return;
-  if (!z.on) { z.on = true; if (ui.sel !== z.i) choose(z.i, true); if (ui.sel !== z.i) { ui.slide = null; return; } }
-  if (e.pointerType !== "touch" || !set.reach) { finger = e.pointerType === "touch"; z.cell = drag(e, z.i); steer(z.cell); return; }
-  const g = Math.max(24, view.S * 0.52), left = set.hand === "left"; let col, row;
-  if (wide()) { col = left ? Math.floor(dx / g + 0.4) - 1 : 5 - Math.floor(-dx / g + 0.4); row = 2 + Math.round(dy / g); } else { col = Math.min(4, z.i) + Math.round(dx / g); row = 5 - Math.floor(-dy / g + 0.4); }
-  const off = wide() ? (left ? col < 0 : col > 4) : row > 4; z.cell = off ? -1 : R.at(Math.max(0, Math.min(4, col)), Math.max(0, Math.min(4, row)));
-  steer(z.cell);
-});
-let finger = false;   // true while a finger, not a mouse, is holding a piece over the board
+// Where the held piece is, and which square that means: -1 for none. z: the drag.
+function hold(e, z) {
+  const touch = e.pointerType === "touch";
+  if (!ghost) { const el = document.createElement("canvas"), id = ui.any || run.s.hand[ui.sel], w = Math.round(view.S * 0.84); el.id = "ghost"; el.width = el.height = 192; el.style.width = el.style.height = w * 1.2 + "px"; D.glass(el.getContext("2d"), id, 96, 96, 160, { signs: set.signs }); ghost = { el, off: touch ? lift() : [0, 0], t0: performance.now(), still: !touch || set.still }; B.append(el); }
+  ghost.x = e.clientX; ghost.y = e.clientY; float();
+  const cell = touch ? view.near(e.clientX + ghost.off[0], e.clientY + ghost.off[1], z.cell, ghost.off) : view.hit(e.clientX, e.clientY);   // let go off the board and it returns to the hand
+  if (touch && cell >= 0 && cell !== z.cell) buzz(6); z.cell = cell; finger = touch; steer(cell);
+}
+function slide(e, z) { // a piece dragged out of the hand
+  if (!z.on) { if (Math.hypot(e.clientX - z.x, e.clientY - z.y) < 14) return; z.on = true; if (ui.sel !== z.i) choose(z.i, true); if (ui.sel !== z.i) { ui.slide = null; return; } }
+  hold(e, z);
+}
+$("hand").addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || ui.busy) return; ui.kbd = false; ui.slide = { id: e.pointerId, i: +c.dataset.i, x: e.clientX, y: e.clientY, cell: -1, on: false }; $("hand").setPointerCapture(e.pointerId); });
+$("hand").addEventListener("pointermove", e => { const z = ui.slide; if (z && z.id === e.pointerId) slide(e, z); });
+let finger = false;   // true while a finger, not a mouse, is holding a piece in the air
 function steer(i) { // shows the marker, the piece and the light's new path
   if (i < 0) { view.mark(null); view.show(shown(run.s), run.s.area, R.simulate(run.s)); return; } const card = run.s.hand[ui.sel], g = ui.any || (card === "any" ? null : card), ok = R.canPlace(run.s, i, g || "any"), big = !!finger; if (view.marker?.i === i && view.marker.glass === g && !!view.marker.big === big) return; view.mark({ i, glass: g, ok, big, over: !!run.s.board.cells[i] });
   if (ok && g) { const n = R.act(run.s, card === "any" ? ["p", ui.sel, i, g] : ["p", ui.sel, i]); if (n) { view.aim(R.simulate(n)); } }
 }
-const drop = e => { const z = ui.slide; finger = false; if (!z || z.id !== e.pointerId) return; ui.slide = null; unghost(); if (!z.on) { if (e.type === "pointerup") choose(z.i); return; } const i = z.cell; view.mark(null); if (e.type === "pointerup" && i >= 0 && put(i)) return; refresh(); };
+const drop = e => { const z = ui.slide; if (!z || z.id !== e.pointerId) return; if (e.type === "pointerup") slide(e, z); finger = false; ui.slide = null; unghost(); if (!z.on) { if (e.type === "pointerup") choose(z.i); return; } const i = z.cell; view.mark(null); if (e.type === "pointerup" && i >= 0 && put(i)) return; refresh(); };
 $("hand").addEventListener("pointerup", drop); $("hand").addEventListener("pointercancel", drop);
 // A quick flick must not count as a scroll, or the browser swallows the next tap.
 for (const id of ["hand", "board"]) $(id).addEventListener("touchmove", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 let press = null;
-$("board").addEventListener("pointerdown", e => { if (ui.busy) return; ui.kbd = false; $("board").setPointerCapture(e.pointerId); press = { id: e.pointerId, i: view.hit(e.clientX, e.clientY) }; finger = e.pointerType === "touch"; if (ui.sel >= 0) steer(press.i); });
+$("board").addEventListener("pointerdown", e => { if (ui.busy) return; ui.kbd = false; $("board").setPointerCapture(e.pointerId); press = { id: e.pointerId, i: view.hit(e.clientX, e.clientY), x: e.clientX, y: e.clientY }; if (ui.sel >= 0) steer(press.i); });
 const hover = (e, i) => { if (e.pointerType === "touch" || press || ui.slide || ui.busy || ui.kbd || ui.sel < 0) return; if (i >= 0 || view.marker) steer(i); };
 $("board").addEventListener("pointerleave", e => hover(e, -1));
-$("board").addEventListener("pointermove", e => { hover(e, view.hit(e.clientX, e.clientY)); if (!press || press.id !== e.pointerId || ui.sel < 0) return; const i = view.hit(e.clientX, e.clientY); if (i !== press.i) { press.i = i; steer(i); } });
-$("board").addEventListener("pointerup", e => { if (!press || press.id !== e.pointerId) return; const i = press.i; press = null; finger = false; view.mark(null); if (i >= 0) tapCell(i); else refresh(); });
-$("board").addEventListener("pointercancel", () => { press = null; finger = false; view.mark(null); refresh(); });
+$("board").addEventListener("pointermove", e => {
+  hover(e, view.hit(e.clientX, e.clientY)); const z = press; if (!z || z.id !== e.pointerId || ui.sel < 0) return;
+  if (e.pointerType !== "touch") { const i = view.hit(e.clientX, e.clientY); if (i !== z.i) { z.i = i; steer(i); } return; }
+  if (!z.on) { if (Math.hypot(e.clientX - z.x, e.clientY - z.y) < 14 || view.near(e.clientX, e.clientY, z.i, [0, 0]) === z.i) return; z.on = true; z.cell = -1; }   // a finger that leaves the square it tapped is dragging
+  hold(e, z);
+});
+$("board").addEventListener("pointerup", e => { const z = press; if (!z || z.id !== e.pointerId) return; if (z.on) hold(e, z); press = null; finger = false; unghost(); view.mark(null); if (z.on) { if (z.cell < 0 || !put(z.cell)) refresh(); } else if (z.i >= 0) tapCell(z.i); else refresh(); });
+$("board").addEventListener("pointercancel", () => { press = null; finger = false; unghost(); view.mark(null); refresh(); });
 document.addEventListener("contextmenu", e => { if (!e.target.closest("input,.code")) e.preventDefault(); });
 
 /* ---------- Keyboard, D-pad and TV remote ---------- */

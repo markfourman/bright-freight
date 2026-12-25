@@ -49,6 +49,12 @@ export class View {
     const s = this.s, flat = s.board.dock.side % 2 === 0, S = this.S, have = s.cargo || [], n = this.haul ? this.haul.had : have.length; x.fillStyle = "#aebccb"; for (const o of [-0.13, 0.13]) if (flat) x.fillRect(this.bx, this.by + this.bw + S * (0.27 + o) - 1, this.bw, 2); else x.fillRect(this.bx + this.bw + S * (0.3 + o) - 1, this.by, 2, this.bw);
     for (let c = 0; c < 3; c++) { const a = this.berth(c * 4 + 1), b = this.berth(c * 4 + 2); T.wagonTop(x, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, S, !flat); } for (let k = 0; k < Math.min(12, n); k++) D.crate(x, have[k][0], +have[k].slice(1), ...this.berth(k), S * 0.32, { signs: this.opt.signs, blank: true });
   }
+  // The square under a held piece. It holds on to the last one until the spot is clearly past its edge, so nothing flickers.
+  // off: the way the piece floats from the finger. Past the board's far sides a fast flick still counts; on the hand's side it doesn't.
+  near(px, py, was, [ox, oy]) {
+    const x = (px - this.bx) / this.S, y = (py - this.by) / this.S, X = was % SIZE, Y = Math.floor(was / SIZE), past = 0.1, far = 0.6; if (was >= 0 && x > X - past && x < X + 1 + past && y > Y - past && y < Y + 1 + past) return was;
+    return x < (ox > 0 ? 0 : -far) || x >= SIZE + (ox < 0 ? 0 : far) || y < -far || y >= SIZE + (oy < 0 ? 0 : far) ? -1 : at(clamp(Math.floor(x), 0, SIZE - 1), clamp(Math.floor(y), 0, SIZE - 1));
+  }
   mark(m) { this.marker = m; this.dirty = true; }
   reset() { this.landing = null; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.haul = null; this.marker = null; this.hint = null; this.preview = null; this.crack = undefined; this.mist = []; this.charge = 0; this.dirty = true; }
 
@@ -189,11 +195,11 @@ export class View {
     if (this.landing && !z) this.over(x, this.s.plan, ease(Math.min(1, this.landing.t / 0.34)));
     if (this.preview && !q && !z) { if (this.crack !== undefined) D.cracks(x, ...this.cell(this.crack), S); for (const i of this.mist) { const [X, Y] = this.cell(i); x.strokeStyle = "rgba(207,233,255,.85)"; x.lineWidth = S * 0.045; x.setLineDash([S * 0.09, S * 0.09]); D.rr(x, X - S * 0.43, Y - S * 0.43, S * 0.86, S * 0.86, S * 0.13); x.stroke(); x.setLineDash([]); } }
     if (this.lost && this.preview && !q && !z) for (const i of this.lost) { const [X, Y] = this.cell(i); x.globalAlpha = 0.85; D.num(x, "?", X, Y, S * 0.42, "#6effbe"); x.globalAlpha = 1; }
-    const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); const col = m.ok ? "#8ff7ff" : "#ff9a72", k = m.big && m.ok && m.glass ? 1.9 : 1;
+    const m = this.marker; if (m && !q && !z) { const [X, Y] = this.cell(m.i); const col = m.ok ? "#8ff7ff" : "#ff9a72";
       // Under a finger: the square is lit up with a guide along its row and column, and the piece is drawn large enough to see around the thumb.
-      if (m.big) { x.fillStyle = col; x.globalAlpha = 0.16; x.fillRect(this.bx, Y - S / 2, S * SIZE, S); x.fillRect(X - S / 2, this.by, S, S * SIZE); x.globalAlpha = 0.4; x.fillRect(X - S / 2, Y - S / 2, S, S); x.globalAlpha = 1; }
+      if (m.big) { x.fillStyle = col; for (const [r, a] of [[0.72, 0.16], [0.62, 0.24], [0.54, 0.4], [0.47, 0.75]]) { x.globalAlpha = a; D.rr(x, X - S * r, Y - S * r, S * 2 * r, S * 2 * r, S * 0.16); x.fill(); } x.globalAlpha = 1; }   // the square a held piece will land on
       if (m.over && m.ok && !m.big) { x.fillStyle = "#1b2740"; D.rr(x, X - S * 0.45, Y - S * 0.45, S * 0.9, S * 0.9, S * 0.12); x.fill(); }   // it covers the old piece
-      if (m.glass && m.ok) { x.globalAlpha = 0.85; D.glass(x, m.glass, X, Y, S * k, { dir: this.dirs[m.i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, crack: this.doomed.has(m.i) ? 1 : 0 }); x.globalAlpha = 1; } x.strokeStyle = col; x.lineWidth = Math.max(3, S * (m.big ? 0.09 : 0.06)); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
+      if (m.glass && m.ok) { x.globalAlpha = m.big ? 0.5 : 0.85; D.glass(x, m.glass, X, Y, S, { dir: this.dirs[m.i] || 0, three: this.s.permits?.includes("split"), signs: this.opt.signs, crack: this.doomed.has(m.i) ? 1 : 0 }); x.globalAlpha = 1; } x.strokeStyle = m.big && m.ok ? "#fffbe6" : col; x.lineWidth = Math.max(3, S * (m.big ? 0.1 : 0.06)); D.rr(x, X - S * 0.46, Y - S * 0.46, S * 0.92, S * 0.92, S * 0.12); x.stroke(); }
     if (this.keep && !z && !q) { const a = this.opt.still ? 0.85 : Math.sin(Math.min(1, this.keep.t / 1.4) * Math.PI); for (const i of this.keep.cells) { const [X, Y] = this.cell(i); x.globalCompositeOperation = "lighter"; this.spot(x, "w", X, Y, S * 0.8, 0.5 * a); x.globalCompositeOperation = "source-over"; x.strokeStyle = `rgba(255,211,92,${a})`; x.lineWidth = S * 0.06; D.rr(x, X - S * 0.47, Y - S * 0.47, S * 0.94, S * 0.96, S * 0.16); x.stroke(); } }
     for (const p of this.shards) { x.save(); x.globalAlpha = Math.min(1, (0.75 - p.t) * 4); x.translate(p.x, p.y); x.rotate(p.a); x.beginPath(); x.moveTo(p.r, 0); x.lineTo(-p.r * 0.7, p.r * 0.6); x.lineTo(-p.r * 0.4, -p.r * 0.8); x.closePath(); x.lineJoin = "round"; x.lineWidth = S * 0.05; x.strokeStyle = D.INK; x.stroke(); x.fillStyle = `rgb(${p.col})`; x.fill(); x.restore(); }
     if (!z) for (const p of this.pops) { x.globalAlpha = Math.min(1, (1 - p.t) * 3); D.num(x, p.n, p.x, p.y - (this.opt.still ? 0 : S * 0.3 * ease(p.t)), S * 0.36, p.col); } x.globalAlpha = 1;

@@ -24,7 +24,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - Five lamp parts that you keep for good, even after a loss. Two ride along on each run
 - 12 kinds of glass and 12 permits
 - After a loss: how close you were, and a tip worked out from that run
-- Works in portrait and landscape, left or right handed: tap to place, or drag a piece onto the board
+- Works in portrait and landscape, left or right handed: tap to place, or drag a piece that floats clear of your thumb
 - Plays with a keyboard or a TV remote's arrows, too
 - Saves after every move, and works offline after the first visit
 - A daily run that is the same for everyone, and challenge codes so a friend can play your exact boards
