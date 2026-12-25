@@ -98,10 +98,10 @@ export class View {
     // The board is a floating island of paving stones with a grassy edge, like the cover.
     const { bx, by, bw, S } = this, m = S * 0.2; let a = 7; const r = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
     const rim = (d, wob, drop = 0) => { x.beginPath(); const P = []; for (let e = 0; e < 4; e++) for (let i = 0; i < 9; i++) { const f = i / 9 * (bw + d * 2) - d, o = d + (r() - 0.5) * wob; P.push(e === 0 ? [bx + f, by - o] : e === 1 ? [bx + bw + o, by + f] : e === 2 ? [bx + bw - f, by + bw + o + drop * r()] : [bx - o, by + bw - f]); } P.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); };
-    x.fillStyle = "rgba(3,9,18,.55)"; rim(m * 1.6, m * 0.4, S * 0.55); x.fill(); const rock = x.createLinearGradient(0, by, 0, by + bw + S * 0.5); rock.addColorStop(0, "#353f4c"); rock.addColorStop(1, "#2a2836"); x.fillStyle = rock; rim(m * 1.25, m * 0.4, S * 0.4); x.fill();
+    x.fillStyle = "rgba(3,9,18,.55)"; rim(m * 1.6, m * 0.4, S * 0.55); x.fill(); const rock = x.createLinearGradient(0, by, 0, by + bw + S * 0.5); rock.addColorStop(0, "#353f4c"); rock.addColorStop(1, "#2a2836"); x.fillStyle = rock; rim(m * 1.25, m * 0.4, S * 0.4); x.fill(); x.lineJoin = "round"; x.strokeStyle = D.INK; x.lineWidth = Math.max(2, S * 0.05); x.stroke();
     // edge stones, some of them mossy
     const moss = ["#4f7d4c", "#4b6a55", "#46795f"][this.zone]; for (let e = 0; e < 4; e++) { let p = -m; while (p < bw + m * 0.5) { const w = S * (0.28 + r() * 0.3), d = m * (0.9 + r() * 0.35), g = r() < 0.42, l = Math.min(w, bw + m - p) - 2, box = e === 0 ? [bx + p, by - d, l, d] : e === 1 ? [bx + bw, by + p, d, l] : e === 2 ? [bx + p, by + bw, l, d] : [bx - d, by + p, d, l], tone = r() * 14; x.fillStyle = g ? moss : `rgb(${74 + tone},${88 + tone},${104 + tone})`; D.rr(x, ...box, S * 0.05); x.fill(); x.fillStyle = "rgba(255,255,255,.1)"; x.fillRect(box[0] + 2, box[1] + 1, box[2] - 4, 1.5); if (g) { x.strokeStyle = "#7fae5e"; x.lineWidth = 1.4; x.beginPath(); for (let k = 0; k < 4; k++) { const gx = box[0] + r() * box[2], gy = box[1] + r() * box[3]; x.moveTo(gx, gy + 2); x.lineTo(gx + (r() - 0.5) * 4, gy - 4 - r() * 3); } x.stroke(); } p += w; } }
-    x.fillStyle = "#16212d"; D.rr(x, bx - 3, by - 3, bw + 6, bw + 6, S * 0.1); x.fill();
+    x.fillStyle = D.INK; D.rr(x, bx - 4, by - 4, bw + 8, bw + 8, S * 0.1); x.fill();
     for (let i = 0; i < 25; i++) { const [X, Y] = this.cell(i); D.tile(x, X, Y, S, i % 5 + Math.floor(i / 5)); }
     this.bg = c;
   }

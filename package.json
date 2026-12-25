@@ -12,6 +12,7 @@
   },
   "devDependencies": {
     "@fontsource/sofia-sans-semi-condensed": "5.3.1",
+    "@fontsource/yeseva-one": "5.3.1",
     "esbuild": "0.28.2"
   }
 }

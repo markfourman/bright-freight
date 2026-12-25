@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 const read = f => readFileSync(new URL("../" + f, import.meta.url)), b64 = f => read(f).toString("base64");
 const ranges = { cyrillic: "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116", latin: "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD" };
 let css = ""; for (const w of [500, 700, 900]) for (const s in ranges) css += `@font-face{font-family:"Sofia Sans Semi Condensed";font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${b64(`node_modules/@fontsource/sofia-sans-semi-condensed/files/sofia-sans-semi-condensed-${s}-${w}-normal.woff2`)}) format("woff2");unicode-range:${ranges[s]}}`;
+for (const s in ranges) css += `@font-face{font-family:"Yeseva One";font-weight:400;font-display:swap;src:url(data:font/woff2;base64,${b64(`node_modules/@fontsource/yeseva-one/files/yeseva-one-${s}-400-normal.woff2`)}) format("woff2");unicode-range:${ranges[s]}}`;
 css += read("src/style.css");
 const js = (await build({ entryPoints: [new URL("../src/main.js", import.meta.url).pathname], bundle: true, minify: true, format: "iife", target: "es2021", write: false, legalComments: "none", charset: "utf8", loader: { ".webp": "dataurl" } })).outputFiles[0].text.replace(/<\/script/g, "<\\/script");
 const html = read("src/index.template.html").toString().replace("/*CSS*/", () => css).replace("/*COVER*/", () => "data:image/webp;base64," + b64("src/art/cover.webp")).replace("/*JS*/", () => js);

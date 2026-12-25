@@ -15,7 +15,9 @@
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
 - Replacing an unfinished run banks its score (`bank` in `main.js`), so the daily run can't be restarted for a better one.
-- The shop shows goods and deck side by side on wide screens without scrolling, and as two tabs on phones. Removing a piece must stay on show. Every icon needs a name or a label (tested).
+- The look is a 1930s poster: cream cards, thick ink outlines, brick panels, teal shop, Yeseva One for headings (it has Russian letters). "Dark" menus are the same with dark cards. `INK` in `draw.js` is the outline colour on the board.
+- Each fight control has its own corner: menu and coins at the top; Undo, Swap, Fire (with the shot dots) and Deck at the bottom. The boss's trick is on its speech tag (`#tag`), which must stay off the board.
+- The shop is six cards: five for sale and "Remove a piece". Each has a few words (`<id>_s` in the language files) and the full text below. Wide screens also show the deck beside it without scrolling; phones reach it with "Your deck". Removing a piece must stay on show. Every icon needs a name or a label (tested).
 - Players see "multiplier"; the code and the PRD call it `chain`. Descriptions must say what the player gets, with the number.
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html` and `sw.js` are built files. Edit `src/`, then run `npm run build`, and commit both.
@@ -41,7 +43,7 @@
 | `tools/build.mjs` | Makes the single `index.html` and `sw.js` |
 | `tools/autoplay.mjs` | Balance report: `npm run autoplay -- 3000 docs/balance.md` |
 | `tools/verify.mjs` | Finds made-up leaderboard scores in a Firebase export |
-| `LICENSE-FONT.txt` | Licence for the font inside `index.html`; keep it with the game |
+| `LICENSE-FONT.txt` | Licences for the two fonts inside `index.html`; keep it with the game |
 | `firebase-rules.json`, `online.json` | Leaderboard rules and settings (settings empty means off) |
 
 GitHub Pages serves the `main` branch.
