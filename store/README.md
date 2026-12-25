@@ -1,17 +1,18 @@
 # Play Store page
 
-Ready to paste, for when the Android app is built.
+Ready to paste. `docs/PLAY-STORE.md` says where each thing goes, step by step.
 
 | What | Where |
 |---|---|
-| Name, short and full description | `en/listing.txt`, `fr/listing.txt`, `ru/listing.txt` |
+| Name, short and full description, text for screen readers | `en/listing.txt`, `fr/listing.txt`, `ru/listing.txt` |
 | Phone screenshots, 1080 x 1920 | `en/phone`, `fr/phone`, `ru/phone` (eight each, in order) |
 | Unfolded phone screenshots, 1840 x 2208 | `en/unfolded` |
-| Tablet screenshots, 1920 x 1200 | `en/tablet` |
+| Tablet screenshots, 1920 x 1080 | `en/tablet` |
 | Banner, 1024 x 500 | `play-banner-1024x500.png` |
+| App icon, 512 x 512 | `icon-512.png` |
+| Invitations for testers, and a Reddit post | `invite.md` |
 
 - The screenshots come from the real game. To take them again after a change: `node tools/shots.mjs`.
-- Still to make: the 512 x 512 app icon.
 - French and Russian have not been read by a fluent speaker yet.
 
 ## Google's limits

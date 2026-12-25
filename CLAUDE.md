@@ -57,6 +57,11 @@
 - Bosses are drawn on every frame, stepping down to 30 or 20 a second only if frames come late (`foeTick`). With "Less motion" they stand still.
 - Glass that will break under Fragile wears the Fragile sign before firing (`view.doomed`). Glass that stays glows after the shot, and rides the train when an order is beaten.
 - On small screens the boss's place is `#fslot` in the header (upright) or side panel (sideways); on tall phones it is above the board, where a train from the top is drawn short. Check sizes with the "bosses are big" test.
+- The Android app talks to the page through `window.BFNative` (`vibrate`, `safe`, `big`, `edges`, `save`, `load`), and calls `BFsafe` and `BFback` in it. Everything must also work when any of them is missing. The "Android shell" browser check stands in for the app.
+- Use `var(--st)`, `--sr`, `--sb` and `--sl` for the safe edges of the screen, never `env(safe-area-inset-...)`: the app sets them. A rule that sets the bottom padding of `#ctl`, `#sf` or `.tabbar` must add `var(--sb)`.
+- The app keeps a second copy of every save (`src/save.js`). `bf.n` counts saves, and the newer copy wins on opening.
+- The app's address, `https://appassets.androidplatform.net/`, must never change, or players lose their saves. The app ID can't change either.
+- Until the app is public, a rule change on the website splits the leaderboards from the app's testers.
 - Runaway Ray keeps his masked handcar driver and the red, ember-filled angry look drawn in code. New versions looked too much like Thomas the Tank Engine.
 
 ## Files
@@ -64,7 +69,8 @@
 | File | Job |
 |---|---|
 | `src/rules.js` | All rules, targets, prices, shop, seeds, replay, challenge codes |
-| `docs/ANDROID.md` | The plan for the Android app. Nothing is built yet |
+| `android/` | The Android app: one screen that shows the game from files inside it. `docs/ANDROID.md` explains it and how to build it |
+| `docs/PLAY-STORE.md`, `store/invite.md` | Every Play Console step with the text to paste; invitations for testers |
 | `tools/shots.mjs` | Takes the Play Store screenshots |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings |
@@ -92,7 +98,7 @@
 | `LICENSE-FONT.txt` | Licences for the two fonts inside `index.html`; keep it with the game |
 | `firebase-rules.json`, `online.json` | Leaderboard rules and settings (settings empty means off) |
 
-GitHub Pages serves the `main` branch.
+GitHub Pages serves the `main` branch. `.aab`, `.apk` and key files are never committed.
 
 ## Tests
 
@@ -124,7 +130,7 @@ Changed because of the auto-player's results or Mark's later message:
 - A score is saved with the text its run started from (`p`: powers owned and taken), because the replay needs it.
 - The boards stay hidden until Firebase accepts them (`probe` in `online.js`). That needs Mark to paste `firebase-rules.json` into the console once; no code change.
 - Live since December 2026 in Mark's Firebase project `bright-freight` (free plan, us-central1, anonymous sign-in, no Analytics). The two values in `online.json` are public by design; never commit a service account key.
-- To switch leaderboards off everywhere, empty both values in `online.json`. The Android app is meant to read the same file from the website, so no app update is needed.
+- To switch leaderboards off everywhere, empty both values in `online.json`. The Android app reads the same file from the website, so no app update is needed.
 - If `firebase-rules.json` changes, Mark must paste it into the console again. The file alone changes nothing.
 - To ban someone, add `banned/<player ID>: true` in the console and delete their entries. To find made-up scores, export the database and run `tools/verify.mjs`.
 - The browser tests always get empty settings (`tests/helpers.mjs`), so they never write to the real boards.

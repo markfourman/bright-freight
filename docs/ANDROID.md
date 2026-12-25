@@ -1,92 +1,68 @@
-# Android plan
+# The Android app
 
-A plan only. Nothing has been built for Android, and nothing will be until Mark says to start.
+Version 1.0.0 is built and signed, and nothing has been sent to Google. `docs/PLAY-STORE.md` has every step from here.
 
 ## In short
 
-- The app will be the same game in a thin Android shell, with every file inside it, so it works offline from the first start.
-- The web version must be settled first. Scores depend on the rules, and the app and the website share leaderboards.
-- The slowest part is Google's test: for newer personal accounts, 12 testers for 14 days in a row, then a review that usually takes seven days or less (Google, n.d.-a). So allow **at least three weeks** from the first test build to a public release.
+- The app is the same game in a thin Android shell. Every file is inside it, so it works offline from the first start.
+- The app and the website share leaderboards, so both must use the same `RULES_VERSION`. While the app is being tested or reviewed, don't publish rule changes on the website.
+- The slowest part is Google's test: 12 testers for 14 days in a row, then a review that usually takes seven days or less (Google, n.d.-a). Allow **at least three weeks**.
 
-## Before starting
+## What was decided
 
-| Needed | Who | Status |
-|---|---|---|
-| Mark is happy with the web version | Mark | Waiting |
-| Leaderboard rules pasted into Firebase | Mark | Not confirmed |
-| 12 or more testers, each with a Google account | Mark | To arrange; ask 15 to 20 so a few can drop out |
-| French and Russian read by a fluent speaker | Mark | Open |
-| Store icon, 512 x 512 | Claude | `icon-512.png` exists and has the right size; check it against Google's icon rules |
-| Store text, screenshots and banner | Claude | Done, in `store/` |
+| Question | Answer |
+|---|---|
+| App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
+| Version | 1.0.0, version code 1 |
+| Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
+| Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
+| Permissions | Internet and vibration only |
+| Public contact | markfourman@proton.me, "Mark F." |
 
-## How it will be built
+## How it works
 
-1. **Shell.** One Android screen holding a WebView, Android's built-in browser view. The game's files are packed into the app and loaded with `WebViewAssetLoader`, which gives them a normal `https` address (Android Developers, n.d.-b). `index.html`, `privacy.html`, `online.json` and **all of `pics/`** go in. `sw.js` is left out, since the app needs no offline cache.
-2. **Android version.** Target Android 16 (API level 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Oldest version supported: Android 8 (assumption, to check against the WebView features the game uses).
-3. **Bridge.** The game already looks for `window.BFNative`. When it is there, the game vibrates through it, skips the service worker, and reads `online.json` from the website, so leaderboards can be switched off without an app update. Nothing else needs to pass between the game and Android.
-4. **Back button.** Back closes an open window, or goes from an order to the title, or leaves the game from the title. The run is saved after every move, so leaving is always safe.
-5. **Screen edges.** Apps for Android 16 always draw behind the status and navigation bars (Android Developers, n.d.-a). The shell must hand the safe edges to the game, so no button sits under the camera or the gesture bar.
-6. **Rotation and big screens.** Both ways up are allowed. Turning or unfolding must not restart the game.
-7. **Pausing.** Music stops when the app is hidden, and starts again when it returns.
-8. **Links.** Privacy policy opens inside the app. Email opens the mail app. No other page may load in the game's window.
-9. **Permissions.** Internet and vibration only. No ads, analytics, accounts or notifications.
-10. **Name on the store.** Bright Freight: Light Puzzle. App ID `io.github.markfourman.brightfreight` (suggestion). **It can't be changed after the first upload**, so Mark confirms it first.
+Everything is in `android/`, and the code is one file, `MainActivity.java`.
+
+- **The page.** `copyGame` in `android/app/build.gradle` copies `index.html`, `privacy.html`, the font licence and all of `pics/` into the app on every build. The page opens at `https://appassets.androidplatform.net/index.html`, an address that exists only inside the app (Android Developers, n.d.-b). **Saves belong to that address, so it must never change.** `sw.js` and `online.json` are left out: the app needs no offline cache, and reads `online.json` from the website so leaderboards can be switched off without an update.
+- **The bridge.** The page finds the app as `window.BFNative`: `vibrate`, `safe`, `big`, `edges`, `save` and `load`. The app calls `BFsafe` and `BFback` in the page.
+- **Back.** `BFback()` closes what is open, or goes from an order to the title. When it answers false, Android does what it always does: the app goes to the background.
+- **Screen edges.** Apps for Android 16 draw behind the bars and the camera (Android Developers, n.d.-a). The app measures them and the page keeps its buttons clear, through `--st`, `--sr`, `--sb` and `--sl` in `style.css`.
+- **Back swipes.** The strip that holds the hand is marked with `setSystemGestureExclusionRects`, so dragging a card from the edge is not a Back swipe. Android allows 200 dp per side, more than the strip needs. It has no say over phones set to three buttons, which have no Back swipe.
+- **Turning and folding** never restart the game.
+- **Pausing.** Leaving the app saves the run and stops the music.
+- **Two copies of the saves.** Android's browser view can take a minute to write its own storage, so the page also hands every save to the app, which writes it to a file at once. On opening, the newer copy wins (`src/save.js`). Only that file goes into the phone's own backup.
+- **Links.** The privacy page opens in the app, email in the mail app, and anything else in the browser.
+- **Old phones.** The page needs Android System WebView 105 or newer. With an older one, the app says so and offers the update.
+
+## Building it
+
+You need Java 17 or newer and the Android SDK (platform 36). Android Studio has both. In the `android` folder:
+
+```bash
+./gradlew assembleDebug
+```
+
+For a signed version, make a small text file **outside the project** with four lines: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Then:
+
+```bash
+BF_KEY_PROPS=/path/to/key.properties ./gradlew bundleRelease assembleRelease
+```
+
+The `.aab` is in `app/build/outputs/bundle/release`, and the `.apk` in `app/build/outputs/apk/release`. For an update, raise `versionCode` by one and `versionName` as you like, in `android/app/build.gradle`.
 
 ## Signing key
 
-- Made once, on Mark's own computer or kept by Mark. It is **never committed**, and neither is its password. `.gitignore` already blocks the usual names, and every publish checks for them.
-- Use Play App Signing: Google holds the main key, and Mark holds an upload key. A lost upload key can be reset in the Play Console (Google, n.d.-e).
-- Keep two copies of the upload key and its password in different places, such as a password manager and a USB stick.
+- The upload key was made outside the project and sent to Mark with its password. **Neither is ever committed.** `.gitignore` blocks the usual names, and every publish checks for them.
+- With Play App Signing, Google holds the main key and Mark holds the upload key. A lost upload key can be reset in the Play Console (Google, n.d.-e).
+- Keep two copies of the key and its password in different places, such as a password manager and a USB stick.
 
-## Testing before upload
+## Testing
 
-- Install on Mark's phone and one older phone.
-- Drag glass on the board, both ways up, left and right handed. Check the edge squares against Android's back swipe, which starts at the sides of the screen.
-- Airplane mode from the very first start.
-- Close the app in the middle of an order, a boss fight, the shop and the map, then reopen.
-- Boss fights at High graphics: smoothness, heat and battery over 20 minutes.
-- Sound, vibration, screen reader, largest text size.
-- Update from an older build with a run in progress: the run must still be there.
+**In a real browser, standing in for the app:** Back, safe edges at six sizes with cut-outs and bars, both hands, the strip kept free of Back swipes, and the second copy of saves (`node tests/browser-checks.mjs "Android shell"`).
 
-## Play Console steps
+**On an emulated phone:** in progress. The cloud computer that built the app has no hardware support for emulators, so the phone ran very slowly.
 
-1. Create the app, then paste the text and pictures from `store/`.
-2. Fill in **App content**: privacy policy link, no ads, content rating, target age 13 and up (the leaderboards show nicknames).
-3. Fill in **Data safety**. Every app in closed, open or production testing must (Google, n.d.-d). Suggested answers, to be checked against the form:
-
-   | Question | Answer |
-   |---|---|
-   | Data collected | Random player ID, nickname, scores and moves; only when leaderboards are used |
-   | Shared or sold | No |
-   | Encrypted on the way | Yes |
-   | Can be deleted | Yes: Take me off, Erase my data, or email |
-
-4. The in-app account deletion rule covers apps that let people create an account, but every developer answers the data deletion questions (Google, n.d.-c). The game has no accounts; it uses anonymous sign-in for the leaderboards. Describe that honestly on the form.
-5. Upload to **internal testing** first, for Mark alone.
-6. Move to **closed testing** with 12 or more testers. Keep them opted in for 14 days in a row.
-7. Apply for production, then wait for the review.
-
-## Timing
-
-| Step | Time |
-|---|---|
-| Closed test | 14 days at least (Google, n.d.-a) |
-| Production review | Usually seven days or less, sometimes longer (Google, n.d.-a) |
-| Building the app and fixing what testing finds | Not estimated |
-
-**Assumption:** the 12-tester rule applies. It covers personal accounts made after November 13, 2023 (Google, n.d.-a). Google's page speaks of a test "for their app", so it probably applies to each new app, but it doesn't say so plainly.
-
-## Keeping the web and the app in step
-
-- Both must use the same `RULES_VERSION`, or their players land on different leaderboards. While the app is waiting for review, don't publish rule changes on the website.
-- Each app update needs a higher version code. Saved runs carry over by the same code the website uses.
-
-## Questions for Mark
-
-1. Is the app ID above right?
-2. When was the Play account made, and has Crossdock already passed the 12-tester test?
-3. Which older phone can be used for testing?
-4. Should it also be offered on Android TV? The keys work, but it has never been tried on a TV.
+**On a real phone:** nothing yet. `docs/PLAY-STORE.md`, step 2, has the list to go through.
 
 ## Sources
 

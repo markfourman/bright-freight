@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Bright Freight</string>
+    <string name="old_web">Bright Freight needs a newer “Android System WebView”. Please update it in the Play Store, then open the game again.</string>
+    <string name="update">Update</string>
+    <string name="close">Close</string>
+    <string name="no_mail">No mail app found. Write to markfourman@proton.me</string>
+</resources>

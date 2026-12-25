@@ -33,6 +33,8 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 Leaderboards (daily best and all-time best) are optional: nothing is sent until you tap **Add my scores**. They run on Firebase with the rules in `firebase-rules.json`.
 
+The Android app is the same game with every file inside it. It is being tested before it goes on Google Play: see [docs/ANDROID.md](docs/ANDROID.md).
+
 [Privacy page](https://markfourman.github.io/bright-freight/privacy.html)
 
 ## How it was tested

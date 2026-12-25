@@ -1,10 +1,16 @@
 // Saving. Works even where storage is blocked or full (then it lasts until the page closes).
 const mem = {}, stuck = new Set();   // stuck: the phone refused the last save of these, so memory is newer
+// The Android app keeps a second copy of every save, because its web view can take a minute to write its own to disk. bf.n counts the saves, so the newer copy wins.
+const app = globalThis.window?.BFNative; let soon = 0;
+const every = () => Object.keys(localStorage).filter(k => k.startsWith("bf."));
+export const keepNow = () => { clearTimeout(soon); soon = 0; if (app?.save) try { app.save(JSON.stringify(Object.fromEntries(every().map(k => [k, localStorage.getItem(k)])))); } catch { } };
+const keep = () => { if (!app?.save) return; try { localStorage.setItem("bf.n", +(localStorage.getItem("bf.n") || 0) + 1); } catch { } soon ||= setTimeout(keepNow, 250); };
+if (app?.load) try { const was = JSON.parse(app.load() || "null"); if (was && +was["bf.n"] > +(localStorage.getItem("bf.n") || 0)) { every().forEach(k => localStorage.removeItem(k)); for (const k in was) localStorage.setItem(k, was[k]); } } catch { }
 export const store = {
   get(k, or) { if (stuck.has(k)) return mem[k] ?? or; try { const v = localStorage.getItem("bf." + k); return (v === null ? mem[k] : JSON.parse(v)) ?? or; } catch { return mem[k] ?? or; } },
-  set(k, v) { mem[k] = v; try { localStorage.setItem("bf." + k, JSON.stringify(v)); stuck.delete(k); return true; } catch { stuck.add(k); return false; } },
-  del(k) { delete mem[k]; stuck.delete(k); try { localStorage.removeItem("bf." + k); } catch { } },
-  wipe() { for (const k in mem) delete mem[k]; stuck.clear(); try { Object.keys(localStorage).filter(k => k.startsWith("bf.")).forEach(k => localStorage.removeItem(k)); } catch { } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem("bf." + k, JSON.stringify(v)); stuck.delete(k); keep(); return true; } catch { stuck.add(k); return false; } },
+  del(k) { delete mem[k]; stuck.delete(k); try { localStorage.removeItem("bf." + k); } catch { } keep(); },
+  wipe() { for (const k in mem) delete mem[k]; stuck.clear(); try { const n = localStorage.getItem("bf.n"); every().forEach(k => localStorage.removeItem(k)); if (n) localStorage.setItem("bf.n", n); } catch { } keep(); },
 };
 // A damaged save must never stop the game from opening. These keep what makes sense and drop the rest.
 export const record = (k, or = {}) => { const v = store.get(k, or); return v && typeof v === "object" && !Array.isArray(v) ? v : or; };

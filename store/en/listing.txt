@@ -33,3 +33,15 @@ MADE TO BE COMFORTABLE
 • No ads, no purchases and no account
 
 Leaderboards are optional. Nothing is sent until you choose to add your scores.
+
+ALT TEXT FOR THE PICTURES (up to 140 characters each)
+1-bend-the-light: A 5 by 5 board in the Frozen Pass. A train's light runs through a splitter and mirrors towards numbered crates, some in ice.
+2-boss: King Pallet, a crate with a crown, has boarded up one row. A line of text says so before the shot.
+3-crates-ship: Lit crates sit on the wagons below the board while new crates drop onto empty squares in the Drowned Harbour.
+4-map: The painted map of the Long Line. The Night Yard and Drowned Harbour are lit, and the Clock Tower is still sealed.
+5-shop: The Company Store: six cards with glass, permits and Remove a piece, each with its price in coins.
+6-train: The train leaves with its cargo under fireworks after an order is beaten.
+7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares.
+8-lamp-parts: Choosing a Relaxed or Normal ride, and two lamp parts such as the Ram Beam and Switch Key.
+play-banner: The Great Lamp shining from its tower over the railway, beside the game's name.
+icon: A teal steam train with a bright headlight, its driver waving.

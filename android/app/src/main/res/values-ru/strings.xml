@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="old_web">Для Bright Freight нужна более новая версия «Android System WebView». Обновите её в Play Маркете и откройте игру снова.</string>
+    <string name="update">Обновить</string>
+    <string name="close">Закрыть</string>
+    <string name="no_mail">Почтовое приложение не найдено. Пишите на markfourman@proton.me</string>
+</resources>

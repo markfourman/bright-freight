@@ -33,3 +33,14 @@ CONFORTABLE
 • Sans pub, sans achat et sans compte
 
 Les classements sont facultatifs. Rien n'est envoyé tant que vous n'ajoutez pas vos scores.
+
+ALT TEXT FOR THE PICTURES (up to 140 characters each)
+1-bend-the-light: Un plateau de 5 sur 5 au Col gelé. La lumière du train traverse un diviseur et des miroirs vers des caisses, dont certaines gelées.
+2-boss: Le Roi Palette, une caisse couronnée, a condamné une rangée. Une ligne de texte l'annonce avant le tir.
+3-crates-ship: Les caisses éclairées sont sur les wagons sous le plateau, et de nouvelles tombent sur les cases vides au Port englouti.
+4-map: La carte peinte de la Longue Ligne. La Cour de nuit et le Port englouti sont éclairés, la Tour de l'Horloge est scellée.
+5-shop: Le magasin : six cartes avec des verres, des permis et Retirer un verre, chacune avec son prix en pièces.
+6-train: Le train part avec son fret sous les feux d'artifice après une commande réussie.
+7-angry-boss: Cerbère, une locomotive à trois têtes aux yeux brillants, au-dessus d'un plateau aux cases brûlantes.
+8-lamp-parts: Le choix d'un trajet Détente ou Normal, et de deux pièces de lampe.
+play-banner: La Grande Lampe éclaire la voie ferrée du haut de sa tour, à côté du nom du jeu.

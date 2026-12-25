@@ -9,3 +9,7 @@ android/local.properties
 android/app/src/main/assets/
 *.apk
 *.aab
+key.properties
+*.p12
+*.pfx
+*upload-password*

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The phone's own backup keeps one file: the copy of the saves. The web view's folder is left out, because it can't be moved between versions safely. -->
+<data-extraction-rules>
+    <cloud-backup><include domain="file" path="save.json" /></cloud-backup>
+    <device-transfer><include domain="file" path="save.json" /></device-transfer>
+</data-extraction-rules>

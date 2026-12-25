@@ -15,7 +15,7 @@ Relaxed targets: 70, 110, 120, 250, 330, 450, 700, 1000, 1450, 2100
 | newcomer | 3% | 57% | 10% | 0% | 0% |
 | beginner | 6% | 89% | 40% | 9% | 1% |
 | casual | 12% | 99% | 77% | 42% | 12% |
-| careful | 50% | 100% | 96% | 89% | 68% |
+| careful | 50% | 100% | 96% | 89% | 69% |
 | sharp | 100% | 100% | 97% | 92% | 83% |
 | careful, shops well | 50% | 100% | 94% | 88% | 81% |
 
@@ -29,9 +29,9 @@ How often each order is beaten by those who reach it, and the middle score there
 | 4 | 320 | 51% (320) | 69% (380) | 88% (460) | 98% (640) | 99% (720) | 98% (824) |
 | 5 | 450 | 40% (379) | 63% (500) | 85% (650) | 98% (900) | 98% (960) | 98% (1060) |
 | 6 | 650 | 19% (329) | 54% (680) | 73% (801) | 97% (1120) | 98% (1227) | 97% (1370) |
-| 7 | 1050 | 100% (1265) | 69% (1220) | 79% (1410) | 98% (1914) | 99% (2160) | 99% (2470) |
-| 8 | 1800 | 25% (1703) | 55% (1860) | 68% (2160) | 93% (3078) | 97% (3195) | 98% (3620) |
-| 9 | 3200 | 0% (2186) | 28% (2355) | 54% (3370) | 83% (4820) | 94% (5245) | 95% (6018) |
+| 7 | 1050 | 75% (1180) | 60% (1107) | 78% (1395) | 98% (1920) | 99% (2186) | 99% (2500) |
+| 8 | 1800 | 67% (2410) | 52% (1825) | 63% (2050) | 94% (3150) | 97% (3259) | 98% (3640) |
+| 9 | 3200 | 0% (830) | 34% (2520) | 57% (3400) | 83% (4800) | 93% (5250) | 96% (5964) |
 | 10 | 3900 | none | none | none | none | none | none |
 
 ## Every area open, no powers taken along (10 orders)
@@ -68,9 +68,9 @@ How often each order is beaten by those who reach it, and the middle score there
 
 | Player | First area beaten in the first run | Within 3 runs | Within 5 runs | Director beaten within 10 runs | Within 20 runs | Within 30 runs |
 |---|--:|--:|--:|--:|--:|--:|
-| newcomer | 11% | 36% | 53% | 0% | 0% | 2% |
-| beginner | 41% | 86% | 97% | 10% | 39% | 56% |
-| casual | 80% | 98% | 100% | 75% | 99% | 99% |
+| newcomer | 11% | 36% | 53% | 0% | 0% | 0% |
+| beginner | 41% | 86% | 97% | 5% | 26% | 47% |
+| casual | 80% | 98% | 100% | 72% | 95% | 99% |
 | careful | 94% | 100% | 100% | 99% | 100% | 100% |
 | sharp | 96% | 100% | 100% | 99% | 100% | 100% |
 | careful, shops well | 94% | 100% | 100% | 100% | 100% | 100% |
@@ -82,11 +82,11 @@ How often each order is beaten by those who reach it, and the middle score there
 | Player | First area beaten in the first run | Within 3 runs | Within 5 runs | Director beaten within 10 runs | Within 20 runs | Within 30 runs |
 |---|--:|--:|--:|--:|--:|--:|
 | newcomer | 7% | 28% | 43% | 0% | 0% | 0% |
-| beginner | 35% | 77% | 90% | 0% | 2% | 4% |
-| casual | 73% | 98% | 100% | 14% | 50% | 70% |
-| careful | 94% | 100% | 100% | 99% | 100% | 100% |
+| beginner | 35% | 77% | 90% | 0% | 0% | 3% |
+| casual | 73% | 98% | 100% | 20% | 47% | 68% |
+| careful | 94% | 100% | 100% | 98% | 100% | 100% |
 | sharp | 96% | 100% | 100% | 100% | 100% | 100% |
-| careful, shops well | 93% | 100% | 100% | 99% | 100% | 100% |
+| careful, shops well | 93% | 100% | 100% | 100% | 100% | 100% |
 
 ## Areas and bosses
 
@@ -120,15 +120,15 @@ Careful players, every area open, 400 runs for each row. "Wins" is the whole run
 | Powers taken | Beats the first area | Beats the second area | Wins the run | Middle order reached |
 |---|--:|--:|--:|--:|
 | none | 96% | 90% | 42% | 10 |
-| fog | 100% | 100% | 65% | 10 |
+| fog | 100% | 99% | 59% | 10 |
 | twin | 97% | 91% | 49% | 10 |
 | key | 100% | 97% | 48% | 10 |
 | heat | 96% | 90% | 45% | 10 |
 | ram | 98% | 91% | 44% | 10 |
-| fog + twin | 100% | 100% | 75% | 10 |
-| fog + heat | 100% | 100% | 73% | 10 |
-| ram + fog | 100% | 99% | 72% | 10 |
-| key + fog | 100% | 100% | 69% | 10 |
+| fog + twin | 100% | 100% | 70% | 10 |
+| ram + fog | 100% | 100% | 68% | 10 |
+| fog + heat | 100% | 99% | 65% | 10 |
+| key + fog | 100% | 99% | 62% | 10 |
 | key + twin | 100% | 97% | 59% | 10 |
 | ram + key | 100% | 99% | 57% | 10 |
 | ram + twin | 98% | 93% | 56% | 10 |
@@ -148,9 +148,9 @@ Casual players, no lamp powers. How often, when the third shot of an order begin
 | 4 | 904 | 7% | 2% |
 | 5 | 1000 | 9% | 1% |
 | 6 | 1072 | 12% | 4% |
-| 7 | 658 | 5% | 0% |
-| 8 | 676 | 7% | 1% |
-| 9 | 550 | 11% | 3% |
+| 7 | 663 | 6% | 1% |
+| 8 | 676 | 5% | 1% |
+| 9 | 512 | 12% | 3% |
 
 ## Building once, then only firing
 
@@ -175,27 +175,27 @@ Each of 800 runs (careful player, two lamp powers, every area open) is played tw
 
 | Item | Price | Pairs | Wins with the coins | Wins with the item | Difference |
 |---|--:|--:|--:|--:|--:|
-| Permit: mystery | 10 | 794 | 69% | 80% | +12 |
-| Permit: overtime | 5 | 794 | 67% | 75% | +9 |
-| Permit: night | 6 | 794 | 67% | 75% | +7 |
-| Permit: wrap | 8 | 794 | 72% | 78% | +6 |
-| Permit: fragile | 10 | 794 | 69% | 70% | +2 |
-| Permit: split | 6 | 794 | 67% | 69% | +1 |
-| Permit: bulk | 7 | 794 | 67% | 67% | +0 |
-| Permit: jit | 7 | 794 | 67% | 65% | -1 |
-| Permit: backhaul | 4 | 794 | 67% | 65% | -1 |
-| Permit: ftl | 4 | 794 | 67% | 64% | -2 |
-| Permit: light | 3 | 794 | 67% | 63% | -4 |
-| Permit: customs | 5 | 794 | 67% | 62% | -5 |
-| Glass: prism | 5 | 794 | 67% | 75% | +9 |
-| Glass: splitter | 4 | 794 | 67% | 68% | +1 |
-| Glass: back | 3 | 794 | 67% | 66% | -1 |
-| Glass: cross | 4 | 794 | 67% | 66% | -1 |
-| Glass: express | 4 | 794 | 67% | 65% | -2 |
-| Glass: convoy | 4 | 794 | 67% | 65% | -2 |
-| Glass: green | 3 | 794 | 67% | 64% | -2 |
-| Glass: red | 3 | 794 | 67% | 64% | -3 |
-| Glass: mirror | 2 | 794 | 67% | 64% | -3 |
-| Glass: double | 4 | 794 | 67% | 63% | -4 |
-| Glass: safety | 3 | 794 | 67% | 63% | -4 |
-| Glass: blue | 3 | 794 | 67% | 62% | -4 |
+| Permit: mystery | 10 | 794 | 68% | 79% | +12 |
+| Permit: wrap | 8 | 794 | 68% | 78% | +11 |
+| Permit: overtime | 5 | 794 | 64% | 73% | +9 |
+| Permit: night | 6 | 794 | 66% | 70% | +4 |
+| Permit: split | 6 | 794 | 66% | 67% | +1 |
+| Permit: backhaul | 4 | 794 | 64% | 64% | -0 |
+| Permit: light | 3 | 794 | 63% | 62% | -1 |
+| Permit: ftl | 4 | 794 | 64% | 62% | -2 |
+| Permit: customs | 5 | 794 | 64% | 62% | -2 |
+| Permit: fragile | 10 | 794 | 68% | 66% | -2 |
+| Permit: bulk | 7 | 794 | 68% | 64% | -3 |
+| Permit: jit | 7 | 794 | 68% | 63% | -5 |
+| Glass: prism | 5 | 794 | 64% | 74% | +10 |
+| Glass: splitter | 4 | 794 | 64% | 68% | +4 |
+| Glass: back | 3 | 794 | 63% | 65% | +3 |
+| Glass: red | 3 | 794 | 63% | 63% | +1 |
+| Glass: mirror | 2 | 794 | 63% | 63% | +0 |
+| Glass: safety | 3 | 794 | 63% | 61% | -2 |
+| Glass: cross | 4 | 794 | 64% | 62% | -2 |
+| Glass: express | 4 | 794 | 64% | 62% | -2 |
+| Glass: convoy | 4 | 794 | 64% | 62% | -2 |
+| Glass: green | 3 | 794 | 63% | 60% | -2 |
+| Glass: blue | 3 | 794 | 63% | 60% | -3 |
+| Glass: double | 4 | 794 | 64% | 61% | -3 |

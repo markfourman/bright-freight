@@ -4,7 +4,7 @@ import * as D from "./draw.js"; import * as T from "./train.js";
 import { bestStep } from "./bot.js";
 import { View } from "./view.js";
 import { Sound } from "./sound.js";
-import { store, record, goodSettings, goodRun, carryOver } from "./save.js";
+import { keepNow, store, record, goodSettings, goodRun, carryOver } from "./save.js";
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
@@ -16,7 +16,7 @@ import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
 const EMAIL = "markfourman@proton.me";
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: false, theme: "cream", hand: "right", ride: "normal", learned: false };
+const DEF = { lang: guessLang(navigator.languages), music: 0.35, sound: 0.7, vib: true, quality: "auto", battery: false, calm: false, still: !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, signs: true, big: !!window.BFNative?.big?.(), theme: "cream", hand: "right", ride: "normal", learned: false };
 const CHOICES = { lang: Object.keys(LANGS), quality: ["auto", "low", "medium", "high"], theme: ["cream", "night"], hand: ["left", "right"], ride: ["normal", "relaxed"] };
 let set = goodSettings(store.get("set", null), DEF, CHOICES);
 const view = new View($("cv")), snd = new Sound();
@@ -45,7 +45,7 @@ function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where
 
 /* ---------- Title ---------- */
 function title() {
-  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; endScene(); snd.hush(false); leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav();
+  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; endScene(); snd.hush(false); leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav(); guardHand();
 }
 function nav() {
   const live = run && !run.done, d = record("daily", null), done = d?.day === dayNumber();
@@ -136,7 +136,7 @@ const perched = () => !tut && !!run && !!insp() && tall() && !wideRoom();   // t
 let stageKey = ""; const stageAt = r => [r.left, r.top, r.width, r.height, innerWidth, innerHeight, perched()].join(), stageMoved = () => stageKey !== stageAt($("stage").getBoundingClientRect());
 function place() {
   const r = $("stage").getBoundingClientRect(); if (!r.width) return; stageKey = stageAt(r); view.sink = perched(); view.resize({ x: r.left, y: r.top, w: r.width, h: r.height });
-  const b = $("board").style; b.left = view.bx - r.left + "px"; b.top = view.by - r.top + "px"; b.width = b.height = view.bw + "px";
+  const b = $("board").style; b.left = view.bx - r.left + "px"; b.top = view.by - r.top + "px"; b.width = b.height = view.bw + "px"; requestAnimationFrame(guardHand);
 }
 const zone = () => R.zoneOf(run.s.order), nextBoss = s => R.isBoss(s.order + 1) && s.order % 3 !== 2 ? s.boss : null, insp = () => R.bossOf(run.s);
 const shown = s => ({ ...s, hideColours: !!s.plan?.dark });
@@ -609,7 +609,19 @@ document.addEventListener("pointerdown", () => { ui.kbd = false; snd.start(); },
 const ALL_PICS = [shopPic, mapPic, ...placePics, ...bossPics, lostPic, ...storyPics];
 let rz; const onSize = () => { clearTimeout(rz); rz = setTimeout(() => { if (B.dataset.screen === "game") { place(); if (!ui.busy) { paint(); } } else fit($("nav")); if (dlg.open) { fit(dlg); if (ui.map) { drawMap(ui.map); lookAt(ui.map.at); } } }, 60); };
 addEventListener("resize", onSize); addEventListener("orientationchange", onSize);
-document.addEventListener("visibilitychange", () => snd.sleep(document.hidden));
+document.addEventListener("visibilitychange", () => { snd.sleep(document.hidden); if (document.hidden) keepNow(); });
+/* ---------- The Android app (window.BFNative): see android/ ---------- */
+// Safe screen edges, in the order top, right, bottom, left. The app calls this again whenever they change.
+window.BFsafe = text => { const q = String(text ?? "").split(","); if (q.length !== 4 || q.some(v => !(+v >= 0))) return; ["--st", "--sr", "--sb", "--sl"].forEach((k, i) => document.documentElement.style.setProperty(k, q[i] + "px")); onSize(); };
+if (window.BFNative?.safe) window.BFsafe(window.BFNative.safe());
+// Android's Back: closes what is open, or goes from an order to the title. False means that there is nothing left to close, so the app may leave.
+window.BFback = () => {
+  if (scene || !$("skip").hidden) { skip(); return true; }
+  if (dlg.open) { if (leaveStory()) return true; if (!locked) { closeSheet(); return true; } if (B.dataset.screen !== "game") return false; title(); return true; }   // the run is saved after every move
+  if (B.dataset.screen !== "game") return false; if (ui.sel >= 0 || ui.aim) { letGo(); clearSel(); paint(); } else title(); return true;
+};
+// The hand reaches the sides of the screen, where Android listens for its Back swipe. This tells it which strip to leave alone.
+function guardHand() { if (!window.BFNative?.edges) return; const h = $("hand").getBoundingClientRect(), on = B.dataset.screen === "game" && h.height > 0; window.BFNative.edges(on ? Math.round(h.top) - 8 : 0, on ? Math.round(h.bottom) + 8 : 0); }
 // A new day: refresh the title so the daily button is right.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && B.dataset.screen === "title" && !dlg.open) title(); });
 { const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; else if (run = carryOver(r, R.RULES_VERSION)) saveRun(); }
