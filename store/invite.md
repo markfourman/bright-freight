@@ -38,7 +38,7 @@ A fluent reader has not checked the Russian.
 
 ## Reddit post
 
-Picture: `reddit-2160.jpg`. It shows version 1.2, so post it once the closed test has 1.2. Read the rules of each community first, as many limit posts about your own work or ask for AI-made art to be labelled. Never ask people to post their email address in public.
+Pictures: `reddit-2160.jpg` for one post and `reddit-3d.jpg` for the other. Both show version 1.2, so post them once the closed test has 1.2. Read the rules of each community first, as many limit posts about your own work or ask for AI-made art to be labelled. Never ask people to post their email address in public.
 
 Few links and different words in each community, because repeated posts full of links are often taken for spam. If a post disappears, message the moderators; don't post it again.
 

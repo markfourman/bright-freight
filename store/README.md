@@ -10,7 +10,8 @@ For **version 1.2**. Send the store page and the 1.2 app for review together: 1.
 | Tablet screenshots, 1920 x 1080 | `en/tablet` |
 | Banner, 1024 x 500 | `play-banner-1024x500.png` |
 | App icon, 512 x 512 | `icon-512.png` |
-| Invitations for testers, and a Reddit post | `invite.md` |
+| Invitations for testers, and the Reddit posts | `invite.md` |
+| Pictures for Reddit: the painted train (square), and the 3D hand and phone (4:5) | `reddit-2160.jpg`, `reddit-3d.jpg` |
 
 - The screenshots come from the real game. To take them again after a change: `node tools/shots.mjs`.
 - French and Russian have not been read by a fluent speaker yet.

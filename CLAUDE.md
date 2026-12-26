@@ -1,6 +1,6 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.2 (rules 12) is on the website since December 26, 2026.** Google Play still has 1.0 (rules 10) and will get 1.2 next (version code 3); 1.1 was never sent. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
+**Version 1.2 (rules 12) is on the website since December 26, 2026.** On Google Play, 1.2 (version code 3) was in review for the closed test on that day, and testers have 1.0 (rules 10) until it is approved; 1.1 was never sent. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
 `PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. The full title is **Bright Freight: Beam Roguelike** from 1.1 on, chosen by Mark in December 2026 (1.0 was "Light Puzzle"). It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
@@ -86,6 +86,7 @@
 | `android/` | The Android app: one screen that shows the game from files inside it. `docs/ANDROID.md` explains it and how to build it |
 | `docs/PLAY-STORE.md`, `store/invite.md` | Every Play Console step with the text to paste; invitations for testers |
 | `tools/shots.mjs` | Takes the Play Store screenshots |
+| `tools/promo/` | Makes the 3D promo picture for Reddit, with Blender |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings, album |
 | `src/medals.js` | What earns each medal |
