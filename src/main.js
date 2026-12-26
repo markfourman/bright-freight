@@ -48,7 +48,7 @@ function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where
 
 /* ---------- Title ---------- */
 function title() {
-  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; endScene(); snd.hush(false); leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; ui.rolling = false; B.classList.remove("away", "meeting"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav(); guardHand();
+  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; endScene(); snd.hush(false); leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; ui.rolling = false; B.classList.remove("away", "meeting"); $("game").hidden = true; $("title").hidden = false; foeSync(); tune("title"); snd.music(true); nav(); guardHand();
 }
 function nav() {
   const live = run && !run.done, d = record("daily", null), done = d?.day === dayNumber();
@@ -108,8 +108,10 @@ function toRing(from) {
   B.classList.remove("meeting"); const e = $("foe"), q = e.getBoundingClientRect(); if (set.still || quick() || e.hidden || !q.width || !from.width || !e.animate) return; const k = from.width / q.width;
   e.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - q.left}px,${from.top - q.top}px) scale(${k})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 460, easing: "cubic-bezier(.3,.8,.3,1)" });
 }
-// Which tune the band plays now.
-function band() { const s = run?.s; if (B.dataset.screen !== "game" || !s) return snd.tune("title"); if (tut) return snd.tune("dock1"); if (["shop", "won", "map", "fork", "work", "event"].includes(s.phase)) return snd.tune("shop"); if (s.phase !== "play") return; snd.tune(R.isBeast(insp()) ? "boss9" : insp() ? "boss" + R.AREA_IDS.indexOf(s.area) : (s.area === "warehouse" ? "dock" : s.area) + (s.order % 3 + 1), raging(s)); }
+// Which tune the band plays now. Each run mixes its own set from its seed, and the shop's tune changes after every order. The title's changes with each visit to the home screen.
+let homeMix = Math.random();
+const tune = (id, rage) => snd.tune(id, rage, id === "title" || !run?.seed ? homeMix : "run" + run.seed, id === "title" ? 0 : run?.s?.order || 0);
+function band() { const s = run?.s; if (B.dataset.screen !== "game" || !s) return tune("title"); if (tut) return snd.tune("dock1"); if (["shop", "won", "map", "fork", "work", "event"].includes(s.phase)) return tune("shop"); if (s.phase !== "play") return; tune(R.isBeast(insp()) ? "boss9" : insp() ? "boss" + R.AREA_IDS.indexOf(s.area) : (s.area === "warehouse" ? "dock" : s.area) + (s.order % 3 + 1), raging(s)); }
 
 /* ---------- Starting and saving a run ---------- */
 const freshSeed = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return R.seedFrom(a[0]); };
@@ -365,7 +367,7 @@ function relight(pre, post, sim) {
 }
 // Colour floods back into the scene, the boss says one line, and a new lamp part is handed over.
 function freed() {
-  const id = run.freed, p = run.gain, s = run.s, had = s.reward?.twice && R.AREAS[s.area].power, line = id ? t(id + "_w") + (id === "pallet" && p === "ram" ? " " + t("gift", t(p)) : "") : ""; lastShot(false); foeSync(); snd.tune("shop"); snd.rest(1.4); setTimeout(() => { if (dlg.open && $("sb").querySelector(".freed")) snd.play(p ? "win" : "flood"); }, p ? 900 : 300); if (p) snd.play("flood"); buzz(p ? [40, 40, 40, 40, 120] : [30, 60, 60]);
+  const id = run.freed, p = run.gain, s = run.s, had = s.reward?.twice && R.AREAS[s.area].power, line = id ? t(id + "_w") + (id === "pallet" && p === "ram" ? " " + t("gift", t(p)) : "") : ""; lastShot(false); foeSync(); tune("shop"); snd.rest(1.4); setTimeout(() => { if (dlg.open && $("sb").querySelector(".freed")) snd.play(p ? "win" : "flood"); }, p ? 900 : 300); if (p) snd.play("flood"); buzz(p ? [40, 40, 40, 40, 120] : [30, 60, 60]);
   sheet(p ? t("gain") : t("shines", t(s.area)), `<div class="freed ${p ? "" : "alone"}">${id ? `<div class="vs">${face(id, 'data-mood="friend"')}<h3>${t(id + "_n")}</h3><p>${quote(line)}</p></div>` : ""}${p ? `<div class="gain"><div class="shine">${pic("permit", p)}</div><div><h3>${t(p)}</h3><p>${t(p + "_d")}</p><p class="note">${t("gainNew")}${run.got?.includes(p) ? " " + t("gainFirst") : ""}</p></div></div>` : had ? `<p><b>${t("gainTwice", t(had), s.reward.twice)}</b>${run.got?.includes(had) ? " " + t("gainFirst") : ""}</p>` : ""}</div><div class="stick"><button class="btn go" data-do="on">${t("tutNext")}</button></div>`, { do: () => { snd.play("tap"); delete run.gain; delete run.freed; saveRun(); if (id === "director") { snd.play("win"); return story(ENDING, after); } after(); } }, { locked: true });
 }
 
@@ -408,7 +410,7 @@ function brighten(v, from) {
 }
 const mapHome = () => mapSheet(look2(null, { at: world().lit.length ? R.AREA_IDS.find(a => !world().lit.includes(a)) || "tower" : "warehouse" }));
 function pickWay() {
-  const s = run.s, ways = R.nextAreas(s); toastOff(); foeSync(); snd.tune("shop"); ways.forEach(warmPlace);
+  const s = run.s, ways = R.nextAreas(s); toastOff(); foeSync(); tune("shop"); ways.forEach(warmPlace);
   const first = !s.route.length; mapSheet(look2(s, { ways, at: ways[0] }), { head: t(first ? "startWhere" : "whereTo"), ...(first ? {} : { from: 0.45 }), locked: true, side: purse(s), on: { do: k => { if (k === "home") { snd.play("tap"); return title(); } const to = ui.map.at, from = s.area; if (k === "go" && !ui.rolling && act(["g", to])) { snd.play("whistle"); if (set.still || quick() || first) return setOff(); ui.rolling = true; dlg.classList.add("rolling"); lookAt(to, true); snd.play("chuff"); travel(from, to, () => { ui.rolling = false; if (dlg.open && dlg.classList.contains("map")) setOff(); }); } } },
     foot: `<div class="row"><button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button><button class="btn go" data-do="go"></button></div>` });
 }
@@ -416,24 +418,24 @@ function pickWay() {
 function setOff() { ui.scrap = null; ui.shelf = "buy"; clearSel(); ui.deal = true; ui.tip = run.s.way && run.s.way.id !== "beast" ? `<b>${t("betOn")}</b>` : ""; meetArea(); closeSheet(); view.reset(); place(); paint(); requestAnimationFrame(() => { place(); refresh(); }); curtain(); }
 // Each area's danger is explained once, in the hint line, the first time it is met.
 function meetArea() { const s = run.s, w = world(); if (tut || s.phase !== "play" || s.bonus || s.shot || s.placed || insp() || w.met[s.area]) return; w.met[s.area] = 1; saveWorld(w); ui.tip = `<b>${t(s.area)}${C()}</b>${t(s.area + "_d")}`; }
-function rayOver(won) { const r = run.s.reward; foeSync(); snd.tune("shop"); if (won) snd.play("coin"); sheet(t(won ? "ko" : "missed"), `<div class="vs solo">${face("ray", won ? 'data-mood="ko"' : 'data-mood="laugh"')}${won ? `<p>${quote(t("ray_w"))}</p>` : ""}</div><p style="text-align:center"><b>${won ? payLine(r) : t("missedNext")}</b></p><button class="btn go" data-do="on">${t("next")}</button>`, { do: () => { snd.play("tap"); act(["o"]); setOff(); } }, { locked: true }); }
+function rayOver(won) { const r = run.s.reward; foeSync(); tune("shop"); if (won) snd.play("coin"); sheet(t(won ? "ko" : "missed"), `<div class="vs solo">${face("ray", won ? 'data-mood="ko"' : 'data-mood="laugh"')}${won ? `<p>${quote(t("ray_w"))}</p>` : ""}</div><p style="text-align:center"><b>${won ? payLine(r) : t("missedNext")}</b></p><button class="btn go" data-do="on">${t("next")}</button>`, { do: () => { snd.play("tap"); act(["o"]); setOff(); } }, { locked: true }); }
 
 /* ---------- The fork: a beast, or a quiet stop ---------- */
 const placeTop = area => `<div class="view" data-area="${area}" ${picture(placeSrc(area)) ? `style="background-image:url('${placeSrc(area)}')"` : ""}></div>`, homeBtn = () => `<button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button>`;
 function forkSheet() {
-  const s = run.s, q = s.fork, next = { ...s, order: s.order + 1, bonus: 0 }, aim = way => num(R.targetOf({ ...next, way })); toastOff(); foeSync(); snd.tune("shop"); const room = s.permits.length < R.PERMIT_MAX, prize = q[0].prize && room;
+  const s = run.s, q = s.fork, next = { ...s, order: s.order + 1, bonus: 0 }, aim = way => num(R.targetOf({ ...next, way })); toastOff(); foeSync(); tune("shop"); const room = s.permits.length < R.PERMIT_MAX, prize = q[0].prize && room;
   const who = q[0].who, side = (i, id, top, text, extra, go) => `<div class="branch ${id}">${top}<p>${text}</p>${extra}<div class="off"><p class="aim">${t("target")}${C()}<b>${aim(i ? null : q[0])}</b></p><button class="btn go" data-way="${i}">${t(go)}</button></div></div>`;
   warm(who); sheet(t("fork"), `<div class="branches">${side(0, "beast", `<div class="lair">${face(who)}<h3>${t(who + "_n")}</h3></div>`, `<b>${t(who)}${C()}</b>${t(who + "_d").replace(/ (Under half health|Sous la moitié|Когда здоровья)[^.]*\./, q => `<span class="long">${q}</span>`)}<br><span class="${prize ? "long" : ""}">${t(prize ? "beast_d" : "beast_c", R.WILD_COINS)}</span>`, prize ? `<div class="item">${pic("permit", q[0].prize)}<div style="grid-column:2/4"><b>${t(q[0].prize)}</b><span class="long">${t(q[0].prize + "_d")}</span><span class="brief">${t(q[0].prize + "_s")}</span></div></div>` : "", "beastGo")}${side(1, q[1].id, `<div class="lair">${placeTop(s.area)}<h3>${pic("permit", q[1].id)}${t(q[1].id)}</h3></div>`, `<span class="long">${t(q[1].id + "_d")}</span><span class="brief">${t(q[1].id + "Short")}</span>`, "", q[1].id + "Go")}</div>`, {
     way: i => { if (!act(["y", +i])) return; snd.play("whistle"); buzz(20); if (run.s.phase === "play") setOff(); else after(); }, do: () => { snd.play("tap"); title(); } }, { cls: "forked", locked: true, side: purse(s), foot: `<div class="row">${homeBtn()}<div class="btn plain">${t("orderOf", s.order + 2, R.ORDERS)}</div></div>` });
 }
 function workSheet(sel = null) {
-  const s = run.s; foeSync(); snd.tune("shop");
+  const s = run.s; foeSync(); tune("shop");
   sheet(t("work"), `<p>${t("workPick")} ${t("shiny_d")}</p>${tiles(s.deck, true, "+", sel)}<div id="desc" class="plate" aria-live="polite">${sel ? `<b>${t(sel + "+")}</b><p>${t(sel + "+_d")}${sel === "cross" ? " " + t("scrapPair") : ""}</p>` : `<p>${t("work_d")}</p>`}</div>`, {
     glass: g => { snd.play("tap"); if (R.shiny(g)) return; workSheet(sel === g ? null : g); if (ui.kbd) $("sb").querySelector(`[data-glass="${g}"]`)?.focus(); },
     do: k => { if (k === "home") { snd.play("tap"); return title(); } if (sel && act(["u", s.deck.indexOf(sel)])) { snd.play("win"); setOff(); toast(t(sel + "+")); } } }, { cls: "work", locked: true, again: !!sel, keep: sel ? $("sb").scrollTop : 0, foot: `<div class="row">${homeBtn()}<button class="btn go" data-do="go" ${sel ? "" : "disabled"}>${sel ? t("polishThis", t(sel)) : t("polish")}</button></div>` });
 }
 function eventSheet() {
-  const s = run.s, q = s.fork[0], id = q.who, what = q.g || q.p, name = what && t(what); foeSync(); snd.tune("shop");
+  const s = run.s, q = s.fork[0], id = q.who, what = q.g || q.p, name = what && t(what); foeSync(); tune("shop");
   sheet(t(id), `${placeTop(s.area)}<div class="meet">${pic("permit", id)}<p>${quote(t(id + "_l"))}</p></div>${what ? `<div class="item">${pic(q.g ? "glass" : "permit", what)}<div style="grid-column:2/4"><b>${name}</b><span>${t(what + "_d")}</span></div></div>` : ""}<button class="btn go" data-ans="0">${t(id + "_a", name)}</button><button class="btn" data-ans="1">${t(id + "_b", name)}</button>`, {
     ans: i => { if (!act(["e", +i])) { snd.play("no"); return toast(t("poor")); } snd.play(i === "0" ? "win" : "coin"); setOff(); if (i === "0" && what) toast(t(q.g ? "added" : "active", name)); }, do: () => { snd.play("tap"); title(); } }, { cls: "forked", locked: true, side: purse(s), foot: `<div class="row">${homeBtn()}<div class="btn plain">${t("orderOf", s.order + 2, R.ORDERS)}</div></div>` });
 }
@@ -502,7 +504,7 @@ const TALES = 8;   // lines of story, one after each lost run
 function ended() {
   const s = run.s, won = s.phase === "champion", shipped = shippedBy(s);
   if (!run.done) { if (s.phase === "lost") { const told = record("told"); run.tale = (told.tale || 0) % TALES + 1; run.tip = tipFor(run, told.tip); store.set("told", { ...told, tale: run.tale, tip: run.tip?.[0] }); } bank(run); if (!won) { snd.rest(3); snd.play("lose"); } }
-  const nemesis = s.phase === "lost" ? insp() : null, [was, km] = run.trip || [world().km, world().km], fresh = R.TRACK.slice(R.openAt(was), R.openAt(km)); dress(); foeSync(); snd.tune("title");
+  const nemesis = s.phase === "lost" ? insp() : null, [was, km] = run.trip || [world().km, world().km], fresh = R.TRACK.slice(R.openAt(was), R.openAt(km)); dress(); foeSync(); tune("title");
   const d = Number.isFinite(run.toBeat) ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total, run.start || "");
   // A lost run: how close it was, what was won, and one tip.
   const lost = s.phase === "lost", tg = R.targetOf(s), got = run.got || [], tip = run.tip, pct = Math.min(99, Math[s.score * 100 < tg ? "ceil" : "floor"](100 * s.score / tg));   // never 0% after scoring

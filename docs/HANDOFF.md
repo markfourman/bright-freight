@@ -9,21 +9,21 @@ Written December 26, 2026, for the next agent. It replaces the old chat, so you 
 | What | State |
 |---|---|
 | Website | Version 1.2.0 (rules 12) is live from `main`: https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed testing (Alpha), 176 countries. **1.2.0 (version code 3) was in review on December 26, 2026.** Testers have 1.0.0 until it is approved. 1.1 was never sent |
+| Google Play | Closed testing (Alpha), 176 countries. 1.2.0 (version code 3) reached testers on December 26, 2026. The new icon, French and Russian screenshots and the Testers Community group were approved the same day |
 | Leaderboards | On, in Mark's Firebase project. Each rules version has its own boards |
 | Tests | On December 26, 2026: 305 `npm test` tests, every browser check and 18 full runs, all passing |
-| Working branch | `claude/kind-brown-6069v6`. It is ahead of `main` only by notes, store text and promo pictures. The game is the same |
+| Working branch | `claude/kind-brown-6069v6`. It holds version 1.3 in progress (`docs/V1.3.md`): more music, the "Roguelite" wording and the new icon |
 
 ## What Mark is doing next
 
-1. Wait for Google to approve 1.2.0. Nothing should be uploaded or edited there until then.
+1. Collect testers' reports, then finish 1.3.
 2. Post on Reddit with the text in `store/invite.md` and a picture: `store/reddit-2160.jpg` or `store/reddit-3d.jpg`.
 3. Collect feedback from testers. Google is assumed to want 12 testers who stay for 14 days in a row before the app can go public.
 
 ## Still open
 
-- Nobody has played it on a real phone and reported back in detail: speed, heat, sound, vibration and the Back swipe are unchecked.
-- French and Russian need a fluent reader.
+- Mark says everything works on his phone (December 26, 2026). Heat and battery over a long session have not been measured.
+- French and Russian stay as they are: Mark decided not to have them proofread.
 - The Long Tunnel's background is a stand-in. The prompt for a painting is in `art/README.md`.
 - The Google Group `bright-freight-testers` can't be seen by people outside it, so invitations use `crossdockarcade`, which is on the same tester list.
 - Reddit's filters have removed some of Mark's posts. Use few links and different words in each community, and never repost.
@@ -32,7 +32,7 @@ Written December 26, 2026, for the next agent. It replaces the old chat, so you 
 
 - **Pushing to `main`** publishes the website at once. Commit to a working branch until he says yes.
 - **Changing a rule** (`RULES_VERSION`) splits the leaderboards between the website and the app, and needs a new app version.
-- Anything sent to Google, Firebase or Reddit. He does those steps himself, so give him the exact text and clicks.
+- Anything sent to Google, Firebase or Reddit. For the Play Console he prefers that Claude clicks, in the Claude app's built-in browser, and asks before sending.
 
 ## Working with Mark
 

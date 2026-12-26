@@ -1,5 +1,5 @@
 APP NAME (30 of 30 characters)
-Bright Freight: Beam Roguelike
+Bright Freight: Beam Roguelite
 
 SHORT DESCRIPTION (79 of 80)
 Рогалик о свете: направьте фару паровоза на ящики и верните огни Длинной линии.

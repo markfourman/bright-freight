@@ -130,23 +130,100 @@ export const TUNES = {
     a: "D5 . . D5 . F5 D5 . | A5 . G#5 A5 . F5 . . | Bb4 . . D5 F5 . Ab5 . | G5 . E5 . C#5 . A4 .",
     b: "Bb5 . G5 . D5 . G5 Bb5 | A5 . F5 . D5 . F5 . | E5 . G5 . C#5 . E5 . | D5 . A4 . D5 - . .",
     c: "Db6 - - . Bb5 . G5 . | C6 - - . A5 . F#5 . | G5 . Bb5 . Db6 . Eb6 . | E6 . C#6 . A5 . G5 ." } },
+  // More tunes for each place, so a run never sounds like the last one. SETS says which belong together.
+  title2: { bpm: 118, style: "stride", key: 70, scale: MAJ, leads: ["trumpet", "piano", "clarinet"], chords: { a: "Bb6 G7 Cm6 F7", b: "Bb6/Bb7 Eb6/Ebm6 Bb6/F7 Bb6", c: "D7 G7 C7 F7" }, tune: {
+    a: "F5 . D5 Bb4 . D5 F5 . | B4 . D5 F5 . G5 F5 . | Eb5 . C5 G4 . C5 Eb5 . | A4 . C5 Eb5 . F5 G5 .",
+    b: "F5 . D5 . Ab5 . F5 . | G5 . Eb5 . Gb5 . Eb5 . | D5 . Bb4 . C5 . A4 . | Bb4 - . F5 Bb4 - . .",
+    c: "F#5 . . A5 F#5 . D5 . | F5 . . G5 D5 . B4 . | E5 . . G5 E5 . C5 . | Eb5 . F5 . A5 . C5 ." } },
+  dock3: { bpm: 126, style: "charleston", add: "brass", key: 63, scale: MAJ, leads: ["piano", "clarinet", "trumpet"], chords: { a: "Eb6 Eb6 F7 Bb7", b: "Eb6/Eb7 Ab6/Ao Eb6/Bb7 Eb6", c: "Ab6 Eb6 F7 Bb7" }, tune: {
+    a: "G4 . Bb4 C5 Eb5 . C5 . | Bb4 . G4 . C5 - Bb4 . | A4 . C5 Eb5 F5 . Eb5 . | D5 . F5 . Ab5 F5 D5 .",
+    b: "G5 . Eb5 . Bb4 . Db5 . | C5 . Eb5 . F#5 . Eb5 C5 | Bb4 . G4 . F4 . Ab4 . | Eb5 . . Bb4 Eb5 - . .",
+    c: "C5 . . Eb5 Ab5 . Eb5 . | Bb4 . . Eb5 G5 . Eb5 . | A4 C5 . Eb5 G5 . F5 . | F5 - D5 . Bb4 . D5 ." } },
+  yard3: { bpm: 118, style: "stride", add: "banjo", key: 67, scale: MIN, leads: ["trumpet", "vibes", "clarinet"], chords: { a: "Gm6 Cm6 D7 Gm6", b: "Cm6 Gm6 A7 D7", c: "Eb7 D7 Eb7 D7" }, tune: {
+    a: "G4 . Bb4 D5 . Bb4 G4 . | Eb5 . D5 C5 . A4 . . | F#4 . A4 C5 . . D5 C5 | Bb4 . A4 . G4 - . .",
+    b: "C5 . Eb5 . G5 . Eb5 C5 | Bb4 . D5 . G5 - . . | C#5 . E5 . G5 . E5 . | F#5 . D5 . C5 . A4 .",
+    c: "G5 . . Eb5 . Db5 Bb4 . | A4 . . C5 . D5 F#5 . | Bb5 . G5 . Db5 . Eb5 . | D5 . C5 . A4 . F#4 ." } },
+  harbour3: { bpm: 134, style: "beach", add: "squeeze", key: 65, scale: MAJ, leads: ["clarinet", "vibes", "piano"], chords: { a: "F6 Gm6 C7 F6", b: "Bb6 F6 G7 C7", c: "Dm6 A7 Dm6 G7" }, tune: {
+    a: "C5 . A4 C5 F5 . . D5 | Bb4 . G4 Bb4 E5 . D5 . | G4 . Bb4 . C5 E5 . G5 | F5 . C5 . A4 - . .",
+    b: "D5 . F5 . Bb5 . F5 D5 | C5 . F5 . A5 - . . | B4 . D5 . F5 . G5 . | E5 . G5 . Bb5 . G5 E5",
+    c: "F5 . D5 . A4 . B4 D5 | C#5 . E5 . G5 - . . | A5 . F5 . D5 . F5 . | B4 . D5 F5 G5 . B4 ." } },
+  forge3: { bpm: 116, style: "forge", key: 62, scale: MIN, leads: ["clarinet", "trumpet", "piano"], chords: { a: "Dm Bb7 A7 Dm", b: "Gm6 Dm A7 Dm", c: "Bb7 A7 Bb7 A7" }, tune: {
+    a: "D4 . D4 F4 . A4 . D5 | Bb4 . Ab4 . F4 . D4 . | E4 . G4 . C#5 . A4 G4 | F4 . E4 . D4 . . .",
+    b: "G4 . Bb4 . D5 . E5 . | F5 . D5 . A4 - . . | C#5 . E5 . G5 . E5 C#5 | D5 . A4 . D5 - . .",
+    c: "F5 - - D5 . Bb4 . . | E5 - - C#5 . A4 . . | D5 . F5 . Ab5 . F5 . | G5 . E5 . C#5 . Bb4 ." } },
+  pass3: { bpm: 110, style: "stride", add: "bells", key: 69, scale: MIN, leads: ["clarinet", "vibes", "piano"], chords: { a: "Am6 E7 Am6 D7", b: "F7 E7 Am6/D7 Am6", c: "Dm6 Am6 B7 E7" }, tune: {
+    a: "E5 . A5 . E5 . C5 . | D5 . G#4 . B4 . D5 . | C5 . E5 . A5 - . . | F#5 . D5 . C5 . A4 .",
+    b: "A4 . C5 . Eb5 . F5 . | E5 . B4 . G#4 . B4 . | C5 . E5 . F#5 . D5 . | A4 - - . . E5 A5 .",
+    c: "F5 . . D5 A4 . . D5 | E5 . . C5 A4 . . . | D#5 . F#5 . A5 . F#5 . | G#5 . E5 . D5 . B4 ." } },
+  quarry3: { bpm: 116, style: "work", add: "harp", key: 67, scale: MAJ, leads: ["clarinet", "trumpet", "piano"], chords: { a: "G7 C7 G7 D7", b: "C7 G7 D7 G7", c: "E7 A7 D7 G7" }, tune: {
+    a: "B4 . D5 . F5 . D5 B4 | E5 . C5 . Bb4 . G4 . | D5 . B4 . G4 . B4 D5 | F#5 . D5 . C5 . A4 .",
+    b: "C5 . E5 . G5 . Bb5 . | B5 . G5 . D5 - . . | A4 . C5 . F#5 . D5 C5 | B4 . . D5 G4 - . .",
+    c: "G#4 . B4 . E5 . D5 . | C#5 . E5 . G5 . E5 . | F#5 . A5 . F#5 . C5 . | D5 . B4 . F5 . . ." } },
+  tunnel3: { bpm: 112, style: "beach", add: "saw", key: 66, scale: MIN, leads: ["clarinet", "vibes"], chords: { a: "F#m6 D7 C#7 F#m6", b: "Bm6 F#m6 C#7 F#m6", c: "D7 C#7 D7 C#7" }, tune: {
+    a: "C#5 . . A4 F#4 . . A4 | C5 . . A4 F#4 . . . | B4 . . G#4 F4 . G#4 B4 | A4 . F#4 . C#5 - . .",
+    b: "D5 . F#5 . B5 . G#5 . | A5 . F#5 . C#5 . . . | F5 . G#5 . B5 . G#5 F5 | F#5 . C#5 . A4 - . .",
+    c: "F#5 - - . D5 . C5 . | F5 - - . C#5 . B4 . | A5 . F#5 . D5 . C5 . | G#5 . F5 . C#5 . B4 ." } },
+  tower3: { bpm: 136, style: "clock", eighths: 7, key: 62, scale: MIN, leads: ["clarinet", "vibes", "piano"], chords: { a: "Dm6 A7 Dm6 A7", b: "Gm6 Dm6 A7 Dm6", c: "Bb7 A7 Bb7 A7" }, tune: {
+    a: "D5 . A4 . F4 . A4 | C#5 . A4 . G4 . E4 | D5 . F5 . A5 . F5 | E5 . C#5 . G4 . A4",
+    b: "Bb4 . D5 . G5 . E5 | F5 . D5 . A4 . F4 | E5 . G5 . C#5 . E5 | D5 . A4 . D4 . .",
+    c: "F5 - - . D5 . Bb4 | E5 - - . C#5 . A4 | Ab5 . F5 . D5 . F5 | G5 . E5 . C#5 . Bb4" } },
+  timber3: { bpm: 148, style: "charleston", add: "fiddle", key: 60, scale: MAJ, leads: ["piano", "trumpet", "clarinet"], chords: { a: "C6 F6 C6 G7", b: "C6/C7 F6/F#o C6/G7 C6", c: "A7 D7 G7 C6" }, tune: {
+    a: "G4 . C5 E5 . G5 E5 . | A5 . F5 C5 . A4 . . | E5 . G5 E5 . C5 G4 . | B4 . D5 F5 . D5 B4 .",
+    b: "E5 . G5 . Bb5 . G5 . | A5 . F5 . Eb5 . C5 . | G4 . C5 . D5 . F5 . | E5 . C5 . C5 - . .",
+    c: "C#5 . E5 . G5 . A5 . | F#5 . A5 . C6 . A5 . | B5 . G5 . F5 . D5 . | E5 . G5 . C5 - . ." } },
+  shop2: { bpm: 104, style: "soft", key: 65, scale: MAJ, leads: ["piano", "vibes"], chords: { a: "F6 D7 Gm6 C7", b: "F6/F7 Bb6/Bbm6 F6/C7 F6", c: "Am6 D7 G7 C7" }, tune: {
+    a: "A4 . . C5 D5 . C5 . | F#4 . . A4 C5 - . . | Bb4 . . D5 E5 . D5 . | Bb4 . G4 . E4 - . .",
+    b: "C5 . F5 . Eb5 . C5 . | D5 . F5 . Db5 . Bb4 . | A4 . C5 . G4 . E4 . | F4 - - . . . . .",
+    c: "E5 . C5 . A4 - . . | F#5 . D5 . C5 - . . | D5 . B4 . F4 - . . | E4 . G4 . Bb4 . C5 ." } },
+  shop3: { bpm: 92, style: "beach", key: 67, scale: MAJ, leads: ["vibes", "clarinet"], chords: { a: "G6 Am6 D7 G6", b: "C6 G6 A7 D7", c: "E7 Am6 D7 G6" }, tune: {
+    a: "D5 . B4 . G4 . B4 D5 | E5 . C5 . A4 - . . | C5 . A4 . F#4 . A4 C5 | B4 . D5 . G5 - . .",
+    b: "E5 . G5 . C5 . E5 . | D5 . B4 . G4 - . . | C#5 . E5 . G5 . E5 . | F#5 . E5 . D5 . C5 .",
+    c: "B4 . G#4 . E5 . D5 . | C5 . E5 . A5 - . . | F#5 . D5 . A4 . C5 . | B4 - . D5 G4 - . ." } },
+  boss9b: { bpm: 198, style: "hot", key: 64, scale: MIN, leads: ["clarinet", "trumpet", "vibes"], chords: { a: "Em Em Am6 B7", b: "Am6 Em B7 Em", c: "C7 B7 C7 B7" }, tune: {
+    a: "E5 . B4 . G5 . E5 . | F#5 G5 . E5 B4 . G4 . | A4 . C5 . F#5 . E5 C5 | D#5 . B4 . A5 . F#5 .",
+    b: "C6 . A5 . E5 . A5 C6 | B5 . G5 . E5 . G5 . | A5 . F#5 . D#5 . F#5 . | E5 . . B4 E5 . . .",
+    c: "G5 - - . Bb5 . G5 E5 | F#5 - - . A5 . F#5 D#5 | C6 - . Bb5 G5 . E5 . | B5 . A5 . F#5 . D#5 ." } },
 };
 export const FORM = "ababccab";   // 32 bars, then round again with another player out front
+const FORMS = [FORM, "abccabab", "ccababab"];
+// The tunes that take turns. Area names have two ordinary orders to a run ("yard1", "yard2"), which never play the same tune.
+export const SETS = Object.fromEntries(["title", "shop", "boss9", "dock", "yard", "harbour", "forge", "pass", "quarry", "tunnel", "tower", "timber"].map(k => [k, Object.keys(TUNES).filter(i => new RegExp(`^${k}[1-9b]?$`).test(i))]));
+const mixed = (...a) => { let h = 2166136261; for (const c of a.join("|")) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };
+// What the band plays: the tune and the way it is played. The same salt and turn always give the same answer, so a run that is carried on sounds the same.
+// The map before a run is turn -1. up: steps higher or lower. fast: the tempo. lead: who starts. form: the order of the parts. salt: the solos. Without a salt the tune is played as written.
+export function pickTune(id, salt, turn = 0) {
+  if (salt === undefined || salt === null) return { song: id };
+  const two = /^([a-z]+)([12])$/.exec(id), base = two && SETS[two[1]] ? two[1] : id, set = SETS[base]; let song = id;
+  if (set) { const off = mixed(salt, base) % set.length; song = set[(off + (two ? +two[2] - 1 : turn + set.length)) % set.length]; }
+  const n = mixed(salt, song, turn); return { song, up: n % 5 - 2, fast: 0.96 + (n >>> 4) % 9 / 100, lead: (n >>> 8) % 3, form: (n >>> 11) % 3, salt: n };
+}
 export const bars = s => s.split("|").map(b => b.trim().split(/\s+/));
 export const chordsOf = (T, part, bar) => { const c = T.chords[part].split(" ")[bar].split("/").map(chord); return [c[0], c[1] || c[0]]; };
 const near = (p, low) => low + ((p - low) % 12 + 12) % 12;   // the first note of that name at or above low
 export const swingOf = T => T.style === "beach" || T.style === "jungle" || T.style === "clock" ? 0.5 : T.bpm > 180 ? 0.57 : 0.63;
 
+// From the second time round, the band leaves the written tune for eight bars and a player makes one up over the same chords.
+export const soloAt = (n, how) => how.salt !== undefined && n >= 32 && n % 32 < 8;
+const RIFFS = ["x.xxx.x.", "x..xx.xx", "xxx.x-..", ".xx.x.xx", "x-.xx.x.", "x.x.xxx.", "xx.xx-..", "x..xx-.x"];
+// Notes on the beat belong to the chord, the ones between are its neighbours, and the line moves in small steps.
+export function solo(T, part, seed) {
+  let s = mixed(seed, part), m = 72 + s % 5; const rnd = k => { s = mixed(s, k); return s % 1000 / 1000; }, size = T.eighths || 8, riffs = [Math.floor(rnd(1) * 8), Math.floor(rnd(2) * 8)];
+  return [0, 1, 2, 3].map(bar => { const cs = chordsOf(T, part, bar), riff = bar === 3 ? "x.x.x-.." : RIFFS[riffs[bar % 2]]; let up = rnd(3) < 0.5 ? 1 : -1;
+    return [...riff.slice(0, size)].map((c, k) => { if (c !== "x") return c; const h = cs[k < 4 ? 0 : 1], ok = k % 2 ? [...h.tones, 2, 9].filter(d => !(d === 9 && h.tones.includes(10))) : h.tones; if (m > 81) up = -1; if (m < 66) up = 1; else if (rnd(k) < 0.28) up = -up;
+      let q = m + up; for (let i = 0; i < 12 && !ok.includes(((q - h.root) % 12 + 12) % 12); i++) q += up; if (rnd(k + 9) < 0.2) for (q += up; !ok.includes(((q - h.root) % 12 + 12) % 12);) q += up; return m = Math.max(62, Math.min(86, q)) === q ? q : near(h.root, 67); }); });
+}
+
 // One bar as a list of [when in beats, instrument, note, length in beats, loudness]. hot: 0 calm to 3 wild.
-export function playBar(id, n, hot = 0) {
-  const T = TUNES[id], part = FORM[Math.floor(n / 4) % 8], round = Math.floor(n / 32), bar = n % 4, [c1, c2] = chordsOf(T, part, bar), ev = [], sw = swingOf(T);
+export function playBar(id, n, hot = 0, how = {}) {
+  const partAt = n => FORMS[how.salt === undefined ? 0 : (Math.floor(n / 32) + how.form) % 3][Math.floor(n / 4) % 8];
+  const T = TUNES[id], part = partAt(n), round = Math.floor(n / 32), bar = n % 4, [c1, c2] = chordsOf(T, part, bar), ev = [], sw = swingOf(T);
   const at = k => Math.floor(k / 2) + (k % 2 ? sw : 0), add = (k, i, note, len, v) => ev.push([at(k), i, note, len, v]);
-  const nextRoot = near(chordsOf(T, FORM[Math.floor((n + 1) / 4) % 8], (n + 1) % 4)[0].root, 36), of = k => k < 4 ? c1 : c2, low = c => near(c.root, 36), fifth = c => { const f = low(c) + c.tones[2]; return f > 45 ? f - 12 : f; };
+  const nextRoot = near(chordsOf(T, partAt(n + 1), (n + 1) % 4)[0].root, 36), of = k => k < 4 ? c1 : c2, low = c => near(c.root, 36), fifth = c => { const f = low(c) + c.tones[2]; return f > 45 ? f - 12 : f; };
   const comp = (k, len, v, inst = "keys") => { const c = of(k); for (const q of c.tones.slice(-3)) add(k, inst, near(c.root + q, 53), len, v); };
   const st = T.style, last = bar === 3, boss = id.startsWith("boss");
   // melody: the lead changes every phrase pair and every time round
-  const lead = T.leads[(Math.floor((n % 32) / 8) + round) % T.leads.length], line = bars(T.tune[part])[bar];
-  line.forEach((q, k) => { if (q === "." || q === "-") return; let h = 1; while (line[k + h] === "-") h++; const m = pitch(q); add(k, lead, m, h / 2 + (h > 1 ? 0.2 : 0.1), k % 4 === 0 ? 1 : 0.82); if (boss && hot >= 1 && k % 2 === 0) add(k, "brass", m - 12, h / 2, 0.6); });
+  const lead = T.leads[(Math.floor((n % 32) / 8) + round + (how.lead || 0)) % T.leads.length], line = soloAt(n, how) ? solo(T, part, how.salt + Math.floor(n / 4))[bar] : bars(T.tune[part])[bar];
+  line.forEach((q, k) => { if (q === "." || q === "-") return; let h = 1; while (line[k + h] === "-") h++; const m = typeof q === "number" ? q : pitch(q); add(k, lead, m, h / 2 + (h > 1 ? 0.2 : 0.1), k % 4 === 0 ? 1 : 0.82); if (boss && hot >= 1 && k % 2 === 0) add(k, "brass", m - 12, h / 2, 0.6); });
   // rhythm section
   const walk = () => { [low(c1), low(c1) + c1.tones[1], c1 === c2 ? fifth(c1) : low(c2), nextRoot + (n % 2 ? 1 : -1)].forEach((m, i) => add(i * 2, "bass", m, 0.9, i % 2 ? 0.85 : 1)); };
   if (st === "stride") { add(0, "tuba", low(c1), 0.8, 1); add(4, "tuba", c1 === c2 ? fifth(c1) : low(c2), 0.8, 0.9); comp(2, 0.35, 0.8); comp(6, 0.35, 0.8); for (const k of [2, 6]) add(k, "brush", 0, 0.2, 0.8); if (hot >= 1) for (const k of [1, 3, 5, 7]) add(k, "hat", 0, 0.1, 0.5); if (last) { add(6, "block", 84, 0.1, 0.8); add(7, "block", 79, 0.1, 0.8); } }

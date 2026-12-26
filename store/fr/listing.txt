@@ -1,8 +1,8 @@
 APP NAME (30 of 30 characters)
-Bright Freight: Beam Roguelike
+Bright Freight: Beam Roguelite
 
 SHORT DESCRIPTION (79 of 80)
-Un roguelike de lumière : déviez le phare d'un train, rallumez la Longue Ligne.
+Un roguelite de lumière : déviez le phare d'un train, rallumez la Longue Ligne.
 
 FULL DESCRIPTION (2210 of 4,000)
 La Grande Lampe s'est éteinte, et toute la Longue Ligne avec elle. Un seul train a encore son phare. Le vôtre.

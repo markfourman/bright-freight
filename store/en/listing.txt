@@ -1,8 +1,8 @@
 APP NAME (30 of 30 characters)
-Bright Freight: Beam Roguelike
+Bright Freight: Beam Roguelite
 
 SHORT DESCRIPTION (78 of 80)
-A light puzzle roguelike. Bend a train's headlight and win back the Long Line.
+A light puzzle roguelite. Bend a train's headlight and win back the Long Line.
 
 FULL DESCRIPTION (2060 of 4,000)
 The Great Lamp has gone dark, and the whole Long Line with it. One train still has its headlight. Yours.

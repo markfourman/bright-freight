@@ -6,7 +6,7 @@ Send these once the closed test is approved. Before sending, check that the link
 
 > Hi! I made a phone game called Bright Freight, and I need testers for Google Play.
 >
-> You aim a train's headlight through mirrors and lenses to light up crates. It's a one-thumb puzzle and roguelike with bosses and fireworks. It's free, with no ads and no purchases, and it works offline. You need an Android phone or tablet.
+> You aim a train's headlight through mirrors and lenses to light up crates. It's a one-thumb puzzle and roguelite with bosses and fireworks. It's free, with no ads and no purchases, and it works offline. You need an Android phone or tablet.
 >
 > How to join:
 > 1. Join this group with the Google account you use in the Play Store: https://groups.google.com/g/crossdockarcade
@@ -44,11 +44,11 @@ Few links and different words in each community, because repeated posts full of 
 
 ### Main post, for tester communities
 
-**Title:** Bright Freight: a light-bending puzzle roguelike for Android, looking for testers
+**Title:** Bright Freight: a light-bending puzzle roguelite for Android, looking for testers
 
 > Hi everyone! Bright Freight is my new Android game, and I'm looking for testers. It's open in 176 countries.
 >
-> It's a one-thumb puzzle and roguelike with a 1930s cartoon look. You place glass on a small board, then fire your train's headlight. The light bends through mirrors, lenses and prisms, and every crate it hits scores.
+> It's a one-thumb puzzle and roguelite with a 1930s cartoon look. You place glass on a small board, then fire your train's headlight. The light bends through mirrors, lenses and prisms, and every crate it hits scores.
 >
 > What's in it:
 >
@@ -72,9 +72,9 @@ Few links and different words in each community, because repeated posts full of 
 
 ### Second post, without links, for another community or if links aren't allowed
 
-**Title:** I made a roguelike where you bend a train's headlight through mirrors and prisms. Which part confuses you?
+**Title:** I made a roguelite where you bend a train's headlight through mirrors and prisms. Which part confuses you?
 
-> I've been building Bright Freight, a one-thumb puzzle roguelike for Android with a 1930s cartoon look, and I'd love honest feedback.
+> I've been building Bright Freight, a one-thumb puzzle roguelite for Android with a 1930s cartoon look, and I'd love honest feedback.
 >
 > Before each shot you put up to three pieces of glass on a 5 by 5 board and fire the headlight. Every crate the light hits adds to your score, and each bounce raises the multiplier. Between orders you buy stranger glass, remove weak pieces and pick your next stop. Bosses show their move first, so you can plan around it.
 >

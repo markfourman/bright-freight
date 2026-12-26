@@ -33,7 +33,7 @@ Play Console > **Home** > **Create app**.
 
 | Question | Answer |
 |---|---|
-| App name | `Bright Freight: Beam Roguelike` (1.0 was sent in as "Light Puzzle") |
+| App name | `Bright Freight: Beam Roguelite` (1.0 was sent in as "Light Puzzle") |
 | Package name, if asked | `io.github.markfourman.brightfreight` |
 | Default language | English (Canada) |
 | App or game | Game |
@@ -238,7 +238,7 @@ Open **Publishing overview**. If anything is still "in review", wait. Google say
 
 | What | Use |
 |---|---|
-| App name | `Bright Freight: Beam Roguelike` (30 of 30 characters) |
+| App name | `Bright Freight: Beam Roguelite` (30 of 30 characters) |
 | Short and full description | `store/en/listing.txt`. Replace the old text completely |
 | App icon | `store/icon-512.png` |
 | Feature graphic | No change |

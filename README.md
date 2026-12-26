@@ -1,6 +1,6 @@
 # Bright Freight
 
-Aim a train's headlight through glass, light up the crates and set off fireworks. A free one-thumb light puzzle and roguelike with no ads and no account, in English, French and Russian.
+Aim a train's headlight through glass, light up the crates and set off fireworks. A free one-thumb light puzzle and roguelite with no ads and no account, in English, French and Russian.
 
 **Play in your browser:** https://markfourman.github.io/bright-freight/
 

@@ -1,8 +1,8 @@
 // All sound is made in code: a small 1930s band (music.js has the tunes) and the effects.
-import { TUNES, playBar } from "./music.js";
+import { TUNES, playBar, pickTune } from "./music.js";
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 export class Sound {
-  constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7 }; this.id = "title"; this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
+  constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7 }; this.id = "title"; this.how = pickTune("title"); this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
   start() { // only after a tap, as browsers require
     if (this.ctx) { if (this.ctx.state !== "running" && !document.hidden) this.ctx.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -22,7 +22,8 @@ export class Sound {
   heart(at) { for (const [d, v] of [[0, 1], [0.24, 0.7]]) { const o = this.tone(this.sfx, 118, at + d, 0.2, 0.62 * v, "sine", 0.006); o.frequency.exponentialRampToValueAtTime(46, at + d + 0.13); this.hiss(this.sfx, at + d, 0.05, 0.07 * v, 260, 0.8); } }
   sleep(off) { if (!this.ctx) return; off ? this.ctx.suspend() : this.ctx.resume().catch(() => { }); }
   // Picks the tune. rage: the boss is under half health, so the band speeds up and climbs a step.
-  tune(id, rage = false) { if (this.id !== id) { this.id = id; this.bar = 0; this.queue = []; this.next = this.ctx ? this.ctx.currentTime + 0.12 : 0; } this.rage = rage; }
+  // salt: one number for the whole run, so every run has its own tunes. turn: counts up, so the shop's change during a run.
+  tune(id, rage = false, salt, turn) { const how = pickTune(id, salt, turn); if (this.id !== id || this.how.song !== how.song || this.how.salt !== how.salt) { this.id = id; this.how = how; this.bar = 0; this.queue = []; this.next = this.ctx ? this.ctx.currentTime + 0.12 : 0; } this.rage = rage; }
   rest(sec) { if (this.ctx) { this.queue = []; this.bar = 0; this.next = this.ctx.currentTime + sec; } }   // the band waits, so a fanfare can be heard
   music(on) { if (on && !this.playing) { this.next = (this.ctx?.currentTime || 0) + 0.1; this.bar = 0; this.queue = []; } this.playing = on; }
   tone(out, f, at, len, vol, type = "sine", att = 0.005, echo = 0) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(0.0004, at + len); o.connect(g); g.connect(out); if (echo) { const e = c.createGain(); e.gain.value = echo; g.connect(e); e.connect(this.echo); } o.start(at); o.stop(at + len + 0.02); return o; }
@@ -34,7 +35,7 @@ export class Sound {
     this.fill(c.currentTime + 0.2);
     while (this.queue.length && this.queue[0][0] < c.currentTime + 0.2) { const [at, ...e] = this.queue.shift(); if (at > c.currentTime - 0.08) this.band(Math.max(at, c.currentTime), ...e); }
   }
-  fill(until) { while (this.next < until) { const beat = 60 / (TUNES[this.id].bpm * (this.rage ? 1.07 : 1)); for (const [k, i, n, l, v] of playBar(this.id, this.bar, this.rage ? 3 : this.heat)) this.queue.push([this.next + k * beat, i, n + (this.rage ? 1 : 0), l * beat, v]); this.bar++; this.next += beat * (TUNES[this.id].eighths || 8) / 2; } }
+  fill(until) { while (this.next < until) { const { song, fast = 1, up = 0 } = this.how, beat = 60 / (TUNES[song].bpm * fast * (this.rage ? 1.07 : 1)); for (const [k, i, n, l, v] of playBar(song, this.bar, this.rage ? 3 : this.heat, this.how)) this.queue.push([this.next + k * beat, i, n + up + (this.rage ? 1 : 0), l * beat, v]); this.bar++; this.next += beat * (TUNES[song].eighths || 8) / 2; } }
   // The players. Each is one or two simple waves shaped to suggest the instrument.
   voice(f, at, len, vol, type, cut, { att = 0.01, end = cut * 0.6, q = 1, vib = 0, bend = 0, detune = 0, kind = "lowpass" } = {}) {
     const c = this.ctx, g = c.createGain(), l = c.createBiquadFilter(), hold = Math.max(att + 0.01, len * 0.8); l.type = kind; l.Q.value = q; l.frequency.setValueAtTime(cut, at); l.frequency.linearRampToValueAtTime(end, at + len);
@@ -73,7 +74,7 @@ export class Sound {
     }
   }
   // Every hit is the next note of the place's own scale, so each shot writes a short tune.
-  note(i, kind) { if (!this.ctx || this.vol.sound <= 0) return; const P = TUNES[this.id], k = i % 15, f = midi((P.key > 65 ? P.key - 12 : P.key) + 12 + (this.rage ? 1 : 0) + P.scale[k % 5] + 12 * Math.floor(k / 5)), at = this.ctx.currentTime; if (kind === "crate") { this.tone(this.sfx, f, at, 0.7, 0.26, "triangle", 0.003, 0.6); this.tone(this.sfx, f * 2.01, at, 0.35, 0.1, "sine", 0.002, 0.4); } else { this.tone(this.sfx, f * 2, at, 0.5, 0.16, "sine", 0.002, 0.7); this.tone(this.sfx, f * 5.4, at, 0.12, 0.04); } }
+  note(i, kind) { if (!this.ctx || this.vol.sound <= 0) return; const P = TUNES[this.how.song], k = i % 15, f = midi((P.key > 65 ? P.key - 12 : P.key) + 12 + (this.how.up || 0) + (this.rage ? 1 : 0) + P.scale[k % 5] + 12 * Math.floor(k / 5)), at = this.ctx.currentTime; if (kind === "crate") { this.tone(this.sfx, f, at, 0.7, 0.26, "triangle", 0.003, 0.6); this.tone(this.sfx, f * 2.01, at, 0.35, 0.1, "sine", 0.002, 0.4); } else { this.tone(this.sfx, f * 2, at, 0.5, 0.16, "sine", 0.002, 0.7); this.tone(this.sfx, f * 5.4, at, 0.12, 0.04); } }
   play(name, power = 1) {
     if (!this.ctx || this.vol.sound <= 0) return; const at = this.ctx.currentTime, s = this.sfx, T = (f, d, l, v, ty) => this.tone(s, f, at + d, l, v, ty);
     if (name === "tap") T(660, 0, 0.06, 0.1, "triangle"); else if (name === "place") { T(520, 0, 0.12, 0.2, "triangle"); T(1560, 0.01, 0.16, 0.08); } else if (name === "turn") { T(780, 0, 0.07, 0.14, "triangle"); T(980, 0.05, 0.08, 0.12, "triangle"); }

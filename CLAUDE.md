@@ -1,8 +1,8 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.2 (rules 12) is on the website since December 26, 2026.** On Google Play, 1.2 (version code 3) was in review for the closed test on that day, and testers have 1.0 (rules 10) until it is approved; 1.1 was never sent. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
+**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** 1.3 (version code 4, same rules) is being prepared: `docs/V1.3.md`. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
-`PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. The full title is **Bright Freight: Beam Roguelike** from 1.1 on, chosen by Mark in December 2026 (1.0 was "Light Puzzle"). It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
+`PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight** (Mark looked at it again on December 26, 2026, and kept it). The full title is **Bright Freight: Beam Roguelite** from 1.3 on (1.1 and 1.2 said "Roguelike", 1.0 "Light Puzzle"). Things carry over between runs, so it is a roguelite. It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
 ## Rules that must hold
 
@@ -62,6 +62,7 @@
 - What a beast does to permits and cards shows on them: a web over a muted permit (`permit` in `main.js`), a flame on a burnt card. Burnt cards stay in the hand as `.card.held`.
 - At a fork, both ways and the beast's trick must fit without scrolling on every phone (tested). `snug` shrinks the pictures to make room.
 - `tied` in `text.js` keeps French and Russian signs and units on the same line as their number. In code that puts a colon after a word, use `C()`.
+- Every run mixes its own music. Always play through `tune` in `main.js`, never `snd.tune` directly, except for the tutorial and the opening, which play a tune as written. `pickTune` in `music.js` turns the run's seed into a tune, key, tempo, first player, order of parts and solos; a run carried on must sound the same. The two ordinary orders in an area never share a tune, and three shops in a row have three. From the second time round, eight bars are a made-up solo (tested to fit the chords). A new tune joins by its name: `yard4` is found by `SETS` (up to 9), but `pickTune` only asks for slots 1 and 2.
 - Never put code after a `//` comment on the same line. It once hid the tutorial's arrow.
 - The game open twice: the tab played last wins, and the other goes to the title (`storage` in `main.js`).
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
@@ -96,7 +97,7 @@
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces; backgrounds; fireworks |
 | `src/train.js` | The train, from the side and from above, in separate parts. `PAINTED` swaps a part for a painted picture |
 | `src/drama.js` | The story's pictures and the boss's entrance |
-| `src/music.js` | The tunes: short original pieces in 1930s styles, as plain data. Each area has two, a boss tune and its own instrument (`add`); the Clock Tower is in 7/8 (`eighths`) |
+| `src/music.js` | The tunes: short original pieces in 1930s styles, as plain data. Each area has three, a boss tune and its own instrument (`add`); the Clock Tower is in 7/8 (`eighths`) |
 | `src/sound.js` | Plays the band and the effects, all made in code |
 | `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build copies them to `pics/`, with a name that changes when the picture does |
 | `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
