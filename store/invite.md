@@ -38,7 +38,7 @@ A fluent reader has not checked the Russian.
 
 ## Reddit post
 
-Pictures: `reddit-2160.jpg` for one post and `reddit-3d.jpg` for the other. Both show version 1.2, so post them once the closed test has 1.2. Read the rules of each community first, as many limit posts about your own work or ask for AI-made art to be labelled. Never ask people to post their email address in public.
+Pictures: `reddit-2160.jpg` for one post and `reddit-3d.jpg` for the other. The square one has the 1.3 logo; the 3D one still says "Roguelike". Read the rules of each community first, as many limit posts about your own work or ask for AI-made art to be labelled. Never ask people to post their email address in public.
 
 Few links and different words in each community, because repeated posts full of links are often taken for spam. If a post disappears, message the moderators; don't post it again.
 
@@ -83,6 +83,26 @@ Few links and different words in each community, because repeated posts full of 
 > It's free, with no ads and no purchases, and it's in closed testing in 176 countries. If you'd like to try it, leave a comment and I'll reply with how to join.
 >
 > I'd most like to know: was the first order clear, and did you want a second run?
+
+### 1.3 post, about the music and the browser version
+
+For communities about roguelites or indie games that allow posts about your own work. Picture: `reddit-2160.jpg`.
+
+**Title:** My train roguelite now mixes its own 1930s soundtrack for every run
+
+> Bright Freight is a one-thumb puzzle roguelite. You place mirrors, lenses and prisms on a 5 by 5 board, then fire your train's headlight through them to light up crates.
+>
+> The new version has 47 original tunes, all made in code, from fast 1930s swing for the bosses to slow ballads that sound like an old radio in the shop. Each run picks its own tunes, keys and solos, so two runs shouldn't sound the same.
+>
+> It's free, with no ads and no sign-up, and it plays in your browser: https://markfourman.github.io/bright-freight/
+>
+> The art was made with AI tools, and I wrote the game with Claude.
+>
+> Does the music fit, or does it get in the way? And which boss beat you?
+
+### Short comment for the tester post that is already up
+
+> Version 1.3 is on its way to testers: every run now mixes its own 1930s soundtrack, and the Long Tunnel has a new look. The Play Store will update it for you. Thanks for staying in!
 
 ### Reply for anyone who asks how to join
 
