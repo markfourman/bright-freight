@@ -6,7 +6,7 @@ on:
   push:
     tags: ["v*"]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,8 +18,8 @@ jobs:
       - name: Build
         working-directory: android
         run: ./gradlew --no-daemon bundleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bright-freight-unsigned
-          path: android/app/build/outputs/bundle/release/*.aab
-          retention-days: 7
+      # A draft release can only be seen by the owner. Delete it once the signed app is on Google Play.
+      - name: Hand over as a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "unsigned-${{ github.run_number }}" android/app/build/outputs/bundle/release/*.aab --draft --target "$GITHUB_SHA" --title "Unsigned app, build ${{ github.run_number }}" --notes "For signing only. Google Play does not accept it as it is."
