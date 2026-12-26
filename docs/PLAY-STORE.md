@@ -1,6 +1,6 @@
 # Putting Bright Freight on Google Play
 
-Every step in order, with the text to paste. Parts A and B set up version 1.0, which is in closed testing. **To send version 1.1, go to "Updating to version 1.1" near the end.**
+Every step in order, with the text to paste. Parts A and B set up version 1.0, which is in closed testing. **To send version 1.2, go to "Updating to version 1.2" near the end.** It replaces 1.1, which never has to be sent.
 
 **⚠ marks an answer to check**, because Google's wording or rules leave room for doubt. Button names can differ a little from what you see, as Google changes the Play Console often.
 
@@ -215,20 +215,20 @@ Tick these three types, and nothing else:
 
 ---
 
-## Updating to version 1.1
+## Updating to version 1.2
 
-You need `bright-freight-1.1.0.aab` (version code 2, sent to you in the chat) and the pictures in `store/`.
+You need `bright-freight-1.2.0.aab` (version code 3, sent to you in the chat) and the pictures in `store/`.
 
 ### 1. Wait until the 1.0 review is finished
 
 Open **Publishing overview**. If anything is still "in review", wait. Google says a change sent during a review can put the app at the back of the queue (Google, n.d.-g). Once 1.0 is approved, testers can join, and their 14 days start.
 
-### 2. Upload 1.1 to the closed test
+### 2. Upload 1.2 to the closed test
 
 1. **Test and release** > **Testing** > **Closed testing** > **Manage track** on your current track. Don't create a new track, or testers would have to join again.
 2. **Create new release**.
-3. Upload `bright-freight-1.1.0.aab`. Version 1 (1.0.0) should show as no longer included. That is correct.
-4. Release name: `1.1.0`
+3. Upload `bright-freight-1.2.0.aab`. Version 1 (1.0.0) should show as no longer included. That is correct.
+4. Release name: `1.2.0`
 5. Release notes: below. The tags must match the languages of your store page, so leave out the ones you don't use.
 6. **Next** > check for errors > **Save**. Warnings don't block a release; errors do (Google, n.d.-h).
 
@@ -246,7 +246,7 @@ Open **Publishing overview**. If anything is still "in review", wait. Google say
 | Tablet screenshots, 7-inch and 10-inch | Delete the old ones, then add the five from `store/en/tablet` to both |
 | Unfolded phones, if shown | The four from `store/en/unfolded` |
 
-**Save**. The package name, privacy policy, data safety, content rating and target age stay the same. Version 1.1 collects nothing new.
+**Save**. The package name, privacy policy, data safety, content rating and target age stay the same. Version 1.2 collects nothing new.
 
 ### 4. Send both together
 
@@ -254,7 +254,7 @@ Open **Publishing overview**. If anything is still "in review", wait. Google say
 
 ### 5. On the day Google approves it
 
-- The website already runs 1.1, so the app and the website share leaderboards again from this day.
+- The website should already run 1.2, so the app and the website share leaderboards again from this day.
 - Testers do nothing. The Play Store updates the app for them (Google, n.d.-b), and their lamp parts and bests stay. An unfinished run carries on, but doesn't count for the leaderboards. Old challenge codes stop working.
 - The Firebase rules don't change.
 - ⚠ Google's page doesn't say whether an update restarts the 14 days. It does encourage fixing problems during the test, and it counts how long testers stay opted in (Google, n.d.-a). Watch the count on your **Dashboard** after the update.
@@ -265,13 +265,13 @@ Open **Publishing overview**. If anything is still "in review", wait. Google say
 
 ```
 <en-CA>
-A longer line: runs of fifteen orders through five of eight areas, all open from the start. Win lamp parts from bosses, choose your way at every fork, polish your glass, and open new engines, glass and permits as you travel. Smoother boss entrances.
+A longer line: runs of fifteen orders through five of nine areas, all open from the start. Eleven bosses, eight beasts that block the track, an album and medals to fill, new engines, glass and permits, a new home screen, and buttons you can feel.
 </en-CA>
 <fr-CA>
-Une ligne plus longue : des parties de quinze commandes à travers cinq zones sur huit, toutes ouvertes dès le début. Gagnez les pièces des boss, choisissez votre voie, polissez vos verres et débloquez locomotives, verres et permis en roulant.
+Une ligne plus longue : des parties de quinze commandes à travers cinq zones sur neuf, toutes ouvertes dès le début. Onze boss, huit bêtes qui bloquent la voie, un album et des médailles, de nouvelles locomotives, de nouveaux verres et permis, un nouvel écran d'accueil et des boutons en relief.
 </fr-CA>
 <ru-RU>
-Линия стала длиннее: поездки по пятнадцать заказов через пять мест из восьми, и все открыты с самого начала. Забирайте детали лампы у боссов, выбирайте путь на развилках, полируйте стёкла и открывайте новые паровозы, стёкла и допуски.
+Линия стала длиннее: поездки по пятнадцать заказов через пять мест из девяти, и все открыты с самого начала. Одиннадцать боссов, восемь зверей на путях, альбом и медали, новые паровозы, стёкла и допуски, новый главный экран и объёмные кнопки.
 </ru-RU>
 ```
 

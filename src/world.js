@@ -1,12 +1,12 @@
-// The map of the Long Line, and what the player keeps between runs: lamp parts found, areas relit, dangers met, how far they have travelled and how hard a ride they have opened.
+// The map of the Long Line, and what the player keeps between runs: who they have met and beaten, medals, lamp parts found, areas relit, dangers met, how far they have travelled and how hard a ride they have opened.
 import * as R from "./rules.js"; import * as T from "./train.js"; import { store, record, goodWorld } from "./save.js"; import { t } from "./text.js"; import { pic } from "./pics.js"; import { rr, INK } from "./draw.js";
 import mapPic from "./art/scenes/map.webp"; export { mapPic };
 export const world = () => goodWorld(record("world"), record("stats"));
 export const saveWorld = w => store.set("world", w);
 
 // Where each area is on the painting (x, y and size as shares of its width and height), and where its label goes. Sideways, the painting is as wide as its frame and slides up and down.
-const SPOT = { warehouse: [0.55, 0.875, 0.34], yard: [0.27, 0.66, 0.32], harbour: [0.82, 0.63, 0.32], forge: [0.2, 0.37, 0.3], pass: [0.74, 0.43, 0.3], tower: [0.5, 0.14, 0.32], quarry: [0.52, 0.255, 0.24], tunnel: [0.82, 0.325, 0.24] };
-const TALL = { warehouse: [50, 88], yard: [27, 65], harbour: [74, 62], forge: [26, 40], pass: [75, 44], tower: [50, 13], quarry: [29, 26.5], tunnel: [75, 30] };
+const SPOT = { warehouse: [0.48, 0.875, 0.34], yard: [0.27, 0.66, 0.32], harbour: [0.82, 0.63, 0.32], forge: [0.2, 0.37, 0.3], pass: [0.74, 0.43, 0.3], tower: [0.5, 0.14, 0.32], quarry: [0.52, 0.255, 0.24], tunnel: [0.82, 0.325, 0.24], timber: [0.88, 0.925, 0.2] };
+const TALL = { warehouse: [33, 86], yard: [27, 65], harbour: [74, 62], forge: [26, 40], pass: [75, 44], tower: [50, 13], quarry: [29, 26.5], tunnel: [75, 30], timber: [80, 93] };
 
 // view: { lit, route, ways, at }. ways: the areas that can be chosen now. at: the one being looked at.
 export function mapHtml(v, badge) {
@@ -25,7 +25,7 @@ function copy(a) { const c = document.createElement("canvas"); c.width = a.width
 // Draws the painting: grey and dark where no lamp burns, in full colour where one does. pop: 0 to 1 while an area lights up.
 export function drawMap(v, pop = {}) {
   const frame = document.getElementById("line"); if (!frame) return; const box = frame.firstChild, side = innerWidth > innerHeight; box.style.height = side ? Math.round(frame.clientWidth * 1344 / 756) + "px" : "100%"; const k = Math.min(2, devicePixelRatio || 1), W = box.clientWidth, H = box.clientHeight, c = box.firstChild, x = c.getContext("2d"), im = pic(mapPic), at = TALL; if (!W || !H) return;
-  c.width = W * k; c.height = H * k; for (const b of box.querySelectorAll(".stop")) { const [l, q] = at[b.dataset.stop]; b.style.left = l + "%"; b.style.top = q + "%"; }
+  c.width = W * k; c.height = H * k; for (const b of box.querySelectorAll(".stop")) { const [l, q] = at[b.dataset.stop]; const n = b.offsetWidth / 2 + 5; b.style.left = Math.max(n, Math.min(W - n, l * W / 100)) + "px"; b.style.top = q + "%"; }   // a long name near the edge moves in, so none of it is cut off
   const much = a => pop[a] ?? (v.lit.includes(a) ? 1 : 0.42); x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = "#141a2c"; x.fillRect(0, 0, W, H); x.lineCap = "round"; x.lineJoin = "round";
   const path = pts => { x.beginPath(); pts.forEach(([X, Y], i) => { if (!i) return x.moveTo(X, Y); const [p, q] = pts[i - 1]; x.bezierCurveTo(p, (q + Y) / 2, X, (q + Y) / 2, X, Y); }); }, rail = (pts, col, w, dash) => { path(pts); x.lineWidth = w + 4; x.strokeStyle = INK; x.stroke(); path(pts); x.lineWidth = w; x.strokeStyle = col; if (dash) x.setLineDash([w * 1.4, w * 1.6]); x.stroke(); x.setLineDash([]); };
   if (!im) return; const s = Math.min(Math.max(W / im.naturalWidth, 0), H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s, X = (W - w) / 2, cover = Math.max(W / im.naturalWidth, H / im.naturalHeight);

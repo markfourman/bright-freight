@@ -13,7 +13,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 3. Lit crates ship out onto the waiting wagons, and as many new ones drop in elsewhere. Your glass stays, so move it for the next shot.
 4. Beat the target within 3 shots and the train leaves under the fireworks.
 5. Spend your coins on stranger glass and permits that bend the rules. Every third order is a boss.
-6. Pick your route. Each area ends with a boss who gives up his lamp part, so the way you go decides what your train becomes. A full run is 15 orders through five of the eight areas, with Director Clockwork at the end.
+6. Pick your route. Each area ends with a boss who gives up his lamp part, so the way you go decides what your train becomes. A full run is 15 orders through five of the nine areas, with Director Clockwork at the end.
 7. Win or lose, every order you ship moves you along the Long Line and opens something new: glass, permits, engines.
 
 ## What it does
@@ -21,10 +21,11 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - A short tutorial, one tap at a time, with a practice order if you want one
 - Two rides: **Normal**, and **Relaxed** with lower targets and the same story and ending
 - A short, skippable story: the Great Lamp has gone dark, and yours is the last headlight on the Long Line
-- Eight areas, each with its own danger, and ten bosses who announce every move and get angry at half health
-- Forks in the line: a rush order for a permit, the workshop to polish your glass, or someone on the platform with an offer
-- Seven lamp parts to win from bosses. One you have won before can ride along from the start
-- Four engines with their own starting glass, 16 kinds of glass and 16 permits
+- Nine areas, each with its own danger, and eleven bosses who announce every move and get angry at half health
+- Forks in the line: fight one of eight beasts for a permit, or take the quiet way to polish your glass or meet someone on the platform
+- An album that fills with every boss and beast you beat, and 16 medals to earn
+- Eight lamp parts to win from bosses. One you have won before can ride along from the start
+- Six engines with their own starting glass, 17 kinds of glass and 18 permits
 - Six harder Timetables for players who have beaten the Director
 - After a loss: how close you were, and a tip worked out from that run
 - Works in portrait and landscape, left or right handed: tap to place, or drag a piece that floats clear of your thumb
@@ -32,7 +33,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - Saves after every move, and works offline after the first visit
 - A daily run that is the same for everyone, and challenge codes so a friend can play your exact boards
 - Shapes and line patterns for each colour, bigger text, light menus, less flashing, less motion and a battery saver
-- Fireworks, crates, glass, music and sounds are all made in code. The cover, bosses and backgrounds were made with Google Gemini.
+- Fireworks, crates, glass, music and sounds are all made in code. The title picture, bosses, beasts and backgrounds were made with Google Gemini.
 
 Leaderboards (daily best and all-time best) are optional: nothing is sent until you tap **Add my scores**. They run on Firebase with the rules in `firebase-rules.json`.
 

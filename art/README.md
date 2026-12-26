@@ -12,19 +12,21 @@ Made by Mark with Google Gemini, kept at full size. Smaller copies used by the g
 | `screen-map` | In the game: the map (`src/world.js`). The names are real text |
 | `story-6-ending` | In the game: only after the Director is beaten |
 | `baron-brick`, with `-angry` and `-friendly` | In the game: the Old Quarry's boss |
-| `area-old-quarry`, `area-long-tunnel` | In the game, but **placeholders**: made in code from the painted areas, until Mark has painted ones. Prompts are below |
+| `area-long-tunnel` | In the game, but still made in code from the painted areas. The prompt is below |
+| `area-old-quarry`, `area-timber-camp` | In the game from version 1.2, from Mark's second set of Gemini pictures. The middle was darkened for the board |
+| `old-timber`, with `-angry` and `-friendly` | In the game: the Timber Camp's boss |
+| `beast-` (eight pictures) | In the game: the beasts at the forks. Their angry look is drawn in code, and beaten they leave instead of making friends |
+| `title`, `logo` | In the game: the home screen. The same name, as painted letters |
+| `icon-watch`, `icon-tools`, `icon-prism`, `icon-lantern` | In the game: the four small buttons on the home screen |
+| `story-7-station` | In the game: the last picture of the ending, and the top of the album once the Director is beaten |
 | `icon.jpg` | The app icon from version 1.1, made by Mark with Gemini. The store and web icons are its 800-pixel square from (112, 130); the maskable icon is the whole picture; the Android one is padded so 860 pixels show |
 | `story-1` to `story-5` | In the game: the six-picture opening. `story-2b` is the second picture and `story-2` the third. `story-3` had a cream border, cropped off in the game's copy |
 
 Runaway Ray keeps his smaller first picture on purpose; his angry look is drawn in code. `store/play-banner-1024x500.png` is for the Play Store page only.
 
-## Prompts for the two new areas
+## Prompt for the Long Tunnel
 
-For Gemini, one at a time. Upright, 9:16, at the largest size offered. Attach `area-night-yard` as the style example. Keep the middle dark and calm, because the board sits there. No text, letters or numbers anywhere.
-
-**Old Quarry** (save as `area-old-quarry`):
-
-> Background painting for a mobile game, 1930s cartoon poster style with ink outlines and painted shading, matching the attached picture. An abandoned stone quarry at night: tall cut cliffs in steps on both sides, a leaning wooden crane, mine carts on a narrow track, loose boulders balanced on ledges, dust in the lamplight. Two warm brass lanterns, one on each side. Rust, sandstone and deep blue shadow. The middle of the picture is dark, simple and nearly empty. No people, no text.
+For Gemini. Upright, 9:16, at the largest size offered. Attach `area-night-yard` as the style example. Keep the middle dark and calm, because the board sits there. No text, letters or numbers anywhere.
 
 **Long Tunnel** (save as `area-long-tunnel`):
 

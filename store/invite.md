@@ -44,7 +44,7 @@ Read the rules of each community first, as many limit posts about your own work.
 
 > Bright Freight is a one-thumb light puzzle and roguelike with a 1930s cartoon look. The Great Lamp has gone dark, and your train has the last headlight on the line.
 >
-> **How it plays:** place up to three pieces of glass on a 5 by 5 board, then fire. The light bends through mirrors, lenses and prisms, and every crate it touches scores. The lit crates ship out, new ones drop in, and you have three shots to beat the target. Between orders you buy stranger glass and choose your route through five of eight areas. Every third order is a boss who tells you his next move before you place anything.
+> **How it plays:** place up to three pieces of glass on a 5 by 5 board, then fire. The light bends through mirrors, lenses and prisms, and every crate it touches scores. The lit crates ship out, new ones drop in, and you have three shots to beat the target. Between orders you buy stranger glass and choose your route through five of nine areas. Every third order is a boss who tells you his next move before you place anything.
 >
 > It's free, with no ads, no purchases and no account. It works offline, upright or sideways, in English, French and Russian.
 >

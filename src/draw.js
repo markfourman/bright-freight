@@ -17,7 +17,7 @@ export function sign(x, c, X, Y, r, fill = true) {
 }
 
 /* ---------- Glass ---------- */
-const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90], flare: [255, 130, 70], signal: [240, 96, 96], weigh: [200, 190, 160], dye: [240, 170, 210] };
+const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90], flare: [255, 130, 70], signal: [240, 96, 96], weigh: [200, 190, 160], dye: [240, 170, 210], lantern: [255, 208, 110] };
 export const tintOf = id => TINT[id.replace("+", "")];
 export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0, up = false } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
   if (id.endsWith("+")) { id = id.slice(0, -1); up = true; }   // polished: a gold rim and a star
@@ -84,6 +84,9 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
   } else if (id === "dye") {   // a paint pot with three drips
     x.lineWidth = 6 * u; x.strokeStyle = INK; rr(x, -21 * u, -10 * u, 42 * u, 35 * u, 6 * u); x.stroke(); x.fillStyle = "#e9e2d2"; x.fill(); x.beginPath(); x.ellipse(0, -10 * u, 21 * u, 8 * u, 0, 0, TAU); x.stroke(); x.fillStyle = rgba("b"); x.fill(); x.lineWidth = 4 * u; x.strokeStyle = ink; x.beginPath(); x.arc(0, -11 * u, 19 * u, Math.PI * 1.05, -0.05 * Math.PI); inked(4); x.stroke();
     ["r", "g", "b"].forEach((c, k) => { x.fillStyle = rgba(c); x.strokeStyle = INK; x.lineWidth = 4 * u; const X0 = (k - 1) * 13 * u; sign(x, c, X0, 10 * u, 6.5 * u, false); sign(x, c, X0, 10 * u, 6.5 * u); });
+  } else if (id === "lantern") {   // a lantern with light on all four sides
+    x.lineWidth = 4 * u; x.strokeStyle = ink; x.beginPath(); x.arc(0, -13 * u, 12 * u, Math.PI * 1.02, -0.02 * Math.PI); inked(4); x.stroke(); x.lineWidth = 6 * u; x.strokeStyle = INK; for (const [a, b, w, h, c] of [[-11, -16, 22, 6, "#b9762c"], [-14, 16, 28, 8, "#b9762c"]]) { rr(x, a * u, b * u, w * u, h * u, 2 * u); x.stroke(); x.fillStyle = c; x.fill(); }
+    rr(x, -11 * u, -10 * u, 22 * u, 26 * u, 8 * u); x.stroke(); x.fillStyle = "#ffe27a"; x.fill(); x.fillStyle = "#fffbe6"; x.beginPath(); x.ellipse(0, 4 * u, 4 * u, 8 * u, 0, 0, TAU); x.fill(); line(4, "#ffe9a8", [[-19, 3], [-30, 3], null, [19, 3], [30, 3], null, [-18, -11], [-26, -18], null, [18, -11], [26, -18]]);
   } else if (id === "any") {
     num(x, "?", 0, 2 * u, 50 * u, "#ffc95c");
   }
@@ -141,6 +144,12 @@ export function mouth(x, X, Y, S) {   // a tunnel mouth: a stone arch over the d
   const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; rr(x, -45 * u, -45 * u, 90 * u, 90 * u, 10 * u); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#7f7398"; x.fill(); x.save(); x.clip(); x.strokeStyle = "rgba(23,16,14,.5)"; x.lineWidth = 3 * u; x.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; x.moveTo(Math.cos(a) * 28 * u, Math.sin(a) * 28 * u); x.lineTo(Math.cos(a) * 66 * u, Math.sin(a) * 66 * u); } x.stroke(); x.restore();
   const g = x.createRadialGradient(0, 0, 2 * u, 0, 0, 31 * u); g.addColorStop(0, "#1d5a50"); g.addColorStop(0.45, "#122038"); g.addColorStop(1, "#070a16"); x.beginPath(); x.arc(0, 0, 31 * u, 0, TAU); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = g; x.fill(); x.lineWidth = 4 * u; x.strokeStyle = "#7dffcf"; x.beginPath(); x.arc(0, 0, 24 * u, 0.2, 2.6); x.moveTo(24 * u * Math.cos(3.35), 24 * u * Math.sin(3.35)); x.arc(0, 0, 24 * u, 3.35, 5.75); x.stroke(); x.lineWidth = 3 * u; x.strokeStyle = "rgba(125,255,207,.55)"; x.beginPath(); x.arc(0, 0, 13 * u, 1.4, 4); x.stroke(); x.restore();
 }
+export function log(x, X, Y, S, up) {   // a hollow log: light goes in at one end and out at the other. up: it lies up and down
+  const u = S / 100; x.save(); x.translate(X, Y); if (up) x.rotate(Math.PI / 2); x.lineJoin = "round"; x.lineCap = "round"; const g = x.createLinearGradient(0, -34 * u, 0, 34 * u); g.addColorStop(0, "#b77a45"); g.addColorStop(0.55, "#8a5530"); g.addColorStop(1, "#54301d");
+  rr(x, -44 * u, -34 * u, 88 * u, 68 * u, 13 * u); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = g; x.fill(); x.save(); x.clip(); x.lineWidth = 3 * u; x.strokeStyle = "rgba(38,18,10,.6)"; x.beginPath(); for (const [a, y, w] of [[-38, -23, 30], [6, -25, 26], [-22, 25, 34], [22, 23, 14]]) { x.moveTo(a * u, y * u); x.lineTo((a + w) * u, y * u); } x.stroke(); x.fillStyle = "rgba(255,226,170,.22)"; x.fillRect(-44 * u, -34 * u, 88 * u, 7 * u); x.restore();
+  rr(x, -46 * u, -15 * u, 92 * u, 30 * u, 6 * u); x.fillStyle = "#1a0f0c"; x.fill(); x.lineWidth = 3 * u; x.strokeStyle = "rgba(255,214,120,.55)"; x.setLineDash([9 * u, 8 * u]); x.beginPath(); x.moveTo(-32 * u, 0); x.lineTo(32 * u, 0); x.stroke(); x.setLineDash([]);
+  for (const k of [-1, 1]) { x.beginPath(); x.ellipse(k * 41 * u, 0, 8 * u, 31 * u, 0, 0, TAU); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#e6b878"; x.fill(); x.lineWidth = 2.4 * u; x.strokeStyle = "#a86c38"; x.beginPath(); x.ellipse(k * 41 * u, 0, 5.4 * u, 23 * u, 0, 0, TAU); x.stroke(); x.beginPath(); x.ellipse(k * 41 * u, 0, 5 * u, 15 * u, 0, 0, TAU); x.fillStyle = "#1a0f0c"; x.fill(); } x.restore();
+}
 export function falling(x, X, Y, S) {   // where a rock falls after this shot: its shadow, and a small block on its way down
   const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; x.beginPath(); x.ellipse(0, 24 * u, 36 * u, 14 * u, 0, 0, TAU); x.fillStyle = "rgba(10,6,8,.6)"; x.fill(); x.setLineDash([10 * u, 8 * u]); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.lineWidth = 4 * u; x.strokeStyle = "#ffb46a"; x.stroke(); x.setLineDash([]); x.restore(); boulder(x, X, Y - 16 * u, S * 0.42); x.save(); x.translate(X, Y); x.lineCap = "round"; for (const [w, c] of [[9, INK], [4.5, "#ffb46a"]]) { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); for (const k of [-27, 27]) { x.moveTo(k * u, -36 * u); x.lineTo(k * u, -8 * u); x.moveTo((k - 7) * u, -15 * u); x.lineTo(k * u, -7 * u); x.lineTo((k + 7) * u, -15 * u); } x.stroke(); } x.restore();
 }
@@ -169,6 +178,22 @@ export function turnSign(x, X, Y, r, a = 1, tone = "#ffb44a") {   // two arrows 
   x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round"; x.globalAlpha *= a;
   for (const [w, c] of [[0.62, INK], [0.27, tone]]) { x.lineWidth = r * w; x.strokeStyle = c; for (const h of [0, Math.PI]) { x.save(); x.rotate(h); x.beginPath(); x.arc(0, 0, r, -2.5, -0.35); x.stroke(); x.beginPath(); x.moveTo(r * 0.52, -r * 0.42); x.lineTo(r * 0.97, -r * 0.3); x.lineTo(r * 1.08, -r * 0.78); x.stroke(); x.restore(); } } x.restore();
 }
+export function saw(x, X, Y, r, a = 1) { x.save(); x.translate(X, Y); x.globalAlpha *= a; x.lineJoin = "round"; x.beginPath(); for (let i = 0; i < 20; i++) { const b = i * Math.PI / 10, q = i % 2 ? r * 0.76 : r; x.lineTo(Math.cos(b + (i % 2 ? 0 : 0.16)) * q, Math.sin(b + (i % 2 ? 0 : 0.16)) * q); } x.closePath(); x.lineWidth = r * 0.36; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#dfe5ea"; x.fill(); x.beginPath(); x.arc(0, 0, r * 0.3, 0, TAU); x.fillStyle = "#c33a2c"; x.lineWidth = r * 0.16; x.stroke(); x.fill(); x.restore(); }
+export function tag(x, s, X, Y, S, fill, text) { const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; rr(x, -21 * u, -14 * u, 42 * u, 28 * u, 8 * u); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = fill; x.fill(); num(x, s, 0, 1.5 * u, 25 * u, text, "transparent"); x.restore(); }
+export function guard(x, X, Y, S) {   // a beast's talons, holding a crate from above
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; rr(x, -42 * u, -42 * u, 84 * u, 84 * u, 10 * u); x.fillStyle = "rgba(20,12,24,.46)"; x.fill();
+  for (const [a, r, l] of [[-27, 0.2, 44], [0, 0, 54], [27, -0.2, 44]]) { x.save(); x.translate(a * u, -46 * u); x.rotate(r); x.beginPath(); x.moveTo(-10 * u, 0); x.quadraticCurveTo(-13 * u, l * 0.6 * u, 3 * u, l * u); x.quadraticCurveTo(4 * u, l * 0.6 * u, 10 * u, 0); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#e8b04a"; x.fill(); x.beginPath(); x.moveTo(-9.5 * u, l * 0.34 * u); x.quadraticCurveTo(-12 * u, l * 0.68 * u, 3 * u, l * u); x.quadraticCurveTo(5 * u, l * 0.64 * u, 9 * u, l * 0.34 * u); x.closePath(); x.fillStyle = "#3a2c33"; x.fill(); x.restore(); }
+  x.restore(); tag(x, "×0", X + S * 0.24, Y + S * 0.32, S, "#7c1d18", "#ffe9d6");
+}
+export function bolt(x, X, Y, S) { const u = S / 100; x.save(); x.translate(X - 27 * u, Y - 25 * u); x.lineJoin = "round"; x.beginPath(); for (const [a, b] of [[8, -28], [-15, 5], [-2, 5], [-9, 28], [17, -7], [3, -7]]) x.lineTo(a * u, b * u); x.closePath(); x.lineWidth = 9 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffe14a"; x.fill(); x.restore(); tag(x, "×3", X + S * 0.25, Y + S * 0.32, S, "#ffe14a", INK); }
+export function hooves(x, X, Y, S) {   // broken paving under one big split hoof print
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; x.lineCap = "round"; rr(x, -43 * u, -43 * u, 86 * u, 86 * u, 9 * u); x.fillStyle = "rgba(16,12,14,.6)"; x.fill();
+  x.lineWidth = 3.4 * u; x.strokeStyle = "#0d090b"; x.beginPath(); for (const p of [[[-24, -20], [-33, -28], [-41, -26]], [[24, -22], [30, -34], [41, -38]], [[-26, 16], [-36, 20], [-41, 33]], [[26, 14], [35, 24], [40, 22]], [[4, 30], [2, 37], [9, 42]]]) p.forEach(([a, b], i) => i ? x.lineTo(a * u, b * u) : x.moveTo(a * u, b * u)); x.stroke();
+  for (const k of [-1, 1]) { x.save(); x.scale(k, 1); x.beginPath(); x.moveTo(5 * u, -29 * u); x.quadraticCurveTo(25 * u, -20 * u, 27 * u, 6 * u); x.quadraticCurveTo(27 * u, 27 * u, 12 * u, 28 * u); x.quadraticCurveTo(4 * u, 27 * u, 4 * u, 14 * u); x.closePath(); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#cfd9e4"; x.fill(); x.beginPath(); x.moveTo(8 * u, -21 * u); x.quadraticCurveTo(20 * u, -13 * u, 21 * u, 4 * u); x.lineWidth = 3 * u; x.strokeStyle = "rgba(255,255,255,.8)"; x.stroke(); x.restore(); }
+  x.restore();
+}
+export function web(x, X, Y, S) { const u = S / 100; x.save(); x.translate(X, Y); x.lineCap = "round"; rr(x, -43 * u, -43 * u, 86 * u, 86 * u, 9 * u); x.fillStyle = "rgba(24,14,22,.5)"; x.fill(); for (const [w, c] of [[8, INK], [3.4, "#f1ecff"]]) { x.lineWidth = w * u; x.strokeStyle = c; x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; x.moveTo(0, 0); x.lineTo(Math.cos(a) * 42 * u, Math.sin(a) * 42 * u); } for (const r of [15, 29]) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, b = a + Math.PI / 4, m = a + Math.PI / 8; x.moveTo(Math.cos(a) * r * u, Math.sin(a) * r * u); x.quadraticCurveTo(Math.cos(m) * r * 0.78 * u, Math.sin(m) * r * 0.78 * u, Math.cos(b) * r * u, Math.sin(b) * r * u); } x.stroke(); } x.restore(); }
+export const burn = (x, X, Y, S) => flame(x, X, Y, S * 0.34);
 // Marks of the areas' dangers, painted on the paving under the pieces.
 export function hot(x, X, Y, S) {   // a glowing plate that melts glass
   const u = S / 100, g = x.createRadialGradient(X, Y, 4 * u, X, Y, 50 * u); g.addColorStop(0, "#b8401c"); g.addColorStop(0.6, "#6e2114"); g.addColorStop(1, "#3c1512"); x.save(); x.lineJoin = "round"; x.lineCap = "round"; rr(x, X - 43 * u, Y - 43 * u, 86 * u, 86 * u, 10 * u); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = g; x.fill();
@@ -195,11 +220,18 @@ export function tile(x, X, Y, S, k) {
   x.strokeStyle = "rgba(255,240,210,.2)"; x.lineWidth = 2.4 * u; x.beginPath(); x.moveTo(X - h + 6 * u, Y - h + 2 * u); x.lineTo(X + h - 6 * u, Y - h + 2 * u); x.stroke();
   x.fillStyle = "rgba(23,16,14,.45)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
 }
+/* ---------- Medals: a gold disc on a ribbon. got: false for one still to win ---------- */
+const FACE = { ship: "ftl", boss: "regular", line: "rails", beast: "beast", zoo: "griffin", dawn: "dawn", steam: "steam", late: "jit", bright: "bright", blind: "blind", chain: "times40", once: "first", rainbow: "spectrum", light: "thin", paper: "paper", daily: "daily" };
+export function medal(x, id, X, Y, S, got = true) {
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; for (const [k, c] of [[-1, got ? "#c9372c" : "#5d5560"], [1, got ? "#8f1f22" : "#4a434e"]]) { x.beginPath(); for (const [a, b] of [[4, 8], [30, 2], [36, 47], [23, 38], [13, 49]]) x.lineTo(k * a * u, b * u); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = c; x.fill(); }
+  x.beginPath(); for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, q = (i % 2 ? 35 : 39) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q - 8 * u); } x.closePath(); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); const g = x.createLinearGradient(-30 * u, -44 * u, 30 * u, 30 * u); (got ? ["#fff0a8", "#f2b32e", "#a9640f"] : ["#a9a2ac", "#7b7480", "#544d5a"]).forEach((c, i) => g.addColorStop(i / 2, c)); x.fillStyle = g; x.fill();
+  x.beginPath(); x.arc(0, -8 * u, 28 * u, 0, TAU); x.fillStyle = got ? "#1d5a66" : "#3d3743"; x.fill(); x.lineWidth = 3.4 * u; x.strokeStyle = INK; x.stroke(); x.restore(); badge(x, FACE[id] || id, X, Y - 8 * u, S * 0.62, "bare");
+}
 /* ---------- Permit and inspection icons ---------- */
 export function badge(x, id, X, Y, S, bad = false) {
   const u = S / 100; x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
   const g = x.createLinearGradient(0, -46 * u, 0, 46 * u); if (bad) { g.addColorStop(0, "#8e2f2a"); g.addColorStop(1, "#4c1718"); } else { g.addColorStop(0, "#1f6a76"); g.addColorStop(1, "#123c4c"); }
-  x.fillStyle = g; rr(x, -44 * u, -44 * u, 88 * u, 88 * u, 18 * u); x.lineWidth = 11 * u; x.strokeStyle = INK; x.stroke(); x.fill(); x.lineWidth = 4 * u; x.strokeStyle = bad ? "#ff9a72" : "#ffc95c"; x.stroke();
+  if (bad !== "bare") { x.fillStyle = g; rr(x, -44 * u, -44 * u, 88 * u, 88 * u, 18 * u); x.lineWidth = 11 * u; x.strokeStyle = INK; x.stroke(); x.fill(); x.lineWidth = 4 * u; x.strokeStyle = bad ? "#ff9a72" : "#ffc95c"; x.stroke(); x.save(); rr(x, -41 * u, -41 * u, 82 * u, 82 * u, 15 * u); x.clip(); x.fillStyle = "rgba(255,255,255,.13)"; x.beginPath(); x.ellipse(0, -46 * u, 66 * u, 42 * u, 0, 0, TAU); x.fill(); x.restore(); }
   x.strokeStyle = "#fff3d6"; x.fillStyle = "#fff3d6"; x.lineWidth = 7 * u;
   const L = (...p) => { x.beginPath(); p.forEach((q, i) => q === null ? 0 : i === 0 || p[i - 1] === null ? x.moveTo(q[0] * u, q[1] * u) : x.lineTo(q[0] * u, q[1] * u)); x.stroke(); };
   const A = (cx, cy, r, a = 0, b = TAU, fill) => { x.beginPath(); x.arc(cx * u, cy * u, r * u, a, b); fill ? x.fill() : x.stroke(); };
@@ -227,7 +259,30 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "arm": L([-24, 28], [-24, -24], [18, -24], null, [-24, -8], [-8, -24], null, [18, -24], [18, -6]); B(6, -6, 24, 20, 1); L([-34, 28], [-12, 28]); break;
     case "ghost": x.beginPath(); x.moveTo(-23 * u, 26 * u); x.lineTo(-23 * u, -4 * u); x.arc(0, -4 * u, 23 * u, Math.PI, 0); x.lineTo(23 * u, 26 * u); x.lineTo(12 * u, 16 * u); x.lineTo(0, 27 * u); x.lineTo(-12 * u, 16 * u); x.closePath(); x.fill(); x.fillStyle = "#14404e"; for (const k of [-9, 9]) A(k, -5, 5, 0, TAU, 1); break;
     // ways at the fork, and the people met there
-    case "rush": x.beginPath(); x.moveTo(6 * u, -34 * u); x.lineTo(-20 * u, 6 * u); x.lineTo(-2 * u, 6 * u); x.lineTo(-8 * u, 34 * u); x.lineTo(21 * u, -9 * u); x.lineTo(3 * u, -9 * u); x.closePath(); x.fill(); break;
+    case "beast": A(0, 11, 13, 0, TAU, 1); for (const [a, b, r] of [[-21, -3, 6.5], [-9, -17, 7], [9, -17, 7], [21, -3, 6.5]]) A(a, b, r, 0, TAU, 1); break;   // a paw print
+    case "tinker": L([-22, 24], [6, -4]); A(13, -11, 13, 2.6, 7.1); L([-24, -22], [-10, -8]); B(-32, -31, 14, 14, 1); break;
+    case "safe": B(-27, -27, 54, 50); A(0, -2, 12); L([0, -2], [7, -9]); L([-18, 30], [-18, 24], null, [18, 30], [18, 24]); break;
+    case "stormbird": x.beginPath(); for (const [a, b] of [[6, -34], [-20, 6], [-2, 6], [-8, 34], [21, -9], [3, -9]]) x.lineTo(a * u, b * u); x.closePath(); x.fill(); break;
+    case "griffin": x.save(); x.translate(0, 3 * u); for (const k of [-1, 0, 1]) { x.save(); x.translate(k * 17 * u, Math.abs(k) * 4 * u); x.rotate(k * 0.3); x.beginPath(); x.moveTo(-6 * u, -24 * u); x.quadraticCurveTo(8 * u, -4 * u, 0, 26 * u); x.quadraticCurveTo(-16 * u, 0, -6 * u, -24 * u); x.fill(); x.restore(); } x.restore(); break;
+    case "undertow": for (const k of [-16, 2, 20]) { x.beginPath(); x.moveTo(-31 * u, k * u); for (const a of [-1, 0, 1]) x.quadraticCurveTo((a * 20.6 - 5) * u, (k - 15) * u, (a * 20.6 + 10.3) * u, k * u); x.stroke(); } break;
+    case "wyrm": flame(x, -9 * u, 5 * u, 21 * u); flame(x, 15 * u, -5 * u, 15 * u); break;
+    case "bison": for (const k of [-1, 1]) { x.save(); x.scale(k, 1); x.beginPath(); x.moveTo(4 * u, 26 * u); x.quadraticCurveTo(29 * u, 20 * u, 24 * u, -8 * u); x.quadraticCurveTo(19 * u, -28 * u, 4 * u, -25 * u); x.closePath(); x.fill(); x.restore(); } break;
+    case "golem": x.beginPath(); for (const [a, b] of [[-29, 24], [-29, -12], [-14, -28], [14, -28], [29, -12], [29, 24]]) x.lineTo(a * u, b * u); x.closePath(); x.fill(); x.fillStyle = "#4c1718"; B(-17, -9, 10, 8, 1); B(7, -9, 10, 8, 1); B(-14, 9, 28, 5, 1); break;
+    case "creeper": A(0, 4, 11, 0, TAU, 1); x.lineWidth = 5 * u; for (const k of [-1, 1]) L([k * 9, -2], [k * 24, -20], [k * 31, -9], null, [k * 10, 3], [k * 30, 2], null, [k * 9, 9], [k * 24, 24], [k * 31, 15]); break;
+    case "watcher": x.beginPath(); x.moveTo(-32 * u, 0); x.quadraticCurveTo(0, -34 * u, 32 * u, 0); x.quadraticCurveTo(0, 34 * u, -32 * u, 0); x.stroke(); x.fillStyle = "#ff5a48"; A(0, 0, 11, 0, TAU, 1); break;
+    case "oak": saw(x, 0, 0, 27 * u); break;
+    case "hook": L([0, -33], [0, -14]); A(0, 2, 15, -1.4, 2.7); B(-10, -34, 20, 9, 1); break;
+    case "trophy": x.beginPath(); x.moveTo(-17 * u, -27 * u); x.lineTo(17 * u, -27 * u); x.quadraticCurveTo(16 * u, 7 * u, 0, 9 * u); x.quadraticCurveTo(-16 * u, 7 * u, -17 * u, -27 * u); x.closePath(); x.fill(); x.lineWidth = 5 * u; A(-18, -15, 9, 1.4, 4.9); A(18, -15, 9, -1.8, 1.7); x.lineWidth = 7 * u; L([0, 8], [0, 20]); L([-14, 26], [14, 26]); break;
+    case "round": A(0, 0, 23, -0.7, 2.2); A(0, 0, 23, 2.45, 5.35); L([28, -20], [18, -15], [15, -26]); L([-28, 20], [-18, 15], [-15, 26]); break;
+    case "spare": L([-28, 0], [-6, 0], null, [-17, -11], [-17, 11]); L([4, -12], [28, -12], [21, -20], null, [28, 12], [4, 12], [11, 20]); break;
+    // on medals
+    case "dawn": A(0, 12, 14, Math.PI, 0, 1); L([-31, 14], [31, 14]); for (const a of [-2.75, -2.15, -1.57, -0.99, -0.39]) L([Math.cos(a) * 21, 12 + Math.sin(a) * 21], [Math.cos(a) * 32, 12 + Math.sin(a) * 32]); break;
+    case "steam": B(-9, 2, 18, 26, 1); B(-14, -3, 28, 8, 1); A(-5, -16, 9, 0, TAU, 1); A(9, -22, 11, 0, TAU, 1); break;
+    case "bright": case "blind": x.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = (k % 2 ? 14 : id === "blind" ? 35 : 28) * u; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.fillStyle = "#1d5a66"; if (id === "blind") A(0, 0, 7, 0, TAU, 1); break;
+    case "times40": T("×40", 40); break; case "first": T("1", 62); break;
+    case "paper": B(-20, -28, 30, 40); x.fillStyle = "#fff3d6"; B(-6, -14, 28, 42, 1); break;
+    case "daily": B(-26, -20, 52, 46); L([-26, -6], [26, -6]); L([-13, -28], [-13, -18], null, [13, -28], [13, -18]); A(0, 10, 7, 0, TAU, 1); break;
+    case "rails": L([-14, 30], [-6, -30], null, [14, 30], [6, -30], null, [-20, 20], [20, 20], null, [-16, 3], [16, 3], null, [-12, -14], [12, -14]); break;
     case "work": L([-24, 25], [6, -5]); x.save(); x.translate(12 * u, -11 * u); x.rotate(Math.PI / 4); rr(x, -20 * u, -10 * u, 40 * u, 20 * u, 4 * u); x.fill(); x.restore(); break;
     case "trunk": B(-29, -8, 58, 32); x.beginPath(); x.moveTo(-29 * u, -8 * u); x.quadraticCurveTo(-29 * u, -29 * u, -10 * u, -29 * u); x.lineTo(10 * u, -29 * u); x.quadraticCurveTo(29 * u, -29 * u, 29 * u, -8 * u); x.stroke(); B(-6, -13, 12, 16, 1); break;
     case "blower": L([-30, -20], [-2, 4]); A(13, 14, 15); A(8, 9, 4, 0, TAU, 1); break;

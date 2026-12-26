@@ -56,6 +56,7 @@ export class Sound {
       case "squeeze": this.voice(f, at, len, 0.04 * v, "sawtooth", 2000, { att: 0.05, end: 1700, detune: 9 }); this.voice(f * 2, at, len, 0.012 * v, "square", 2600, { att: 0.05, end: 2200 }); break;
       case "bell": this.tone(m, f, at, n < 60 ? 3 : 1.5, 0.13 * v, "sine", 0.002, 0.3); this.tone(m, f * 2.76, at, 0.6, 0.05 * v, "sine", 0.002); this.tone(m, f * 5.4, at, 0.2, 0.025 * v, "sine", 0.001); break;
       case "harp": this.voice(f, at, len, 0.034 * v, "sawtooth", 2600, { att: 0.03, end: 1900, vib: 0.012, bend: 0.955 }); this.voice(f, at, len, 0.03 * v, "square", 1500, { att: 0.03, end: 1200, q: 2, kind: "bandpass" }); break;
+      case "fiddle": this.voice(f, at, len, 0.07 * v, "sawtooth", 2500, { att: 0.015, end: 2100, q: 1.1, vib: 0.012, bend: 0.97, kind: "bandpass" }); break;
       case "saw": this.voice(f, at, len, 0.075 * v, "sine", 3200, { att: 0.12, end: 2600, vib: 0.016, bend: 0.94 }); this.voice(f * 2, at, len, 0.012 * v, "sine", 4000, { att: 0.16, end: 3200, vib: 0.016, bend: 0.94 }); break;
       case "pick": for (const [q, l, a] of [[2060, 0.09, 0.05], [3710, 0.05, 0.035]]) this.tone(m, q, at, l, a * v, "triangle", 0.001); this.hiss(m, at, 0.02, 0.08 * v, 4200, 1.2); break;
       case "clap": for (const d of [0, 0.012, 0.026]) this.hiss(m, at + d, d ? 0.07 : 0.02, 0.1 * v, 1500, 0.9); break;
@@ -95,6 +96,16 @@ export class Sound {
     else if (name === "mv_ymir") { this.hiss(s, at, 0.55, 0.16, 5200, 0.4); [2637, 3136, 2349, 3520].forEach((f, i) => T(f, 0.12 + i * 0.09, 0.3, 0.07, "sine")); T(98, 0.05, 0.5, 0.26, "sine"); }
     else if (name === "mv_director") { for (let i = 0; i < 4; i++) T(i % 2 ? 1500 : 1900, i * 0.13, 0.03, 0.18, "square"); for (const f of [131, 262, 311]) T(f, 0.52, 0.45, 0.14, "triangle"); }
     else if (name === "mv_ray") { for (let i = 0; i < 4; i++) this.hiss(s, at + i * 0.11, 0.08, 0.2, 760 + i * 70, 0.7); for (const f of [622, 784]) this.tone(s, f, at + 0.42, 0.2, 0.1, "square", 0.03, 0.3); }
+    else if (name === "mv_oak") { const o = T(96, 0, 0.62, 0.24, "sawtooth"); o.frequency.linearRampToValueAtTime(190, at + 0.3); o.frequency.linearRampToValueAtTime(84, at + 0.6); this.hiss(s, at, 0.6, 0.2, 3400, 1.4); }
+    else if (name === "mv_griffin") { const o = T(1250, 0, 0.32, 0.12, "sawtooth"); o.frequency.linearRampToValueAtTime(1900, at + 0.09); o.frequency.exponentialRampToValueAtTime(820, at + 0.3); for (const d of [0.36, 0.46]) this.hiss(s, at + d, 0.05, 0.22, 3600, 1.2); }
+    else if (name === "mv_stormbird") { this.hiss(s, at, 0.07, 0.4, 6400, 0.6); this.hiss(s, at + 0.05, 0.75, 0.34, 260, 0.5); const o = T(120, 0.04, 0.6, 0.32, "triangle"); o.frequency.exponentialRampToValueAtTime(38, at + 0.55); }
+    else if (name === "mv_undertow") { const f = this.hiss(s, at, 0.75, 0.26, 420, 0.8); f.frequency.linearRampToValueAtTime(1500, at + 0.35); f.frequency.linearRampToValueAtTime(320, at + 0.72); for (const [d, n] of [[0.42, 520], [0.52, 690], [0.6, 610]]) T(n, d, 0.07, 0.08); }
+    else if (name === "mv_wyrm") { const f = this.hiss(s, at, 0.6, 0.32, 700, 0.6); f.frequency.exponentialRampToValueAtTime(2600, at + 0.3); T(88, 0, 0.5, 0.22, "sawtooth"); }
+    else if (name === "mv_bison") for (const [d, v] of [[0, 1], [0.11, 0.7], [0.26, 1], [0.37, 0.7], [0.52, 1.1]]) { const o = T(150, d, 0.12, 0.42 * v, "triangle"); o.frequency.exponentialRampToValueAtTime(52, at + d + 0.1); this.hiss(s, at + d, 0.04, 0.12 * v, 800, 0.8); }
+    else if (name === "mv_golem" || name === "bounce") { const o = T(name === "bounce" ? 210 : 110, 0, 0.42, 0.5, "triangle"); o.frequency.exponentialRampToValueAtTime(name === "bounce" ? 420 : 36, at + 0.3); this.hiss(s, at, 0.3, 0.26, 500, 0.6); if (name === "mv_golem") this.hiss(s, at + 0.3, 0.3, 0.1, 1500, 0.8); }
+    else if (name === "mv_creeper") for (let i = 0; i < 9; i++) { this.hiss(s, at + i * 0.052, 0.022, 0.24, i % 2 ? 5200 : 3700, 2); T(i % 2 ? 1700 : 1350, i * 0.052, 0.02, 0.06, "square"); }
+    else if (name === "mv_watcher") for (const [d, n] of [[0, 740], [0.18, 554], [0.36, 740]]) { T(n, d, 0.17, 0.12, "square"); T(n * 2.01, d, 0.5, 0.06); }
+    else if (name === "medal") [0, 7, 12, 16, 19].forEach((n, i) => this.tone(s, midi(67 + n), at + i * 0.07, 0.8, 0.13, "triangle", 0.004, 0.6));
     else if (name === "dark") { for (const [d, f] of [[0, 220], [0.12, 196], [0.24, 110]]) { const o = T(f, d, 0.3, 0.22, "sawtooth"); o.frequency.exponentialRampToValueAtTime(f / 3, at + d + 0.28); } this.hiss(s, at + 0.22, 0.4, 0.1, 300, 0.7); }
     else if (name === "blow") for (const f of [440, 554, 659]) this.tone(s, f, at, 0.75, 0.08, "square", 0.06, 0.5);
     else if (name === "flood") { [0, 4, 7, 11, 14, 16, 19].forEach((n, i) => this.tone(s, midi(60 + n), at + i * 0.1, 1.3 - i * 0.05, 0.13, "sine", 0.01, 0.6)); this.hiss(s, at, 0.9, 0.05, 6500, 0.5); }

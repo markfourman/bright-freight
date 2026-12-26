@@ -1,6 +1,6 @@
 // The band's sheet music: original tunes in 1930s styles. Pure data and arithmetic, so tests can read it.
 // Each phrase is four bars. A tune is written in eighth notes: a note name, "-" to hold it, "." for silence.
-// add: the player each area brings along (brass, banjo, squeeze box, bells, harmonica, musical saw; the forge has heavy drums and the tower a clock in its style). eighths: in a bar, if not 8.
+// add: the player each area brings along (brass, banjo, squeeze box, bells, harmonica, musical saw, fiddle; the forge has heavy drums and the tower a clock in its style). eighths: in a bar, if not 8.
 const Q = { "": [0, 4, 7], 6: [0, 4, 7, 9], 7: [0, 4, 7, 10], m: [0, 3, 7], m6: [0, 3, 7, 9], o: [0, 3, 6, 9] };
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pc = s => (PC[s[0]] + (s[1] === "#" ? 1 : s[1] === "b" ? -1 : 0) + 12) % 12;
@@ -113,6 +113,23 @@ export const TUNES = {
     a: "F5 . C5 . Ab5 . C5 . | F5 . C5 . D6 . C6 . | Bb5 . G5 . E5 . G5 . | C6 . Bb5 . G5 . E5 .",
     b: "Db6 . Bb5 . F5 . G5 . | C6 . Ab5 . F5 . Ab5 . | G5 . E5 . Bb5 . C6 . | F5 . C5 F5 Ab5 . . .",
     c: "B5 - - . Ab5 . F5 . | Bb5 - - . G5 . E5 . | F5 . Ab5 . B5 . Db6 . | E6 . C6 . Bb5 . G5 ." } },
+  timber1: { bpm: 114, style: "stride", add: "fiddle", key: 67, scale: MAJ, leads: ["clarinet", "piano"], chords: { a: "G6 C6 D7 G6", b: "G6/G7 C6/Co G6/D7 G6", c: "E7 A7 D7 D7" }, tune: {
+    a: "B4 . D5 . E5 . D5 B4 | C5 . E5 . G5 . E5 C5 | A4 . C5 . F#5 . E5 D5 | D5 . B4 . G4 - . .",
+    b: "G5 . E5 D5 . B4 D5 F5 | E5 . G5 . Eb5 . C5 . | D5 . B4 . A4 . F#4 . | G4 . B4 D5 G5 - . .",
+    c: "G#4 . B4 . D5 . E5 . | C#5 . E5 . G5 . E5 . | A5 . F#5 . D5 . C5 . | F#5 . E5 . C5 . A4 ." } },
+  timber2: { bpm: 140, style: "swing", add: "fiddle", key: 62, scale: MAJ, leads: ["trumpet", "clarinet", "piano"], chords: { a: "D6 B7 E7 A7", b: "D6/D7 G6/G#o D6/A7 D6", c: "G6 D6 E7 A7" }, tune: {
+    a: "A4 . D5 . F#5 . A5 F#5 | D#5 . F#5 . B5 - . . | G#5 . E5 . D5 . B4 . | C#5 . E5 G5 . E5 C#5 .",
+    b: "D5 . F#5 A5 . F#5 D5 C5 | B4 . D5 . G#4 . B4 D5 | F#5 . D5 . C#5 . A4 . | D5 - . A4 D5 - . .",
+    c: "G5 . . E5 D5 . B4 . | F#5 . . D5 A4 . . . | B4 . D5 . E5 . G#5 . | A5 . G5 . E5 . C#5 ." } },
+  boss8: { bpm: 206, style: "hot", add: "fiddle", key: 69, scale: MIN, leads: ["clarinet", "trumpet"], chords: { a: "Am6 Am6 Dm6 E7", b: "Am6/A7 Dm6 Am6/E7 Am6", c: "F7 E7 F7 E7" }, tune: {
+    a: "E5 . A5 E5 . C5 . E5 | F#5 . E5 C5 . A4 . . | F5 . A5 F5 . D5 . F5 | G#5 . E5 . B4 . D5 .",
+    b: "A5 . E5 . C#5 . E5 G5 | F5 . D5 . A4 . B4 D5 | C5 . E5 . G#5 . B5 . | A5 . . E5 A5 . . .",
+    c: "C6 - - . A5 . F5 . | B5 - - . G#5 . E5 . | Eb5 . F5 . A5 . C6 . | B5 . G#5 . E5 . D5 ." } },
+  // The beasts share one tune, wherever they are met.
+  boss9: { bpm: 194, style: "jungle", key: 62, scale: MIN, leads: ["trumpet", "vibes", "clarinet"], chords: { a: "Dm Dm Bb7 A7", b: "Gm6 Dm A7 Dm", c: "Eb7 D7 Eb7 A7" }, tune: {
+    a: "D5 . . D5 . F5 D5 . | A5 . G#5 A5 . F5 . . | Bb4 . . D5 F5 . Ab5 . | G5 . E5 . C#5 . A4 .",
+    b: "Bb5 . G5 . D5 . G5 Bb5 | A5 . F5 . D5 . F5 . | E5 . G5 . C#5 . E5 . | D5 . A4 . D5 - . .",
+    c: "Db6 - - . Bb5 . G5 . | C6 - - . A5 . F#5 . | G5 . Bb5 . Db6 . Eb6 . | E6 . C#6 . A5 . G5 ." } },
 };
 export const FORM = "ababccab";   // 32 bars, then round again with another player out front
 export const bars = s => s.split("|").map(b => b.trim().split(/\s+/));
@@ -155,6 +172,7 @@ export function playBar(id, n, hot = 0) {
   if (T.add === "bells") for (const k of boss ? [0, 4] : [0, 2, 4, 6]) add(k, "bell", arp(k, of(k), 76, bar % 2 ? 2 - (k >> 1) % 3 : (k >> 1) % 3), 1, k ? 0.5 : 0.75);
   if (T.add === "harp") for (const k of boss ? [2, 6] : bar % 2 ? [0, 5] : [2]) comp(k, boss ? 0.4 : 0.9, 0.7, "harp");
   if (T.add === "saw") { const c = of(0), q = c.tones[(bar + round) % 3]; add(0, "saw", near(c.root + q, 72), boss ? 1.6 : 3, 0.7); if (!boss || bar % 2) add(4, "saw", near(of(4).root + of(4).tones[(bar + 1) % 3], 72), 1.6, 0.6); }
+  if (T.add === "fiddle") for (const k of boss ? [1, 3, 5, 7] : bar % 2 ? [2, 3, 6] : [2, 6, 7]) { const c = of(k); add(k, "fiddle", near(c.root + c.tones[1], 67), 0.3, boss ? 0.6 : 0.8); add(k, "fiddle", near(c.root + c.tones[2], 67), 0.3, boss ? 0.5 : 0.65); }
   // Second form: twice the drums.
   if (boss && hot >= 3) { for (let k = 1; k < (T.eighths || 8); k += 2) add(k, "kick", 0, 0.15, 0.55); for (const k of [1, 5]) add(k, "snare", 0, 0.12, 0.35); for (const k of [3, 6]) add(k, "tom", k === 3 ? 45 : 41, 0.25, 0.6); }
   if (hot >= 3 && !boss) for (const k of [0, 4]) comp(k, 0.4, 0.6, "brass");

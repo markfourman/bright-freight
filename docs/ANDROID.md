@@ -1,6 +1,6 @@
 # The Android app
 
-Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.1.0 (version code 2) is built, signed and ready to send. `docs/PLAY-STORE.md` has every step.
+Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) is the next to send. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
 
 ## In short
 
@@ -13,7 +13,7 @@ Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.1.
 | Question | Answer |
 |---|---|
 | App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
-| Version | 1.0.0, version code 1. The next is 1.1.0, version code 2 |
+| Version | 1.0.0, version code 1. The next is 1.2.0, version code 3 |
 | Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
 | Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
 | Permissions | Internet and vibration only |
@@ -34,12 +34,12 @@ Everything is in `android/`, and the code is one file, `MainActivity.java`.
 - **Links.** The privacy page opens in the app, email in the mail app, and anything else in the browser.
 - **Old phones.** The page needs Android System WebView 105 or newer. With an older one, the app says so and offers the update.
 
-## Releasing 1.1
+## Releasing 1.2
 
-The rules change from version 10 to 11, so the website and the app must change together, or players land on separate leaderboards.
+The rules change from version 10 to 12, so the website and the app must change together, or players land on separate leaderboards.
 
-1. Send 1.1 to the same closed test once the 1.0 review is finished: `docs/PLAY-STORE.md`, "Updating to version 1.1". Google's page on testing doesn't say whether an update restarts the 14 days.
-2. The website already runs 1.1 (December 25, 2026).
+1. Send 1.2 to the same closed test once the 1.0 review is finished: `docs/PLAY-STORE.md`, "Updating to version 1.2". Google's page on testing doesn't say whether an update restarts the 14 days.
+2. The website changes to 1.2 when this branch reaches `main`.
 3. Unfinished 1.0 runs carry over with their own targets, and stay off the leaderboards. Lamp parts and bests are kept. Old challenge codes stop working.
 
 ## Building it

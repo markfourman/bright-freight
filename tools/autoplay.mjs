@@ -53,8 +53,8 @@ else {
   }
 
   const fought = [...full.careful, ...full.sharp, ...full.casual].flatMap(r => r.orders), rate = f => { const g = fought.filter(f); return [g.length, pc(mean(g.map(x => +x.won)))]; };
-  say("\n## Areas and bosses\n\nCasual, careful and sharp players, everything opened. Compare the areas of one leg with each other; later legs are met by stronger decks."); table(["Leg", "Area", "Ordinary orders played", "Beaten"], R.LEGS.flatMap((leg, n) => leg.map(a => [n + 1, a, ...rate(x => x.area === a && !x.boss)]))); table(["Boss", "Fights", "Beaten"], R.BOSSES.map(b => [b, ...rate(x => x.boss === b)]));
-  table(["Way at the fork", "Orders", "Beaten"], ["rush", "work", "event"].map(w => [w, ...rate(x => x.way === w)]).filter(r => r[1]));
+  say("\n## Areas and bosses\n\nCasual, careful and sharp players, everything opened. Compare the areas of one leg with each other; later legs are met by stronger decks."); table(["Leg", "Area", "Ordinary orders played", "Beaten"], R.LEGS.flatMap((leg, n) => leg.map(a => [n + 1, a, ...rate(x => x.area === a && !x.boss)]))); table(["Boss", "Fights", "Beaten"], [...R.BOSSES, ...R.BEASTS].map(b => [b, ...rate(x => x.boss === b)]));
+  table(["Way at the fork", "Orders", "Beaten"], ["beast", "work", "event"].map(w => [w, ...rate(x => x.way === w)]).filter(r => r[1]));
 
   say(`\n## Engines, lamp parts and what has been opened\n\nCareful players, ${M} runs for each row, give or take about ${near(M)} points.`);
   const one = async (name, o) => { const rs = await many("runs", { ...PLAYERS.careful, start: R.startText({ open: ALL, engine: "old", part: "", ...o }) }, M); return [name, pc(past(rs, 2)), pc(past(rs, 8)), pc(wins(rs))]; }, head = ["", "Beats the 1st boss", "Beats the 3rd boss", "Wins"];

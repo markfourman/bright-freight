@@ -1,6 +1,6 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.1 (rules 11) is live on the website since December 25, 2026.** Google Play still has 1.0 (rules 10) until Mark uploads 1.1; nobody had downloaded 1.0 by then.
+**Version 1.2 (rules 12) is built on the branch `claude/kind-brown-6069v6`; the website has 1.1 (rules 11) until Mark says to switch.** Google Play still has 1.0 (rules 10) and will get 1.2 next (version code 3); 1.1 was never sent. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
 `PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. The full title is **Bright Freight: Beam Roguelike** from 1.1 on, chosen by Mark in December 2026 (1.0 was "Light Puzzle"). It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
@@ -22,15 +22,15 @@
 - Nothing may cover the board while placing, apart from the piece being dragged. Messages take the place of the hint line, or of the heading in a sheet.
 - The tutorial runs before anyone's first run (`set.learned`) and never touches a saved run. If a rule changes, check that its sums still hold (tested).
 - No more than three big flashes a second (`src/fx.js`, tested).
-- A run is fifteen orders: one area from each of the five `LEGS`, three orders in each, and the Director last. Every area is always open and every route leads to the Clock Tower. Mark's words: "its weird that choosing one path locks the other behind an item but then theres no reason to go to that area". Never bring sealed areas back.
-- After an area's first order comes the shop, then a fork (`phase: "fork"`) with two ways to the second order: a rush order (`way.k`, a higher target for a permit), the workshop (`work`: polish a piece) or someone on the platform (`event`). Moves are `y`, `u` and `e`. The new target is always shown before choosing.
+- A run is fifteen orders: one area from each of the five `LEGS`, three orders in each, and the Director last. Every area is always open and every route leads to the Clock Tower. From the second run on (`open > 0`), a run begins on the map at order -1 with the choice between the Warehouse and the Timber Camp; the first run always starts in the Warehouse. Daily runs and codes choose too, so browser tests start runs with `begin`. Mark's words: "its weird that choosing one path locks the other behind an item but then theres no reason to go to that area". Never bring sealed areas back.
+- After an area's first order comes the shop, then a fork (`phase: "fork"`) with two ways to the second order: a beast (`way.id` "beast", `way.who`, target times `WILD` for a permit), or the quiet way, which is the workshop (`work`: polish a piece) or someone on the platform (`event`). The eight `BEASTS` are bosses in every way but these: they have no lamp part, they are not in `BOSSES`, their angry look is drawn in code, and once beaten they leave (`isBeast`). Moves are `y`, `u` and `e`. The new target is always shown before choosing.
 - Runaway Ray is a bonus fight (`s.bonus`) that stops some runs between areas. Losing to him never ends a run (`missed`).
 - A run starts from four letters (`startText`): how many things travelling has opened, the lamp part taken along or `-`, the engine, and the ride (`0` to `6` for the Timetable, `e` for Relaxed). It is saved as `run.start` and must be passed to `newRun` and `replay`, or the replay goes wrong.
 - What stays between runs: kilometres (`world().km`, `KM` for each order shipped, won or lost), which open the things on `TRACK`; the lamp parts ever won (`powers`), one of which can ride along; and the Timetable level. **Opening things must never make runs harder:** a wider choice makes good permits rarer, so the track has two permanent perks. Check the "opened" table in `docs/balance.md` after adding to it.
-- Each area has one danger (`board.points`, `hot`, `tide`, `turn`, `rock`, the dark, or ice on crates), drawn by `marks` in `view.js` and explained once, in the hint line (`meetArea`). Swipes is the only guest, and never comes on a player's first run.
+- Each area has one danger (`board.points`, `hot`, `tide`, `turn`, `rock`, hollow logs, the dark, or ice on crates), drawn by `marks` in `view.js` and explained once, in the hint line (`meetArea`). Swipes is the only guest, and never comes on a player's first run.
 - The Twin Headlight must never lower a score (tested on 12,000 random boards). The main light runs as if alone: the second never shares its path list, Wraparound pass or Ram Beam, and ice it thaws early never costs the main light its double.
 - The Fog Lamp does not reach into boarded squares, unless Night shift lets light through them.
-- Seven lamp parts (`POWERS`): Ram Beam, Switch Key, Fog Lamp, Heat Beam, Twin Headlight, Loading Arm, Ghost Boiler. Each boss beaten gives his for the rest of that run, and one won before can be taken along from the start (`pickRide` in `main.js`). They are shown beside the hint line (`#lamps`); with more than two, those that work by themselves share one button (`partSheet`). The key (move `["k",side]`) and the twin (`["w"]`) are used by hand, once an order, and can be undone. The preview must show what a power will do: cracks on the wall that breaks, dashed frames on crates Fog reaches.
+- Eight lamp parts (`POWERS`): Ram Beam, Switch Key, Fog Lamp, Heat Beam, Twin Headlight, Loading Arm, Ghost Boiler, Crane Hook. Each boss beaten gives his for the rest of that run, and one won before can be taken along from the start (`pickRide` in `main.js`). They are shown beside the hint line (`#lamps`); with more than two, those that work by themselves share one button (`partSheet`). The key (move `["k",side]`) and the twin (`["w"]`) are used by hand, once an order, and can be undone. The preview must show what a power will do: cracks on the wall that breaks, dashed frames on crates Fog reaches.
 - Daily runs and challenge codes give everyone the same start (`dailyStart`, or the start text inside the code). Codes have 17 characters and two dashes; other lengths mean an old version.
 - Beating an area's boss marks its lamp part as won for good, even in a daily run. It is saved the moment the shot is fired (`relight` in `main.js`), before any animation.
 - Bosses act. `makePlan` in `rules.js` works out the boss's move at the start of each shot (`s.plan`), and a second one at half health (`plan.mad`). The plan is always announced in the hint line (`moveLine`) and marked on the board (`under` and `over` in `view.js`) before any glass is placed. Whatever is shown must be true: never let a move surprise the player.
@@ -47,7 +47,7 @@
 - Always read a target with `targetOf` or `targetAt`, never from `TARGETS`.
 - The tip after a loss (`src/tips.js`) comes from replaying that run and must be true (tested).
 - New things are explained when they first matter: the shop on the first visit (`told.shop`), swapping on order 2 (`swapNew`). Don't add them back to the tutorial.
-- Sideways, ordinary orders fill the side panel (`land` in `main.js`): area, next boss, permits in words. On the smallest phones four or more permits take the whole panel. Both ways up use the same painted map. Sideways only part of it fits, so `placesHtml` lists all eight areas beside it (a tap slides there) and its edges fade where there is more.
+- Sideways, ordinary orders fill the side panel (`land` in `main.js`): area, next boss, permits in words. On the smallest phones four or more permits take the whole panel. Both ways up use the same painted map. Sideways only part of it fits, so `placesHtml` lists all nine areas beside it (a tap slides there) and its edges fade where there is more.
 - Store screenshots come from `node tools/shots.mjs`. Take them again when the look changes.
 - Music, bosses and art are original. The style is 1930s cartoons, which Mark likes from Cuphead; never copy its tunes, characters or name.
 - Saves can be damaged or refused by the phone. Read them through `record`, `goodSettings` and `goodRun` in `src/save.js`, never straight into the game.
@@ -56,6 +56,8 @@
 - Each fight control has its own corner: menu and coins at the top; Undo, Swap, Fire (with the shot dots) and Deck at the bottom. The boss's trick is on its speech tag (`#tag`), which must stay off the board.
 - The shop is six cards: five for sale and "Remove a piece". Each has a few words (`<id>_s` in the language files) and the full text below. Wide screens also show the deck beside it without scrolling; phones reach it with "Your deck". Removing a piece must stay on show. Every icon needs a name or a label (tested).
 - Players see "multiplier"; the code and the PRD call it `chain`. Descriptions must say what the player gets, with the number.
+- The album (`album` and `who` in `main.js`) shows every boss and beast, dark until beaten, and 16 medals. `medalsFor` in `src/medals.js` decides them and has no pictures in it, so the tests can load it. Medals and the album are kept in `bf.world` (`beat`, `medals`) and never change the rules.
+- Buttons are solid blocks (the "blocks" part of `style.css`): a glossy face, a dark lip below, and they sink when pressed. Gold is for the one main thing on a screen, green for going on, red for closing. White letters have an ink outline, and the contrast check measures against that. A new kind of button should reuse these. Mark's words: "Comparing to clash Royale, the buttons need to be 3d". Take the idea, never its art, names or fonts.
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html`, `sw.js` and `pics/` are built files. Edit `src/`, then run `npm run build`, and commit all three.
 - The game must work with any picture missing or late. Ask for one with `pic()` in `src/pics.js`, which returns it or null; never wait for it. The Android app must include all of `pics/`.
@@ -79,7 +81,8 @@
 | `docs/PLAY-STORE.md`, `store/invite.md` | Every Play Console step with the text to paste; invitations for testers |
 | `tools/shots.mjs` | Takes the Play Store screenshots |
 | `src/bot.js` | Computer player used for balance and tests |
-| `src/main.js` | Screens, controls, saving, shop, settings |
+| `src/main.js` | Screens, controls, saving, shop, settings, album |
+| `src/medals.js` | What earns each medal |
 | `src/world.js` | The map of the Long Line, and what the player keeps between runs (`bf.world`): kilometres, Timetable level, lamp parts won, areas relit, dangers met |
 | `src/tutorial.js` | The tutorial's board and its 11 steps; the words are `tut1` to `tut11`. `due` says where its new crates land |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
@@ -90,9 +93,10 @@
 | `src/sound.js` | Plays the band and the effects, all made in code |
 | `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build copies them to `pics/`, with a name that changes when the picture does |
 | `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
-| `src/art/places/*.webp` | The eight backgrounds, by area id (`quarry` and `tunnel` were made in code, waiting for Mark's paintings); `src/scene.js` fits them to the screen and moves their lamp light |
+| `src/art/title.webp`, `logo.webp`, `icons/` | The home screen: the painting and painted name are inside `index.html`, the four small pictures are in `pics/` |
+| `src/art/places/*.webp` | The nine backgrounds, by area id (`tunnel` was made in code, waiting for Mark's painting); `src/scene.js` fits them to the screen and moves their lamp light |
 | `src/pics.js` | Loads each picture just before it is needed, and saves the rest quietly for offline play |
-| `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, the map, and the story's seven pictures |
+| `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, the map, and the story's eight pictures |
 | `store/` | Words and pictures for the Play Store page only; see its README |
 | `src/boss.js` | Frames each boss picture around its face and animates it: breathing, glowing eyes, embers, hits, laughs, second form |
 | `src/tips.js` | Works out the tip shown after a loss |

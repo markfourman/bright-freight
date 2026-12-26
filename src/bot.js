@@ -1,10 +1,12 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
 import { SIZE, BACK_LANES, GLASS, PERMITS, PERMIT_MAX, base, shiny, glassPool, EVENTS, SCRAP_COST, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
+// What a shot is worth. One that would bounce off the Stone Giant still counts a little, so that a player can build up to it.
+const value = s => { const q = simulate(s); return q.bounced ? q.raw / 1e6 : q.score; };
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep) {
   const out = [], { cells } = s.board, tried = new Set();
-  const test = move => { if (keep < 1 && rand() > keep) return; out.push({ move, score: simulate(s).score }); };
+  const test = move => { if (keep < 1 && rand() > keep) return; out.push({ move, score: value(s) }); };
   s.hand.forEach((h, k) => {
     if (tried.has(h) || !canPick(s, k)) return; tried.add(h); const cost = costOf(s, h);
     const kinds = h === "any" ? glassPool(s.open).filter(g => !(g === "mirror" && s.plan?.nomirror)) : [h];
@@ -37,7 +39,7 @@ export function bestStep(s, rand = () => 0, keep = 1) {
 // When the light reaches no crate at all, a player looks a second and a third time before giving up.
 const look = (s, rand, skill) => { let b = null; for (let k = 0; k < 3; k++) { b = bestStep(s, rand, skill); if ((b && b.score > 0) || simulate(s).score) break; } return b; };
 // What is worth buying, from the like-for-like test in docs/balance.md. Anything not listed is left on the shelf.
-export const WORTH = { wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, fragile: 6, prism: 6, light: 5, bulk: 4, splitter: 3, split: 2, returns: 2 };
+export const WORTH = { wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, fragile: 6, prism: 6, light: 5, bulk: 4, splitter: 3, split: 2, returns: 2, lantern: 4, trophy: 3, round: 3 };
 // Players as the balance tests see them. skill: see playRun. taste: how often they buy what is worth most, and not just something.
 export const PLAYERS = { newcomer: { skill: 0.03, taste: 0 }, beginner: { skill: 0.06, taste: 0.25 }, casual: { skill: 0.12, taste: 0.5 }, careful: { skill: 0.5, taste: 0.75 }, sharp: { skill: 1, taste: 1 } };
 // skill: share of the options the player notices at each step (1 = all of them)
@@ -59,8 +61,8 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
         if (s.placed === 0 && isLastShot(s) && canUse(s, "twin") && rand() < skill * 3) go(["w"]);   // Twin Headlight: kept for the last shot, unless it ends the order sooner
         // Full truckload: builds first, and holds back only when that wins the order now or beats what building gives on the last shot.
         const ftl = s.permits.includes("ftl"), bare = q => ftl ? { ...q, permits: q.permits.filter(p => p !== "ftl") } : q, idle = simulate(s).score, plan = []; let q = s;
-        let now = simulate(bare(q)).score, step = look(bare(q), rand, skill);
-        while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = simulate(bare(q)).score; step = look(bare(q), rand, skill); }
+        let now = value(bare(q)), step = look(bare(q), rand, skill);
+        while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = value(bare(q)); step = look(bare(q), rand, skill); }
         if (ftl && plan.length && simulate(q).score < idle && (isLastShot(s) || idle >= targetOf(s) - s.score)) now = idle; else plan.forEach(go);
         const need = targetOf(s) - s.score; if (now < need && canUse(s, "twin") && simulate(act(s, ["w"])).score >= need && rand() < skill * 3) go(["w"]);
         if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length) { go(["s"]); continue; }
@@ -69,8 +71,8 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
       if (s.phase !== "play") log.orders.push({ order: s.order, area: s.area, boss: bossOf(s), bonus: s.bonus, way: took[0] === s.order ? took[1] : null, score: s.score, shot: s.shot, won: s.phase !== "lost" && s.phase !== "missed" });
     } else if (s.phase === "won" || s.phase === "missed") go(["o"]);
     else if (s.phase === "map") { const ways = nextAreas(s); go(["g", typeof route === "function" ? route(ways, s) : ways[Math.floor(rand() * ways.length)]]); }
-    // The fork: a rush order for the bold or the lucky, else the quiet way. fork: always "rush" or always "calm" for balance tests.
-    else if (s.phase === "fork") { const w = fork === "rush" ? 0 : fork === "calm" ? 1 : rand() < 0.4 ? 0 : 1; took = [s.order + 1, s.fork[w].id]; go(["y", w]); }
+    // The fork: a beast for the bold or the lucky, else the quiet way. fork: always "beast" or always "calm" for balance tests.
+    else if (s.phase === "fork") { const w = fork === "beast" ? 0 : fork === "calm" ? 1 : rand() < 0.4 ? 0 : 1; took = [s.order + 1, s.fork[w].id]; go(["y", w]); }
     else if (s.phase === "work") { const k = s.deck.flatMap((g, i) => (shiny(g) || (polish !== "random" && g !== polish) ? [] : [i])), all = k.length ? k : s.deck.flatMap((g, i) => (shiny(g) ? [] : [i])); go(["u", s.deck.indexOf(s.deck[all[Math.floor(rand() * all.length)]])]); }   // the first of its kind, as the workshop does
     else if (s.phase === "event") { const q = s.fork[0], first = rand() < 0.6 ? 0 : 1; go(["e", act(s, ["e", first]) ? first : 1 - first]); }
     else {

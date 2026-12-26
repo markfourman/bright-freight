@@ -12,7 +12,7 @@ const made = (await build({ entryPoints: [new URL("../src/main.js", import.meta.
 const pics = made.filter(f => f.path.endsWith(".webp")), dir = new URL("../pics/", import.meta.url); mkdirSync(dir, { recursive: true });
 for (const f of readdirSync(dir)) if (!pics.some(p => p.path.endsWith("/" + f))) rmSync(new URL(f, dir)); for (const p of pics) writeFileSync(p.path, p.contents);
 const js = made.find(f => f.path.endsWith(".js")).text.replace(/<\/script/g, "<\\/script");
-const html = read("src/index.template.html").toString().replace("/*CSS*/", () => css).replace("/*COVER*/", () => "data:image/webp;base64," + b64("src/art/cover.webp")).replace("/*JS*/", () => js);
+const html = read("src/index.template.html").toString().replace("/*CSS*/", () => css).replace("/*COVER*/", () => "data:image/webp;base64," + b64("src/art/title.webp")).replace("/*LOGO*/", () => "data:image/webp;base64," + b64("src/art/logo.webp")).replace("/*JS*/", () => js);
 writeFileSync(new URL("../index.html", import.meta.url), html);
 const id = createHash("sha256").update(html).update(read("privacy.html")).digest("hex").slice(0, 10);
 writeFileSync(new URL("../sw.js", import.meta.url), read("src/sw.js").toString().replace("VERSION", id).replace("/*PICS*/", pics.map(p => `"pics/${p.path.split("/").pop()}"`).join(", ")));
