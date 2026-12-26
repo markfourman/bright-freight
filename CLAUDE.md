@@ -1,6 +1,6 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.2 (rules 12) is built on the branch `claude/kind-brown-6069v6`; the website has 1.1 (rules 11) until Mark says to switch.** Google Play still has 1.0 (rules 10) and will get 1.2 next (version code 3); 1.1 was never sent. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
+**Version 1.2 (rules 12) is on the website since December 26, 2026.** Google Play still has 1.0 (rules 10) and will get 1.2 next (version code 3); 1.1 was never sent. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
 `PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight**. The full title is **Bright Freight: Beam Roguelike** from 1.1 on, chosen by Mark in December 2026 (1.0 was "Light Puzzle"). It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
