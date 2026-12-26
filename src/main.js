@@ -724,4 +724,4 @@ B.classList.toggle("quick", quick()); applySet(); document.fonts?.load('400 20px
 addEventListener("load", () => setTimeout(() => savePics(ALL_PICS), 6000)); addEventListener("online", () => savePics(ALL_PICS));   // after the first screens have had the connection to themselves
 Online.init(window.BFNative ? "https://markfourman.github.io/bright-freight/online.json" : "online.json").then(ok => { if (ok) Online.flush().catch(() => { }); });
 try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.BFNative) navigator.serviceWorker.register("sw.js").catch(() => { }); } catch { }   // some frames refuse even the question
-window.BF = { foe, get scene() { return !!scene; }, cellName, get angry() { return raging(run.s); }, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t, paint: () => paint() };   // for the browser tests
+window.BF = { foe, get ready() { return performance.now() >= calmed; }, get scene() { return !!scene; }, cellName, get angry() { return raging(run.s); }, snd, get run() { return run; }, get tut() { return tut; }, step, view, R, ui, t, paint: () => paint() };   // for the browser tests

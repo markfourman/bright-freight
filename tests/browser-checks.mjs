@@ -294,7 +294,9 @@ const checks = {
     }
     // Tapping on and on to hurry the send-off along stops at the shop.
     await go({ ...stand({ order: 1 }), goal: 1, score: 1 }); await p.waitForTimeout(700); const f = await p.locator(".fire").boundingBox(); await p.evaluate(() => { const s = BF.run.s, i = BF.R.simulate(s).events[0].i; if (!s.board.cells[i]) s.board.cells[i] = { crate: "w", v: 10 }; BF.run.s.goal = 1; });
-    for (let i = 0; i < 40 && await p.evaluate(() => BF.run.s.phase !== "shop"); i++) { await p.touchscreen.tap(f.x + f.width / 2, f.y + f.height / 2); await p.waitForTimeout(250); } for (let i = 0; i < 2; i++) { await p.touchscreen.tap(f.x + f.width / 2, f.y + f.height / 2); await p.waitForTimeout(250); } assert.equal(await p.evaluate(() => BF.run.s.phase), "shop"); await p.waitForTimeout(1300); assert.equal(await p.evaluate(() => BF.run.s.phase), "shop");
+    // The taps come from inside the page, a quarter of a second apart, so a slow test computer can't stretch them.
+    await p.evaluate(([x, y]) => new Promise(done => { let n = 0, seen = 0; const t = setInterval(() => { document.elementFromPoint(x, y)?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })); if (document.querySelector("dialog.shop[open]")) seen++; if (seen > 2 || ++n > 80) { clearInterval(t); done(); } }, 250); }), [f.x + f.width / 2, f.y + f.height / 2]);
+    assert.ok(await p.locator("dialog.shop[open]").isVisible()); assert.equal(await p.evaluate(() => BF.run.s.phase), "shop"); await p.waitForTimeout(1300); assert.equal(await p.evaluate(() => BF.run.s.phase), "shop");
     // One calm tap still works, and so does the keyboard at once.
     await p.locator("[data-do=next]").tap(); await p.waitForTimeout(200); assert.notEqual(await p.evaluate(() => BF.run.s.phase), "shop"); assert.deepEqual(p.errs, []);
   },

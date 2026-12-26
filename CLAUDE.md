@@ -58,6 +58,12 @@
 - Players see "multiplier"; the code and the PRD call it `chain`. Descriptions must say what the player gets, with the number.
 - The album (`album` and `who` in `main.js`) shows every boss and beast, dark until beaten, and 16 medals. `medalsFor` in `src/medals.js` decides them and has no pictures in it, so the tests can load it. Medals and the album are kept in `bf.world` (`beat`, `medals`) and never change the rules.
 - Buttons are solid blocks (the "blocks" part of `style.css`): a glossy face, a dark lip below, and they sink when pressed. Gold is for the one main thing on a screen, green for going on, red for closing. White letters have an ink outline, and the contrast check measures against that. A new kind of button should reuse these. Mark's words: "Comparing to clash Royale, the buttons need to be 3d". Take the idea, never its art, names or fonts.
+- Taps rest for a moment when a window opens or closes (`settleTaps` and `early` in `main.js`), so a double tap never presses anything on the next screen. Keys don't. Browser tests without `BFquick` must wait for `BF.ready`, or about 0.7 seconds, before tapping in a new window.
+- What a beast does to permits and cards shows on them: a web over a muted permit (`permit` in `main.js`), a flame on a burnt card. Burnt cards stay in the hand as `.card.held`.
+- At a fork, both ways and the beast's trick must fit without scrolling on every phone (tested). `snug` shrinks the pictures to make room.
+- `tied` in `text.js` keeps French and Russian signs and units on the same line as their number. In code that puts a colon after a word, use `C()`.
+- Never put code after a `//` comment on the same line. It once hid the tutorial's arrow.
+- The game open twice: the tab played last wins, and the other goes to the title (`storage` in `main.js`).
 - Not holiday themed. No ads, accounts, notifications or share button that leaves the app.
 - `index.html`, `sw.js` and `pics/` are built files. Edit `src/`, then run `npm run build`, and commit all three.
 - The game must work with any picture missing or late. Ask for one with `pic()` in `src/pics.js`, which returns it or null; never wait for it. The Android app must include all of `pics/`.
