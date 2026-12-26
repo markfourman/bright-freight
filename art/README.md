@@ -19,7 +19,8 @@ Made by Mark with Google Gemini, kept at full size. Smaller copies used by the g
 | `title`, `logo` | In the game: the home screen. The same name, as painted letters |
 | `icon-watch`, `icon-tools`, `icon-prism`, `icon-lantern` | In the game: the four small buttons on the home screen |
 | `story-7-station` | In the game: the last picture of the ending, and the top of the album once the Director is beaten |
-| `icon.jpg` | The app icon from version 1.1, made by Mark with Gemini. The store and web icons are its 800-pixel square from (112, 130); the maskable icon is the whole picture; the Android one is padded so 860 pixels show |
+| `icon-beam.png` | The app icon chosen on December 26, 2026: a close crop of Mark's Gemini painting of the blue engine with the big beam. All icon sizes come from this crop; the Android and maskable ones show more of the painting around it |
+| `icon.jpg` | The icon used from version 1.1 to 1.2, made by Mark with Gemini |
 | `story-1` to `story-5` | In the game: the six-picture opening. `story-2b` is the second picture and `story-2` the third. `story-3` had a cream border, cropped off in the game's copy |
 
 Runaway Ray keeps his smaller first picture on purpose; his angry look is drawn in code. `store/play-banner-1024x500.png` is for the Play Store page only.
