@@ -271,7 +271,7 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "creeper": A(0, 4, 11, 0, TAU, 1); x.lineWidth = 5 * u; for (const k of [-1, 1]) L([k * 9, -2], [k * 24, -20], [k * 31, -9], null, [k * 10, 3], [k * 30, 2], null, [k * 9, 9], [k * 24, 24], [k * 31, 15]); break;
     case "watcher": x.beginPath(); x.moveTo(-32 * u, 0); x.quadraticCurveTo(0, -34 * u, 32 * u, 0); x.quadraticCurveTo(0, 34 * u, -32 * u, 0); x.stroke(); x.fillStyle = "#ff5a48"; A(0, 0, 11, 0, TAU, 1); break;
     case "oak": saw(x, 0, 0, 27 * u); break;
-    case "hook": L([0, -33], [0, -14]); A(0, 2, 15, -1.4, 2.7); B(-10, -34, 20, 9, 1); break;
+    case "hook": A(9, -26, 8, 0, 6.3); L([9, -17], [9, 9]); A(-6, 9, 15, 0, 3.1416); L([-21, 9], [-21, -3], [-11, 4]); break;
     case "trophy": x.beginPath(); x.moveTo(-17 * u, -27 * u); x.lineTo(17 * u, -27 * u); x.quadraticCurveTo(16 * u, 7 * u, 0, 9 * u); x.quadraticCurveTo(-16 * u, 7 * u, -17 * u, -27 * u); x.closePath(); x.fill(); x.lineWidth = 5 * u; A(-18, -15, 9, 1.4, 4.9); A(18, -15, 9, -1.8, 1.7); x.lineWidth = 7 * u; L([0, 8], [0, 20]); L([-14, 26], [14, 26]); break;
     case "round": A(0, 0, 23, -0.7, 2.2); A(0, 0, 23, 2.45, 5.35); L([28, -20], [18, -15], [15, -26]); L([-28, 20], [-18, 15], [-15, 26]); break;
     case "spare": L([-28, 0], [-6, 0], null, [-17, -11], [-17, 11]); L([4, -12], [28, -12], [21, -20], null, [28, 12], [4, 12], [11, 20]); break;
