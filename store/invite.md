@@ -38,37 +38,53 @@ A fluent reader has not checked the Russian.
 
 ## Reddit post
 
-Picture: `reddit-2160.jpg`. It shows version 1.2, so post it once the closed test has 1.2. Read the rules of each community first, as many limit posts about your own work. Never ask people to post their email address in public.
+Picture: `reddit-2160.jpg`. It shows version 1.2, so post it once the closed test has 1.2. Read the rules of each community first, as many limit posts about your own work or ask for AI-made art to be labelled. Never ask people to post their email address in public.
 
-**Title:** Bright Freight: bend a train's headlight, beat the bosses. Free roguelike, looking for Android testers (no ads, no purchases)
+Few links and different words in each community, because repeated posts full of links are often taken for spam. If a post disappears, message the moderators; don't post it again.
 
-> Bright Freight is my new game, and I'm looking for testers.
+### Main post, for tester communities
+
+**Title:** Bright Freight: a light-bending puzzle roguelike for Android, looking for testers
+
+> Hi everyone! Bright Freight is my new Android game, and I'm looking for testers. It's open in 176 countries.
 >
-> It's a one-thumb light puzzle and roguelike with a 1930s cartoon look. Place glass on a small board, then fire your train's headlight. The light bends through mirrors, lenses and prisms, and every crate it hits scores. If you like building a deck in Slay the Spire or chasing big multipliers in Balatro, this is for you.
+> It's a one-thumb puzzle and roguelike with a 1930s cartoon look. You place glass on a small board, then fire your train's headlight. The light bends through mirrors, lenses and prisms, and every crate it hits scores.
 >
 > What's in it:
 >
 > * Runs of 15 orders through five of nine areas, and you choose the route
 > * 11 bosses who show you their next move before you place anything, plus 8 beasts that block the track
 > * 17 kinds of glass and 18 permits to build around
-> * 8 lamp parts to win from bosses, one of which can come along on your next run
 > * A daily run, challenge codes, and a Relaxed ride with lower targets
 > * Works offline, upright or sideways
 >
-> Always free. No ads, no in-app purchases, no sign-up. A bright idea at a great price!
+> It's free, with no ads, no in-app purchases and no sign-up.
 >
-> **How to join (use the same Google account for all three):**
+> How to join, with the same Google account each time:
 >
-> 1. Join the group (I share it with my other game, Crossdock): https://groups.google.com/g/crossdockarcade
+> 1. Join the group, which I share with my other game, Crossdock: https://groups.google.com/g/crossdockarcade
 > 2. Tap "Become a tester": https://play.google.com/apps/testing/io.github.markfourman.brightfreight
->    (Wait a minute or so before step 3.)
-> 3. Install: https://play.google.com/store/apps/details?id=io.github.markfourman.brightfreight
+> 3. Wait a minute or so, then install it from the download link on that same page.
 >
 > Already testing Crossdock? You're in the group, so start at step 2.
 >
 > Please stay in for at least 14 days and play now and then. Tell me your phone model and anything slow, confusing or broken. Testing your own app? Leave your link and I'll join yours too.
+
+### Second post, without links, for another community or if links aren't allowed
+
+**Title:** I made a roguelike where you bend a train's headlight through mirrors and prisms. Which part confuses you?
+
+> I've been building Bright Freight, a one-thumb puzzle roguelike for Android with a 1930s cartoon look, and I'd love honest feedback.
 >
-> No Android? Play it in your browser: https://markfourman.github.io/bright-freight/
+> Before each shot you put up to three pieces of glass on a 5 by 5 board and fire the headlight. Every crate the light hits adds to your score, and each bounce raises the multiplier. Between orders you buy stranger glass, remove weak pieces and pick your next stop. Bosses show their move first, so you can plan around it.
 >
-> I built it with Claude, and most of the art was made with Google Gemini.
+> A run is 15 orders. There's a Relaxed ride if you'd like an easier trip, and it all works offline.
+>
+> It's free, with no ads and no purchases, and it's in closed testing in 176 countries. If you'd like to try it, leave a comment and I'll reply with how to join.
+>
+> I'd most like to know: was the first order clear, and did you want a second run?
+
+### Reply for anyone who asks how to join
+
+> Thanks! Use the same Google account for each step. Join the group first: https://groups.google.com/g/crossdockarcade Then tap "Become a tester" here: https://play.google.com/apps/testing/io.github.markfourman.brightfreight Wait a minute or so and install it from the download link on that page. Please stay in for at least 14 days, and tell me your phone model if anything goes wrong.
 
