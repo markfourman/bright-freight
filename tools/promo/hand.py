@@ -11,13 +11,13 @@ def chain(pts, rs, k=0.3):
     d = None
     for i in range(len(pts) - 1): e = cone(pts[i], pts[i + 1], rs[i], rs[i + 1]); d = e if d is None else su(d, e, k)
     return d
-tips = [(-2.5, .77, -.2), (-3.98, .8, -.1), (-5.42, .76, -.32), (-6.68, .66, -.62)]; fingers = None; wrist = (5.25, -9.9, -2.4)
+tips = [(-2.5, .77, -.2), (-3.98, .8, -.1), (-5.42, .76, -.32), (-6.68, .66, -.62)]; fingers = None; wrist = (5.1, -9.1, -2.3)
 for i, (y, r, dx) in enumerate(tips):
     f = chain([(1.7 + i * .25, y - 1.9, -.5 - r), (-2.5 + dx, y - .75, -.5 - r), (-3.95 + dx * .8, y - .42, -.62 - r * .55), (-4.5 + dx * .5, y - .2, .08), (-4.1 + dx * .4, y - .02, 1.02), (-3.42 + dx * .8, y + .2, 1.2), (-2.95 + dx, y + .3, 1.12)], [r * 1.12, r * 1.08, r * 1.02, r * .96, r * .9, r * .84, r * .76], .12)
     fingers = f if fingers is None else su(fingers, f, .04)
 palm = None
 for i, (y, r, dx) in enumerate(tips): p = cone((1.9 + i * .25, y - 1.8, -1.75), wrist, 1.25, 1.75); palm = p if palm is None else su(palm, p, .7)
-d = su(fingers, palm, .7); thenar = chain([(5.15, -9.7, -2.0), (5.0, -8.2, -.95)], [1.72, 1.42]); thumb = chain([(5.0, -8.2, -.9), (5.12, -6.75, .3), (4.72, -5.75, 1.15), (3.95, -5.2, 1.5), (2.95, -5.12, 1.5), (2.2, -5.3, 1.38)], [1.35, 1.1, 1.0, .95, .88, .76], .2)
-d = su(d, su(thenar, thumb, .5), .8); d = su(d, cone(wrist, (6.0, -12.0, -3.0), 1.75, 1.65), .6)
+d = su(fingers, palm, .7); thenar = chain([(5.05, -9.0, -1.9), (5.0, -8.0, -.95)], [1.66, 1.42]); thumb = chain([(5.0, -8.2, -.9), (5.12, -6.75, .3), (4.72, -5.75, 1.15), (3.95, -5.2, 1.5), (2.95, -5.12, 1.5), (2.2, -5.3, 1.38)], [1.35, 1.1, 1.0, .95, .88, .76], .2)
+d = su(d, su(thenar, thumb, .5), .8); d = su(d, cone(wrist, (6.5, -10.7, -2.6), 1.68, 1.55), .6)
 q = np.abs(P) - np.array([3.62 - .4, 7.48 - .4, .46 - .4], np.float32); box = np.sqrt((np.maximum(q, 0) ** 2).sum(-1)) + np.minimum(q.max(-1), 0) - .4; d = np.maximum(d, -(box - .0))
 v, f, n, _ = marching_cubes(d, 0.0, spacing=(step,) * 3); np.savez(out, v=v + lo, f=f[:, ::-1]); print(len(v), len(f), v.min(0) + lo, v.max(0) + lo)

@@ -35,6 +35,12 @@ def prism(pts, h, m, parent=None, M=None, bevel=.03):   # a flat outline in x an
     n = len(pts); me = bpy.data.meshes.new("p"); me.from_pydata([(x, y, -h / 2) for x, y in pts] + [(x, y, h / 2) for x, y in pts], [], [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]); return obj("prism", me, m, parent, M, bevel)
 def rrect(w, h, r, n=10): return [(sx * (w / 2 - r) + r * math.cos(a), sy * (h / 2 - r) + r * math.sin(a)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for a in (math.radians(a0 + 90 * i / n) for i in range(n + 1))]
 def root(M, parent=None): o = bpy.data.objects.new("root", None); C.objects.link(o); o.parent = parent; o.matrix_local = M; return o
+def outward(v, f): v, f = np.asarray(v), np.asarray(f); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; return f if (a * np.cross(b, c)).sum() > 0 else f[:, ::-1]
+def outline(v, f, parent, w=.055):   # an ink line, as in the game: a slightly bigger copy turned inside out, seen only by the camera
+    if GLOW: return
+    me = bpy.data.meshes.new("line"); me.from_pydata(np.asarray(v).tolist(), [], outward(v, f)[:, ::-1].tolist()); m = mats.get("line")
+    if not m: m = mats["line"] = bpy.data.materials.new("line"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; o, e, t, x, g, p, k = N("ShaderNodeOutputMaterial"), N("ShaderNodeEmission"), N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader"), N("ShaderNodeNewGeometry"), N("ShaderNodeLightPath"), N("ShaderNodeMath"); e.inputs[0].default_value = lin("#1a1410"); k.operation = "SUBTRACT"; k.use_clamp = True; nt.links.new(p.outputs["Is Camera Ray"], k.inputs[0]); nt.links.new(g.outputs["Backfacing"], k.inputs[1]); nt.links.new(k.outputs[0], x.inputs[0]); nt.links.new(t.outputs[0], x.inputs[1]); nt.links.new(e.outputs[0], x.inputs[2]); nt.links.new(x.outputs[0], o.inputs[0])
+    q = obj("line", me, m, parent); a = q.modifiers.new("s", "SMOOTH"); a.iterations = 6; a.factor = .5; d = q.modifiers.new("d", "DISPLACE"); d.strength = -w; d.mid_level = 0
 # paints
 teal, teald, red, gold = mat("teal", "#1f7f86", .32, 0, .8), mat("teald", "#123f4a", .4, .1, .5), mat("red", "#b5301f", .34, 0, .8), mat("gold", "#e2a53a", .24, 1); ink = mat("ink", "#17120f", .45, .2, .3); steel = mat("steel", "#a9b2ba", .28, 1); wood = mat("wood", "#7a4526", .7, 0, 0, 0, .5, 14); cream = mat("cream", "#fff1cf", .4, 0, .4)
 lampM = mat("lamp", "#fff0b8", .3, 0, 0, 9, glow=6); winM = mat("win", "#ffc85a", .4, 0, 0, 3, glow=1.4); PAINT = {"red": ("#d6283a", "tri"), "green": ("#1fa35a", "sq"), "blue": ("#2a78e0", "dot"), "gold": ("#eb9a26", None)}
@@ -61,9 +67,9 @@ sm = bpy.data.materials.new("screen"); sm.use_nodes = True; nt = sm.node_tree; n
 if GLOW: nt.links.new(e.outputs[0], o.inputs[0])
 else: gl = nt.nodes.new("ShaderNodeBsdfGlossy"); gl.inputs["Roughness"].default_value = .06; gl.inputs[0].default_value = (.02, .02, .02, 1); ad = nt.nodes.new("ShaderNodeAddShader"); nt.links.new(e.outputs[0], ad.inputs[0]); nt.links.new(gl.outputs[0], ad.inputs[1]); nt.links.new(ad.outputs[0], o.inputs[0])
 obj("screen", me, sm, hold, T(0, 0, .462), 0, False)
-h = np.load(HAND); me = bpy.data.meshes.new("hand"); me.from_pydata(h["v"].tolist(), [], h["f"].tolist()); hand = obj("hand", me, mat("glove", "#f0e6d0", .62, 0, .05, 0, .14, 4, .03), hold); sm2 = hand.modifiers.new("s", "SMOOTH"); sm2.iterations = 6; sm2.factor = .5
-ar = Vector((5.52, -10.75, -2.65)); dv = (Vector((7.9, -17.4, -4.2)) - ar).normalized(); Q = dv.to_track_quat("Z", "Y").to_matrix().to_4x4(); cuff = root(Matrix.Translation(ar) @ Q, hold); lea = mat("cuff", "#8f2a1e", .5, 0, .25, 0, .2, 9)
-torus(2.0, .5, mats["glove"], cuff, T(0, 0, .35)); torus(1.93, .36, mats["glove"], cuff, T(0, 0, -.35)); navy = mat("sleeve", "#1b4f72", .75, 0, .1, 0, .3, 14); lathe([(1.9, .3), (2.25, .55), (2.42, .75), (2.5, 1.1), (2.75, 9)], navy, cuff); [torus(2.52 + k * .03, .11, gold, cuff, T(0, 0, 1.3 + .62 * k)) for k in (0, 1, 2)]
+h = np.load(HAND); me = bpy.data.meshes.new("hand"); me.from_pydata(h["v"].tolist(), [], outward(h["v"], h["f"]).tolist()); hand = obj("hand", me, mat("glove", "#f7f3ea", .7, 0, 0, 0, .12, 6, .02), hold); sm2 = hand.modifiers.new("s", "SMOOTH"); sm2.iterations = 6; sm2.factor = .5; outline(h["v"], h["f"], hold)
+ar = Vector((5.95, -10.05, -2.45)); dv = (Vector((11.4, -15.2, -3.3)) - ar).normalized(); Q = dv.to_track_quat("Z", "Y").to_matrix().to_4x4(); cuff = root(Matrix.Translation(ar) @ Q, hold); lea = mat("cuff", "#8f2a1e", .5, 0, .25, 0, .2, 9)
+torus(2.0, .5, mats["glove"], cuff, T(0, 0, .35)); torus(1.93, .36, mats["glove"], cuff, T(0, 0, -.35)); navy = mat("sleeve", "#a82c1f", .7, 0, .1, 0, .25, 14); lathe([(1.9, .3), (2.25, .55), (2.42, .75), (2.5, 1.1), (2.75, 9)], navy, cuff); [torus(2.52 + k * .03, .13, mat("braid", "#f3b93a", .45, 0, .3), cuff, T(0, 0, 1.25 + .5 * k)) for k in (0, 1, 2)]
 fy = lambda f: 7.26 - 14.52 * f
 def beam(col, a, b, r=.13, parent=hold):
     a, b = Vector(a), Vector(b); d = b - a; m = mat("beam" + col, col, .3, 0, 0, 1, glow=3); M = Matrix.Translation((a + b) / 2) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(); cyl(r, d.length, m, parent, M, bevel=0, n=32)
@@ -96,7 +102,7 @@ if not GLOW:
     rng = np.random.default_rng(7); B = [(1.95 - t * 3.4 + rng.uniform(-.16, .16), 4.2 + t * 1.7 + rng.uniform(-.25, .25) * (.3 + t), rng.uniform(-.38, .38) * (.3 + t), (.2 + .44 * t ** .7) * (1 if t < .86 else .75)) for t in np.linspace(0, 1, 22)]
     lo, st = np.array([-6.2, 3.2, -2.0]), float(A.get("ss", .07)); G = np.stack(np.meshgrid(*[np.arange(a, b, st) for a, b in zip(lo, (3.2, 7.6, 2.0))], indexing="ij"), -1); d = None
     for x, y, z, q in B: e = np.linalg.norm(G - np.array([x, y, z]), axis=-1) - q; h = 0 if d is None else np.clip(.5 + .5 * (e - d) / .07, 0, 1); d = e if d is None else e * (1 - h) + d * h - .07 * h * (1 - h)
-    v, f, *_ = marching_cubes(d, 0, spacing=(st,) * 3); me = bpy.data.meshes.new("sm"); me.from_pydata((v + lo).tolist(), [], f[:, ::-1].tolist()); obj("smoke", me, mat("smoke", "#b9d3e2", .95, 0, 0, 0, 0, 8, .2), L)
+    v, f, *_ = marching_cubes(d, 0, spacing=(st,) * 3); me = bpy.data.meshes.new("sm"); me.from_pydata((v + lo).tolist(), [], outward(v + lo, f).tolist()); obj("smoke", me, mat("smoke", "#b9d3e2", .95, 0, 0, 0, 0, 8, .2), L); outline(v + lo, f, L, .045)
 gap = math.radians(23.5)
 for k, kinds in enumerate((("red", "blue"), ("green", "gold"), ("blue", "red"), ("gold", "green"), ("red", "blue"), ("green", "gold"), ("blue", "green"))): wagon(ta + math.radians(31) + gap * k, kinds)
 for kind, s, p, r in (("blue", 1.9, (8.0, 6.3, -2), (.5, .6, .2)), ("gold", 1.6, (-6.9, 5.6, -1), (.35, -.7, -.3)), ("green", 1.15, (-9.3, 8.4, -5), (.7, .3, .4)), ("red", 1.5, (-8.9, 1.9, -3), (.35, .5, .25)), ("gold", .95, (9.9, 9.9, -6), (.4, .9, .1))): crate(kind, s, T(*p, *r))

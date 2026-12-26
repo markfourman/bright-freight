@@ -2,6 +2,8 @@
 
 Written December 26, 2026, for the next agent. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (about 24 KB: every rule that must hold, and what each file does). Open anything else only when the job needs it.
 
+**If you have the zip:** it is this project without its history, the full-size art in `art/` and the store screenshots, to keep it small. The game builds and `npm test` passes without them. Everything is on GitHub, which is public: https://github.com/markfourman/bright-freight, branch `claude/kind-brown-6069v6`. Work from GitHub if you can, and take the zip only as a copy.
+
 ## Where things stand
 
 | What | State |
