@@ -41,14 +41,14 @@ function toast(s) { // takes the place of the hint line or the sheet's heading, 
   if (over) { const r = over.getBoundingClientRect(), d = dlg.open ? dlg.getBoundingClientRect() : { left: 0, top: 0 }; e.style.left = r.left - d.left + r.width / 2 + "px"; e.style.top = r.top - d.top + r.height / 2 + "px"; e.style.maxWidth = r.width + "px"; over.classList.add("hush"); }
   e.textContent = s; e.classList.add("on"); toastT = setTimeout(toastOff, 1900);
 }
-const C = () => lang() === "fr" ? " : " : ": ";   // French puts a space before a colon
+const C = () => lang() === "fr" ? "\u00a0: " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
 // Shrinks a label a little if a translation is too wide for its button.
-function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,.places b,.stop b,.square span,.kmbar b,.postcard b,.choice span,.pool span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side,.one") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
+function fit(root) { for (const e of root.querySelectorAll(".btn,.where b,.where span,.lair h3,.calc,.chips button span,.side .all span,.side .purse,.land b,.tool span,.good b,.good small,.tabbar span,.places b,.stop b,.square span,.kmbar b,.postcard b,.choice span,.pool span,#sh")) { e.style.fontSize = ""; let f = parseFloat(getComputedStyle(e).fontSize), n = 0; while (n++ < 14 && e.scrollWidth > e.clientWidth + 1 && f > (e.closest(".duel,.side,.one") ? 8.5 : e.closest(".where") ? 9.5 : 11)) { f *= 0.94; e.style.fontSize = f + "px"; } } }
 
 /* ---------- Title ---------- */
 function title() {
-  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; endScene(); snd.hush(false); leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; B.classList.remove("away"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav(); guardHand();
+  clearTimeout(ui.after); ui.after = null; ui.drain = null; ui.pts = null; endScene(); snd.hush(false); leaveTutorial(); B.dataset.screen = "title"; closeSheet(); view.on = false; view.reset(); ui.busy = false; $("skip").hidden = true; ui.rolling = false; B.classList.remove("away", "meeting"); $("game").hidden = true; $("title").hidden = false; foeSync(); snd.tune("title"); snd.music(true); nav(); guardHand();
 }
 function nav() {
   const live = run && !run.done, d = record("daily", null), done = d?.day === dayNumber();
@@ -56,8 +56,10 @@ function nav() {
   // Painted buttons stand on both sides of the train, the way to play is under it, and what the player collects is along the bottom.
   const square = (a, l, dot = "") => `<button class="square" data-a="${a}"><img src="${PAINTED[a]}" alt=""><span>${t(l)}</span>${dot}</button>`, tab = (a, l) => `<button class="${a === "album" ? "mid" : ""}" data-a="${a}">${svg(a)}<span>${t(l)}</span></button>`;
   $("bar1").innerHTML = `<button class="kmbar" data-a="track" aria-label="${t("trip")}${C()}${t("km", num(w.km))}"><b>${t("km", num(w.km))}</b>${next ? `<span class="bar"><i style="width:${Math.max(4, 100 * (w.km - from) / (next[0] - from))}%"></i></span>${newPic(next[1], next[2])}` : `<span class="bar done"><i style="width:100%"></i></span>`}</button>`; paintPics($("bar1"));
+  const was = document.activeElement?.dataset?.a;   // back to the button that opened the window
   $("nav").innerHTML = `<div class="squares">${square("daily", "daily", done ? "" : `<i class="dot" aria-hidden="true">!</i>`)}${square("how", "how")}${square("code", "challenge")}${square("settings", "settings")}</div><div class="big3">${live ? `<button class="btn go" data-a="continue">${t("continue")}</button><button class="btn" data-a="new">${t("again")}</button>` : `<button class="btn go" data-a="new">${t("play")}</button>`}</div><div class="tabbar">${tab("map", "map")}${tab("album", "album")}${tab("scores", "scores")}</div>`;
-  fit($("nav")); fit($("bar1")); if (ui.kbd) $("nav").querySelector("button").focus();
+  for (const i of $("nav").querySelectorAll("img")) i.onerror = () => { i.outerHTML = svg(ICON[i.parentNode.dataset.a] ? i.parentNode.dataset.a : "lamp"); };   // a picture that didn't come
+  fit($("nav")); fit($("bar1")); if (ui.kbd) ((was && $("title").querySelector(`[data-a="${was}"]`)) || $("nav").querySelector(".big3 button")).focus();
 }
 
 /* ---------- Bosses ---------- */
@@ -150,7 +152,7 @@ function setLamps(start) { const q = R.readStart(start), row = (p, name, d) => `
 function startDaily() { const day = dayNumber(), done = store.get("daily", null)?.day === day; if (run && !run.done && run.mode === "daily" && run.day === day) return enter(); const seed = R.dailySeed(dayText(day)); startWith({ mode: "daily", day, seed, start: R.dailyStart(seed), practice: done }); }
 function enter() {
   closeSheet(); snd.start(); B.dataset.screen = "game"; $("title").hidden = true; $("game").hidden = false; view.reset(); view.on = true; clearSel(); ui.busy = false; ui.deal = true; ui.lesson = null; ui.tip = ""; ui.cur = 12; meetArea(); if (tut) tut.focused = -1;
-  place(); paint(); snd.music(true); if (run.s.phase !== "play") { view.show(shown(run.s), run.s.area, null); after(); } else if (ui.kbd) focusHand();
+  place(); paint(); snd.music(true); if (run.s.phase !== "play") { view.show(shown(run.s), run.s.area, null); after(); } else if (!quick() && !tut && insp() && !run.s.shot && !run.s.placed) bossCard(insp()); else if (ui.kbd) focusHand();
 }
 function act(m) { const n = R.act(run.s, m); if (!n) return false; run.s = n; run.moves.push(m); saveRun(); return true; }
 
@@ -302,7 +304,7 @@ const canSwap = s => s.swaps > 0 && s.pile.length > 0 && s.hand.some((g, k) => g
 function swap() { if (ui.busy || step()) return; letGo(); ui.plan = null; clearSel(); if (!canSwap(run.s) || !act(["s"])) return toast(t("noSwap")); ui.tip = ""; ui.deal = true; snd.play("swap"); buzz(15); paint(); if (ui.kbd) focusHand(); }
 function fire() {
   if (ui.busy || run.s.phase !== "play" || !allow("fire")) return; letGo(); snd.start(); ui.plan = null; clearSel(); ui.tip = ""; const pre = run.s, sim = R.simulate(pre), tg = R.targetOf(pre); if (!act(["f"])) return;
-  const post = run.s; if (!tut) relight(pre, post, sim); const lost = (post.phase === "play" ? [...(pre.board.hot || []), pre.board.rock, ...(pre.plan?.saws || [])] : []).filter(i => pre.board.cells[i]?.glass), burnt = R.burnt(pre, sim), frail = [...new Set([...burnt, ...lost])]; ui.pts = pre.score; ui.busy = true; lastShot(false); ui.lesson = null; run.s = pre; refresh(); run.s = post; view.show(shown(pre), pre.area, null); $("skip").hidden = false; $("skip").innerHTML = ""; $("skip").setAttribute("aria-label", t("skip"));
+  const post = run.s; if (!tut) { relight(pre, post, sim); const q = myStats(); if (sim.score > (q.shot || 0)) { q.shot = sim.score; store.set("stats", q); } } const lost = (post.phase === "play" ? [...(pre.board.hot || []), pre.board.rock, ...(pre.plan?.saws || [])] : []).filter(i => pre.board.cells[i]?.glass), burnt = R.burnt(pre, sim), frail = [...new Set([...burnt, ...lost])]; ui.pts = pre.score; ui.busy = true; lastShot(false); ui.lesson = null; run.s = pre; refresh(); run.s = post; view.show(shown(pre), pre.area, null); $("skip").hidden = false; $("skip").innerHTML = ""; $("skip").setAttribute("aria-label", t("skip"));
   let cargo = sim.bonus.reduce((n, b) => n + (b.cargo || 0), 0), chain = 1 + sim.bonus.reduce((n, b) => n + (b.chain || 0), 0), hits = 0;
   const calc = end => { $("info").innerHTML = `<div class="calc"><small>${t("cargo")}</small>${num(cargo)}<em>×</em><small>${t("chain")}</small><em>${num(end ? sim.chain : chain)}</em>${end ? `<em>= ${num(sim.score)}</em>` : ""}</div>`; fit($("info")); };
   calc(); snd.play("fire"); buzz(25); view.shotFast = 0;
@@ -310,7 +312,6 @@ function fire() {
     calc(true); if (sim.bounced) { $("info").innerHTML = `<div class="calc"><small>${t("bounced")}</small><em>${num(sim.raw)}</em><small>&lt; ${num(pre.plan.skin)}</small></div>`; fit($("info")); feel("laugh", 1.1); snd.play("bounce"); } if (foe.id && sim.score) { feel("hit", 0.7); snd.play("bonk"); } if (!foe.id) { showScore(post.score, tg); if (post.score >= tg) $("bar").parentNode.classList.add("done"); }
     if (frail.length) { view.shatter(frail); view.broke = lost.some(i => !burnt.includes(i)); snd.play("shatter"); buzz([15, 25, 15]); if (pre.permits.includes("fragile")) for (const c of $("hud").querySelectorAll('canvas[data-id="fragile"], .side .all')) c.classList.add("flash"); }
     say(t("saidShot", num(sim.cargo), num(sim.chain), num(sim.score), num(post.score)));
-    const stats = myStats(); if (!tut && sim.score > (stats.shot || 0)) { stats.shot = sim.score; store.set("stats", stats); }
     const left = !frail.length ? pre : { ...pre, board: { ...pre.board, cells: pre.board.cells.map((c, i) => frail.includes(i) ? null : c) } };   // glass that broke does not ride the train
     const land = wait => { ui.land = () => settle(left, post); ui.after = setTimeout(ui.land, wait); };
     if (foe.id && sim.score) drain(pre.score, post.score, tg, () => land(post.score >= tg ? 60 : view.shotFast ? 100 : 350)); else land(view.shotFast ? 250 : sim.bounced ? 1300 : 750);
@@ -478,7 +479,7 @@ function shop(fresh) {
     },
   }, { locked: true, keep, again, cls: "shop", side: `<i class="face"></i>${purse(s)}`, foot: `<div class="ahead plate">${boss ? face(boss, 'class="mug"') : ""}<p><b>${t("nextUp")}${C()}${boss ? t(boss + "_n") : s.order % 3 === 2 ? t("whereTo") : t(s.area)}</b><br><span>${t("orderOf", n + 1, R.ORDERS)}. ${t("target")}${C()}${num(R.targetAt(s, n))}.</span>${boss ? ` <span class="rule">${t(boss + "_d")}</span>` : ""}</p></div><div class="row"><button class="tool home" data-do="home" title="${t("home")}" aria-label="${t("home")}">${svg("menu")}<span>${t("menu")}</span></button><button class="btn go" data-do="next">${t(s.order % 3 === 2 ? "map" : s.order % 3 === 0 && s.order ? "tutNext" : "next")}</button></div>` });
   const paid = $("sb").querySelector(".paid"); if (paid && shelf === "buy" && !paid.offsetParent) toast(payLine(r));   // no room for the line on small phones
-  if (ui.kbd && at) { const same = dlg.querySelector(`[data-${at[0]}="${at[1]}"]:not(:disabled)`); (same || dlg.querySelector("[data-do=next]")).focus({ preventScroll: !!same }); }   // keyboard and screen reader users stay where they were
+  if (ui.kbd && at) { const same = dlg.querySelector(`[data-${at[0]}="${at[1]}"]:not(:disabled)`); (same || (at[0] === "buy" && dlg.querySelector(`.good[data-of="${at[1]}"]>button`)) || dlg.querySelector("[data-do=next]")).focus({ preventScroll: !!same }); }   // keyboard and screen reader users stay where they were
 }
 
 /* ---------- The end of a run ---------- */
@@ -517,17 +518,21 @@ async function copy(s) { try { await navigator.clipboard.writeText(s); toast(t("
 
 /* ---------- Sheets ---------- */
 let on = {}, locked = false, guard = 0;
+// The second half of a double tap, or a tap meant to hurry something along, must not press a button on the screen that has just come up.
+// So taps rest for a moment after a window opens or closes. Each early tap keeps them resting a little longer, up to HUSH in all. Keys are not held back.
+const HUSH = 1200; let calmed = 0, calmBy = 0, hurry = -9e9; const settleTaps = () => { if (quick()) return; const rest = performance.now() - hurry < 1500 ? 650 : 350, from = () => { const n = performance.now(); calmed = n + rest; calmBy = n + HUSH; }; from(); requestAnimationFrame(from); };   // counted from when the new screen shows
+const early = e => { const n = e.timeStamp; if (!e.detail || n >= calmed) return false; calmed = Math.min(calmBy, n + 300); return true; };
 function sheet(head, html, handlers = {}, o = {}) {
-  if (!dlg.open) toastOff();
+  if (!dlg.open) toastOff(); if (!dlg.open || dlg.className !== (o.cls || "") || $("sh").textContent !== head) settleTaps();
   if (o.cls !== "map") ui.map = null; $("sh").textContent = head; $("sb").innerHTML = html; $("sf").innerHTML = o.foot || ""; $("sm").innerHTML = o.side || ""; dlg.className = o.cls || ""; on = handlers; locked = !!o.locked; $("sx").hidden = locked; $("sx").innerHTML = svg("x"); $("sx").setAttribute("aria-label", t("close"));
   $("point").hidden = true; if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit(dlg); snug();
   if (dlg.querySelector("canvas[data-foe]")) requestAnimationFrame(() => setTimeout(foeSync));   // the window opens first, then the boss walks in
   const first = o.again ? null : $("sb").querySelector("button:not(:disabled),input,a"); if (ui.kbd && first) first.focus({ preventScroll: true }); else if (!ui.kbd) { document.activeElement?.blur?.(); }
 }
 // The pictures at a fork give up some height when the words need it, so both buttons show without scrolling.
-function snug() { const e = $("sb"), l = [...dlg.querySelectorAll(".lair")]; if (!l.length) return; for (const q of l) q.style.height = ""; const over = e.scrollHeight - e.clientHeight, side = l.length > 1 && l[0].offsetTop === l[1].offsetTop; if (over > 0) for (const q of l) q.style.height = Math.max(38, q.offsetHeight - Math.ceil(over / (side ? 1 : l.length))) + "px";
+function snug() { const e = $("sb"), l = [...dlg.querySelectorAll(".lair")]; if (!l.length) return; for (const q of l) q.style.height = ""; const over = e.scrollHeight - e.clientHeight, side = l.length > 1 && l[0].offsetTop === l[1].offsetTop; if (over > 0) for (const q of l) q.style.height = Math.max(innerHeight < 360 ? 28 : innerHeight < 600 ? 34 : 38, q.offsetHeight - Math.ceil(over / (side ? 1 : l.length))) + "px";
   for (const c of dlg.querySelectorAll(".lair canvas[data-foe]")) if (c.clientHeight) { c.width = 840; c.height = Math.round(840 * c.clientHeight / c.clientWidth); } }   // painted at the shape it is shown in, so no head is cut off
-function closeSheet() { if (dlg.open) { toastOff(); dlg.close(); ui.map = null; } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
+function closeSheet() { if (dlg.open) { settleTaps(); toastOff(); dlg.close(); ui.map = null; } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
 function ask(text, yes, fn) { sheet(yes, `<p>${text}</p><div class="row"><button class="btn" data-do="no">${t("cancel")}</button><button class="btn go" data-do="yes">${yes}</button></div>`, { do: k => { closeSheet(); if (k === "yes") fn(); } }); }
 dlg.addEventListener("pointerover", e => { const c = e.pointerType === "mouse" && dlg.classList.contains("shop") && e.target.closest(".good"); if (c) ui.lookAt(c.dataset.of); });   // a mouse shows what a card does without a click
 const leaveStory = () => dlg.classList.contains("story") && (on.do("skip"), true);
@@ -535,7 +540,7 @@ dlg.addEventListener("cancel", e => { e.preventDefault(); if (!leaveStory() && !
 // A phone's Back button can close a window without asking. One that has to be answered comes straight back.
 dlg.addEventListener("close", () => { if (dlg.open) return; if (locked) { dlg.showModal(); foeSync(); } else if (Object.keys(on).length) closeSheet(); });
 dlg.addEventListener("click", e => {
-  if (performance.now() < guard) return;   // the tap that opened this sheet must not also press something on it
+  if (performance.now() < guard || early(e)) return;   // the tap that opened this sheet must not also press something on it
   if (e.target === dlg && !locked) return closeSheet(); const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.id === "sx") { snd.play("tap"); return closeSheet(); }
   for (const k in b.dataset) if (on[k]) { snd.start(); return on[k](b.dataset[k], b); } if (b.dataset.a) click(b.dataset.a, b);
 });
@@ -565,10 +570,10 @@ const beatIt = id => world().beat[id] || 0;
 // Cards turn to colour when their owner has been beaten. Those not met yet stay face down.
 function album(keep = 0) {
   const w = world(), n = k => w.beat[k] || 0, met = k => n(k) || w.seen.includes(k), all = [...R.BOSSES, ...R.BEASTS], row = l => `<div class="cards">${l.map(k => `<button class="postcard ${n(k) ? "" : met(k) ? "grey" : "back"}" data-who="${k}" aria-label="${met(k) ? t(k + "_n") : t("notMet")}. ${n(k) ? t("times", num(n(k))) : met(k) ? t("metOnly") : ""}">${met(k) ? `<canvas width="280" height="190" data-post="${k}"></canvas><b>${t(k + "_n")}</b>` : `<i>?</i><b>${t("notMet")}</b>`}</button>`).join("")}</div>`, count = l => ` <small>${l.filter(n).length}/${l.length}</small>`;
-  sheet(t("album"), `${n("director") ? `<div class="view station" style="background-image:url('${stationPic}')"></div>` : ""}<p>${t("albumNote")}</p><h3>${t("people")}${count(R.BOSSES)}</h3>${row(R.BOSSES)}<h3>${t("beasts")}${count(R.BEASTS)}</h3>${row(R.BEASTS)}<h3>${t("medals")} <small>${w.medals.length}/${MEDALS.length}</small></h3><div class="medals">${MEDALS.map(k => { const got = w.medals.includes(k); return `<div class="medal ${got ? "" : "off"}">${pic("medal", k, got ? "" : 'data-off="1"')}<div><b>${t("md_" + k)}</b><span>${t(`md_${k}_d`)}</span></div></div>`; }).join("")}</div>`, { who: k => { const at = $("sb").scrollTop; snd.play(met(k) ? "tap" : "no"); if (met(k)) who(k, at); else toast(t("notMet")); } }, { cls: "album", keep }); posts();
+  sheet(t("album"), `${n("director") ? `<div class="view station" style="background-image:url('${stationPic}')"></div>` : ""}<p>${t("albumNote")}</p><h3>${t("people")}${count(R.BOSSES)}</h3>${row(R.BOSSES)}<h3>${t("beasts")}${count(R.BEASTS)}</h3>${row(R.BEASTS)}<h3>${t("medals")} <small>${w.medals.length}/${MEDALS.length}</small></h3><div class="medals">${MEDALS.map(k => { const got = w.medals.includes(k); return `<div class="medal ${got ? "" : "off"}">${pic("medal", k, got ? "" : 'data-off="1"')}<div><b>${t("md_" + k)}<span class="sr">. ${t(got ? "medalYes" : "medalNo")}</span></b><span>${t(`md_${k}_d`)}</span></div></div>`; }).join("")}</div>`, { who: k => { const at = $("sb").scrollTop; snd.play(met(k) ? "tap" : "no"); if (met(k)) who(k, at); else toast(t("notMet")); } }, { cls: "album", keep }); posts();
 }
 const posts = () => { for (const c of dlg.querySelectorAll("canvas[data-post]")) { const k = c.dataset.post; paintBoss(c, k, 0.9, look({ mood: beatIt(k) && hasFriend(k) ? "friend" : "idle", since: 9, still: true })); } };
-function who(k, at) { const n = beatIt(k); sheet(t(k + "_n"), `<div class="vs">${face(k, `data-rays="1" ${n && hasFriend(k) ? 'data-mood="friend"' : ""}`)}<p>${quote(t(k + (n && R.BOSSES.includes(k) ? "_w" : "_t")))}</p></div>${ruleBox(k)}<p><b>${n ? t("times", num(n)) : t("metOnly")}</b></p><button class="btn go" data-do="back">${t("album")}</button>`, { do: () => { snd.play("tap"); album(at); } }); }
+function who(k, at) { const n = beatIt(k); sheet(t(k + "_n"), `<div class="vs">${face(k, `data-rays="1" ${n && hasFriend(k) ? 'data-mood="friend"' : ""}`)}<p>${quote(t(k + (n && R.BOSSES.includes(k) ? "_w" : "_t")))}</p></div>${ruleBox(k)}<p><b>${n ? t("times", num(n)) : t("metOnly")}</b></p><button class="btn go" data-do="back">${t("album")}</button>`, { do: () => { snd.play("tap"); album(at); } }, { cls: "who" }); }
 // Everything on the Long Line that kilometres open, and what is open already.
 function trackSheet() { const w = world(); sheet(t("trip"), `${trip(w.km)}<div class="track">${R.TRACK.map(([at, k, id]) => { const own = w.km >= at; return `<div class="item ${own ? "own" : "shut"}">${newPic(k, id)}<div><b>${newName(k, id)}</b><span>${t(k === "engine" ? `eng_${id}_d` : id + "_d")}</span></div><em>${own ? "✓" : t("km", num(at))}</em></div>`; }).join("")}</div>`); }
 
@@ -591,9 +596,9 @@ function applySet() {
   view.setOptions({ quality: set.quality, battery: set.battery, calm: set.calm, still: set.still, signs: set.signs }); snd.setVolume({ music: set.music, sound: set.sound });
 }
 function settings() {
-  const seg = (k, opts) => `<div class="set"><span>${t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k)}</span><span class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}">${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
+  const seg = (k, opts, name = t(k === "lang" ? "language" : k === "hand" ? "handed" : k === "calm" ? "flash" : k === "still" ? "motion" : k === "signs" ? "symbols" : k === "big" ? "bigText" : k === "vib" ? "vibration" : k)) => `<div class="set"><span>${name}</span><span class="seg" role="group" aria-label="${name}">${opts.map(([v, l]) => `<button data-set="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${set[k] === v}" ${k === "lang" ? `lang="${v}"` : ""}>${l}</button>`).join("")}</span></div>`, yn = k => seg(k, [[true, t("on")], [false, t("off")]]), vol = k => `<div class="set"><label for="v${k}" style="flex:1 1 8rem;font-weight:700">${t(k)}</label><input id="v${k}" type="range" min="0" max="1" step="0.05" value="${set[k]}" data-vol="${k}"></div>`;
   const keep = dlg.open && $("sh").textContent === t("settings") ? $("sb").scrollTop : 0;
-  sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["cream", t("light_t")], ["night", t("dark")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.2.0 · ${EMAIL}</p>`, {
+  sheet(t("settings"), `<div>${seg("lang", Object.entries(LANGS).map(([k, w]) => [k, w._name]))}${vol("music")}${vol("sound")}${yn("vib")}${seg("quality", ["auto", "low", "medium", "high"].map(q => [q, t(q)]))}${yn("battery")}${yn("calm")}${yn("still")}${yn("signs")}${yn("big")}${seg("theme", [["cream", t("light_t")], ["night", t("night_t")]])}${seg("hand", [["left", t("left_h")], ["right", t("right_h")]])}</div><div class="row"><a class="btn" href="privacy.html">${t("privacy")}</a><a class="btn" href="mailto:${EMAIL}?subject=Bright%20Freight">${t("support")}</a></div><button class="btn" data-do="erase">${t("erase")}</button><p class="note">Bright Freight 1.2.0 · ${EMAIL}</p>`, {
     set: (k, b) => { const v = JSON.parse(b.dataset.v), key = b.dataset.set; set[key] = v; if (key === "quality" && v === "auto") { view.level = "high"; store.del("level"); } if (key === "lang") ui.tip = ""; saveSet(); snd.play("tap"); if (key === "vib" && v) buzz(40); refreshAll(); settings(); $("sb").scrollTop = keep || $("sb").scrollTop; if (ui.kbd) $("sb").querySelector(`[data-set="${key}"][aria-pressed=true]`)?.focus(); },
     do: () => ask(t("eraseAsk"), t("erase"), async () => { try { if (Online.joined) await Online.leave(); } catch { return toast(t("eraseOffline")); } store.wipe(); set = { ...DEF }; run = null; if (tut) tut.kept = null; saveSet(); title(); toast(t("erased")); }),
   }, { keep });
@@ -606,8 +611,8 @@ function click(a, b) {
   snd.start(); if (["menu", "how", "map", "album", "track", "settings", "code", "scores", "about", "deck", "permits"].includes(a)) snd.play("tap");
   ({ continue: enter, new: startFree, daily: () => { const live = run && !run.done && run.mode === "daily" && run.day === dayNumber(); if (live) return enter(); sheet(t("daily"), `<p>${t("dailyHelp")}</p>${setLamps(R.dailyStart(R.dailySeed(dayText(dayNumber()))))}${store.get("daily", null)?.day === dayNumber() ? `<p><b>${t("dailyDone")}${C()}${num(store.get("daily").score)}</b></p>` : ""}<button class="btn go" data-do="go">${t(store.get("daily", null)?.day === dayNumber() ? "practice" : "start")}</button>`, { do: startDaily }); }, map: mapHome, album: () => album(), track: trackSheet, code: codeSheet, scores, how, settings, menu: () => { if (!ui.busy) menu(); }, deck: () => { if (!ui.busy) deckSheet(); }, permits: permitSheet, parts: partSheet, about: () => about(b.dataset.id, b.dataset.k), undo, swap, fire, lamp: () => lamp(b.dataset.id), side: () => comeFrom(+b.dataset.id), next: () => { if (step()?.want === "next" && !ui.busy) { snd.play("tap"); advance(); paint(); } }, showme: () => { if (!ui.busy) showMe(); }, skiptut: () => { if (!ui.busy) endTutorial(); } })[a]?.();
 }
-document.addEventListener("click", e => { if (dlg.contains(e.target)) return; const b = e.target.closest("[data-a]"); if (b && !b.disabled) click(b.dataset.a, b); });
-$("skip").addEventListener("click", skip);
+document.addEventListener("click", e => { if (dlg.contains(e.target)) return; const b = e.target.closest("[data-a]"); if (b && !b.disabled && !early(e)) click(b.dataset.a, b); });
+$("skip").addEventListener("click", e => { if (early(e)) return; hurry = performance.now(); skip(); });
 
 // Hand: tap to pick, or drag the piece onto the board. The square under the piece is the one that counts.
 // By touch the piece floats LIFT squares away from the finger, so a thumb never covers it: straight above it, or sideways to the side away from the hand.
@@ -630,7 +635,7 @@ function slide(e, z) { // a piece dragged out of the hand
   if (!z.on) { if (Math.hypot(e.clientX - z.x, e.clientY - z.y) < 14) return; z.on = true; if (ui.sel !== z.i) choose(z.i, true); if (ui.sel !== z.i) { ui.slide = null; return; } }
   hold(e, z);
 }
-$("hand").addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || ui.busy) return; ui.kbd = false; ui.slide = { id: e.pointerId, i: +c.dataset.i, x: e.clientX, y: e.clientY, cell: -1, on: false }; $("hand").setPointerCapture(e.pointerId); });
+$("hand").addEventListener("pointerdown", e => { const c = e.target.closest(".card"); if (!c || ui.busy || ui.slide?.on || press?.on) return; ui.kbd = false; ui.slide = { id: e.pointerId, i: +c.dataset.i, x: e.clientX, y: e.clientY, cell: -1, on: false }; $("hand").setPointerCapture(e.pointerId); });
 $("hand").addEventListener("pointermove", e => { const z = ui.slide; if (z && z.id === e.pointerId) slide(e, z); });
 let finger = false;   // true while a finger, not a mouse, is holding a piece in the air
 function steer(i) { // shows the marker, the piece and the light's new path
@@ -666,7 +671,10 @@ $("board").addEventListener("blur", () => { if (ui.kbd && run && !ui.busy) { vie
 function moveFocus(d) { // goes to the nearest button in that direction
   const root = dlg.open ? dlg : B.dataset.screen === "title" ? $("title") : $("game"), all = [...root.querySelectorAll("button,a,input,#board")].filter(e => !e.disabled && e.offsetParent !== null), cur = document.activeElement; if (!all.includes(cur)) return (all.find(e => e.closest(".big3")) || all[0])?.focus();
   const a = cur.getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2, dx = R.DX[d], dy = R.DY[d]; let best = null, bs = 1e9;
-  for (const e of all) { if (e === cur) continue; const b = e.getBoundingClientRect(), x = b.left + b.width / 2 - cx, y = b.top + b.height / 2 - cy, along = x * dx + y * dy, edge = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : (dy > 0 ? b.top - a.bottom : a.top - b.bottom); if (along <= 2 || edge < -Math.min(a.height, b.height) * 0.6) continue; const over = dx ? Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom)) : Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right)), side = Math.abs(dx ? y : x), score = Math.max(0, edge) + over * 3 + side * 0.15; if (score < bs) { bs = score; best = e; } }
+  // Up and down in a window: first what is in its scrolling part, then scrolling, then the buttons above and below it.
+  const sb = dlg.open && dy && $("sb"), more = sb && (dy > 0 ? sb.scrollTop + sb.clientHeight < sb.scrollHeight - 2 : sb.scrollTop > 2), near = more && sb.contains(cur) ? all.filter(e => sb.contains(e)) : all;
+  for (const e of near) { if (e === cur) continue; const b = e.getBoundingClientRect(), x = b.left + b.width / 2 - cx, y = b.top + b.height / 2 - cy, along = x * dx + y * dy, edge = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : (dy > 0 ? b.top - a.bottom : a.top - b.bottom); if (along <= 2 || edge < -Math.min(a.height, b.height) * 0.6) continue; const over = dx ? Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom)) : Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right)), side = Math.abs(dx ? y : x), score = Math.max(0, edge) + over * 3 + side * 0.15; if (score < bs) { bs = score; best = e; } }
+  if (more && !(best && sb.contains(best))) return sb.scrollBy({ top: dy * sb.clientHeight * 0.6, behavior: set.still ? "auto" : "smooth" });
   if (best) { best.focus(); best.scrollIntoView?.({ block: "nearest" }); if (best.id === "board") showCursor(); }
 }
 document.addEventListener("keydown", e => {
@@ -699,14 +707,16 @@ if (window.BFNative?.safe) window.BFsafe(window.BFNative.safe());
 // Android's Back: closes what is open, or goes from an order to the title. False means that there is nothing left to close, so the app may leave.
 window.BFback = () => {
   if (scene || !$("skip").hidden) { skip(); return true; }
-  if (dlg.open) { if (leaveStory()) return true; if (!locked) { closeSheet(); return true; } if (B.dataset.screen !== "game") return false; title(); return true; }   // the run is saved after every move
+  if (dlg.open) { if (leaveStory()) return true; if (dlg.classList.contains("who")) { on.do(); return true; } if (!locked) { closeSheet(); return true; } if (B.dataset.screen !== "game") return false; title(); return true; }   // the run is saved after every move
   if (B.dataset.screen !== "game") return false; if (ui.sel >= 0 || ui.aim) { letGo(); clearSel(); paint(); } else title(); return true;
 };
 // The hand reaches the sides of the screen, where Android listens for its Back swipe. This tells it which strip to leave alone.
 function guardHand() { if (!window.BFNative?.edges) return; const h = $("hand").getBoundingClientRect(), on = B.dataset.screen === "game" && h.height > 0; window.BFNative.edges(on ? Math.round(h.top) - 8 : 0, on ? Math.round(h.bottom) + 8 : 0); }
 // A new day: refresh the title so the daily button is right.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && B.dataset.screen === "title" && !dlg.open) title(); });
-{ const r = store.get("run", null); if (goodRun(r, R.RULES_VERSION)) run = r; else if (run = carryOver(r, R.RULES_VERSION)) saveRun(); }
+const load = () => { const r = store.get("run", null); run = null; if (goodRun(r, R.RULES_VERSION)) run = r; else if (run = carryOver(r, R.RULES_VERSION)) saveRun(); }; load();
+// The game open twice, in two tabs: the one played last is right, so the other goes home and picks up from there. Otherwise a run could count twice.
+addEventListener("storage", e => { if (tut || (e.key !== null && e.key !== "bf.run")) return; load(); title(); });
 if (!record("told").open) picture(storyPics[0]);
 if (record("world").km === undefined) saveWorld(world());   // distance from the runs before it was counted
 B.classList.toggle("quick", quick()); applySet(); document.fonts?.load('400 20px "Yeseva One"', "AЯé").catch(() => { }); document.fonts?.ready.then(() => { if (B.dataset.screen === "game") { if (!ui.busy) paint(); else fit($("game")); } else fit($("nav")); }); title();

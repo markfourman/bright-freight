@@ -65,7 +65,7 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
         while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = value(bare(q)); step = look(bare(q), rand, skill); }
         if (ftl && plan.length && simulate(q).score < idle && (isLastShot(s) || idle >= targetOf(s) - s.score)) now = idle; else plan.forEach(go);
         const need = targetOf(s) - s.score; if (now < need && canUse(s, "twin") && simulate(act(s, ["w"])).score >= need && rand() < skill * 3) go(["w"]);
-        if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length) { go(["s"]); continue; }
+        if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length && act(s, ["s"])) { go(["s"]); continue; }
         go(["f"]);
       }
       if (s.phase !== "play") log.orders.push({ order: s.order, area: s.area, boss: bossOf(s), bonus: s.bonus, way: took[0] === s.order ? took[1] : null, score: s.score, shot: s.shot, won: s.phase !== "lost" && s.phase !== "missed" });

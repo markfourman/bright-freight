@@ -1,5 +1,5 @@
 // The map of the Long Line, and what the player keeps between runs: who they have met and beaten, medals, lamp parts found, areas relit, dangers met, how far they have travelled and how hard a ride they have opened.
-import * as R from "./rules.js"; import * as T from "./train.js"; import { store, record, goodWorld } from "./save.js"; import { t } from "./text.js"; import { pic } from "./pics.js"; import { rr, INK } from "./draw.js";
+import * as R from "./rules.js"; import * as T from "./train.js"; import { store, record, goodWorld } from "./save.js"; import { t, lang } from "./text.js"; import { pic } from "./pics.js"; import { rr, INK } from "./draw.js";
 import mapPic from "./art/scenes/map.webp"; export { mapPic };
 export const world = () => goodWorld(record("world"), record("stats"));
 export const saveWorld = w => store.set("world", w);
@@ -18,7 +18,7 @@ export function placesHtml(v, svg) { return R.AREA_IDS.slice().sort((a, b) => TA
 // Fades the edge of the painting where there is more to see.
 export function edges() { const f = document.getElementById("line"); if (!f) return; f.classList.toggle("up", f.scrollTop > 4); f.classList.toggle("down", f.scrollTop + f.clientHeight < f.scrollHeight - 4); }
 export function tellHtml(v) {
-  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${!A.power ? "" : v.own?.includes(A.power) ? ` ${t("gainTwice", t(A.power), R.TWICE)}` : ` ${t("gives", t(A.power))}.`}</p>`;
+  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}${lang() === "fr" ? "\u00a0: " : ": "}${t(A.boss + "_n")}.${!A.power ? "" : v.own?.includes(A.power) ? ` ${t("gainTwice", t(A.power), R.TWICE)}` : ` ${t("gives", t(A.power))}.`}</p>`;
 }
 let greyed = null; const grey = (im, w, h) => { if (greyed?.w === w && greyed.h === h && greyed.im === im) return copy(greyed.c); const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "saturation"; x.fillStyle = "#777"; x.fillRect(0, 0, c.width, c.height); greyed = { im, w, h, c }; return copy(c); };
 function copy(a) { const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.getContext("2d").drawImage(a, 0, 0); return c; }

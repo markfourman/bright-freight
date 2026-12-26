@@ -34,7 +34,7 @@ export function goodRun(r, version) {
 }
 // The board makes sense to the rules: every piece is known, and a shot can be worked out.
 function sound(s) {
-  try { return Number.isInteger(s.order) && !!AREAS[s.area] && [...s.deck, ...s.hand, ...s.pile, ...s.held].every(g => g === "any" || GLASS[String(g).replace("+", "")]) && s.board.cells.every(c => !c || !c.glass || (GLASS[c.glass] && Number.isInteger(c.rot) && c.rot < Math.max(1, GLASS[c.glass].rot))) && s.permits.every(p => PERMITS[p]) && (s.phase !== "play" || (Number.isFinite(simulate(s).score) && targetOf(s) > 0)); } catch { return false; }
+  try { return Number.isInteger(s.order) && !!AREAS[s.area] && FOES.includes(s.boss) && (s.phase !== "fork" || s.fork.length === 2) && [...s.deck, ...s.hand, ...s.pile, ...s.held].every(g => g === "any" || GLASS[String(g).replace("+", "")]) && s.board.cells.every(c => !c || !c.glass || (GLASS[c.glass] && Number.isInteger(c.rot) && c.rot < Math.max(1, GLASS[c.glass].rot))) && s.permits.every(p => PERMITS[p]) && (s.phase !== "play" || (Number.isFinite(simulate(s).score) && targetOf(s) > 0)); } catch { return false; }
 }
 const some = (all, v) => all.filter(x => Array.isArray(v) && v.includes(x)), obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const whole = (v, top, or) => Number.isInteger(v) && v >= 0 && v <= top ? v : or;
