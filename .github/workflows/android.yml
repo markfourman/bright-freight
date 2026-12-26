@@ -1,5 +1,5 @@
-# Builds the signed Android app. Needs two repository secrets, which only Mark adds:
-# BF_KEYSTORE (the upload key file as base64 text) and BF_KEY_PASSWORD. They are never printed or saved in the result.
+# Builds the Android app without signing it. The upload key is never on GitHub:
+# the .aab is downloaded and signed afterwards (docs/ANDROID.md), or Google Play refuses it.
 name: Android app
 on:
   workflow_dispatch:
@@ -15,25 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Unpack the key
-        env:
-          BF_KEYSTORE: ${{ secrets.BF_KEYSTORE }}
-          BF_KEY_PASSWORD: ${{ secrets.BF_KEY_PASSWORD }}
-        run: |
-          [ -n "$BF_KEYSTORE" ] && [ -n "$BF_KEY_PASSWORD" ] || { echo "::error::Add the secrets BF_KEYSTORE and BF_KEY_PASSWORD first"; exit 1; }
-          umask 077; K="$RUNNER_TEMP/upload.keystore"; printf %s "$BF_KEYSTORE" | tr -d '\r\n ' | base64 -d > "$K"
-          ALIAS=$(keytool -list -keystore "$K" -storepass:env BF_KEY_PASSWORD | grep -m1 -E 'PrivateKeyEntry' | cut -d, -f1)
-          [ -n "$ALIAS" ] || { echo "::error::The key or its password is not right"; exit 1; }
-          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$K" "$BF_KEY_PASSWORD" "$ALIAS" "$BF_KEY_PASSWORD" > "$RUNNER_TEMP/key.properties"
       - name: Build
         working-directory: android
-        run: BF_KEY_PROPS="$RUNNER_TEMP/key.properties" ./gradlew --no-daemon bundleRelease assembleRelease
-      - name: Remove the key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/upload.keystore" "$RUNNER_TEMP/key.properties"
+        run: ./gradlew --no-daemon bundleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: bright-freight
-          path: |
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/outputs/apk/release/*.apk
+          name: bright-freight-unsigned
+          path: android/app/build/outputs/bundle/release/*.aab
+          retention-days: 7
