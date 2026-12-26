@@ -375,5 +375,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.75rem;he
 @media (orientation:landscape) and (max-height:379px){.lair.lair h3{white-space:nowrap;font-size:1rem;padding-top:.4rem;overflow:hidden}.lair h3 canvas{width:1.4rem;height:1.4rem}}
 /* Long answers and permits for sale take a second line rather than spill out. */
 .btn[data-ans]{height:auto;min-height:2.9rem;padding-block:.4rem .6rem;overflow:visible}
-@media (max-width:430px),(min-width:900px) and (min-height:561px){.mine .item{grid-template-columns:3rem minmax(0,1fr)}.mine .item .btn{grid-column:1/3;width:100%;min-height:2.4rem}}
+@media (max-width:430px){.mine .item{grid-template-columns:3rem minmax(0,1fr)}.mine .item .btn{grid-column:1/3;width:100%;min-height:2.4rem}}
 @media (orientation:landscape) and (max-height:340px){.branch p{font-size:.88rem;line-height:1.04}.branch .btn.go{min-height:2.05rem;font-size:.98rem;padding-block:.1rem .3rem}.branch .item b,.branch .item span{font-size:.86rem;line-height:1.02}.forked #sb{padding-block:.3rem .4rem}.forked.forked #sf{padding-block:.2rem calc(.35rem + var(--sb))}.forked #sf :is(.btn,.tool){min-height:2.3rem}}

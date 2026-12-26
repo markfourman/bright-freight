@@ -245,7 +245,8 @@ function point() {
   const e = $("point"), q = step(), L = ui.lesson, S = view.S; e.hidden = true; if (!tut || ui.busy || dlg.open || run.s.phase !== "play") return;
   let at = q ? q.at ?? (q.want === "fire" ? ".fire" : q.want === "pick" ? `.card[data-i="${q.card}"]` : q.cell) : L ? L.step === 4 ? ".fire" : L.step === 1 ? `.card[data-i="${L.card}"]` : L.cell : null; if (at === null || at === undefined) return;
   let x, y, h; if (typeof at === "string" && at !== "train") { const r = document.querySelector(at).getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; h = r.height; } else { [x, y] = view.cell(at === "train" ? 5 : at); if (at === "train") x = Math.max(24, x - S * 0.85); y -= S * 0.46; h = S * 0.92; }
-  const above = typeof at === "number" && at > 4 && run.s.board.cells[at - 5]?.crate && !run.s.board.cells[at + 5]?.crate, under = y < 70 || (!!q && q.card !== undefined) || above;   // never on top of a crate's number e.hidden = false; e.classList.toggle("under", under); e.style.left = x + "px"; e.style.top = (under ? y + h : y) + "px";
+  const above = typeof at === "number" && at > 4 && run.s.board.cells[at - 5]?.crate && !run.s.board.cells[at + 5]?.crate, under = y < 70 || (!!q && q.card !== undefined) || above;   // never on top of a crate's number
+  e.hidden = false; e.classList.toggle("under", under); e.style.left = x + "px"; e.style.top = (under ? y + h : y) + "px";
 }
 
 /* ---------- Playing ---------- */
