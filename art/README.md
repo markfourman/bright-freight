@@ -12,7 +12,7 @@ Made by Mark with Google Gemini, kept at full size. Smaller copies used by the g
 | `screen-map` | In the game: the map (`src/world.js`). The names are real text |
 | `story-6-ending` | In the game: only after the Director is beaten |
 | `baron-brick`, with `-angry` and `-friendly` | In the game: the Old Quarry's boss |
-| `area-long-tunnel` | In the game, but still made in code from the painted areas. The prompt is below |
+| `area-long-tunnel` | In the game since 1.3. Made in code (`tools/tunnel.py`) with texture from the quarry and yard paintings. The prompt below still works if Mark wants a painted one |
 | `area-old-quarry`, `area-timber-camp` | In the game from version 1.2, from Mark's second set of Gemini pictures. The middle was darkened for the board |
 | `old-timber`, with `-angry` and `-friendly` | In the game: the Timber Camp's boss |
 | `beast-` (eight pictures) | In the game: the beasts at the forks. Their angry look is drawn in code, and beaten they leave instead of making friends |

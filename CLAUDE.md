@@ -100,9 +100,11 @@
 | `src/music.js` | The tunes: short original pieces in 1930s styles, as plain data. Each area has three, a boss tune and its own instrument (`add`); the Clock Tower is in 7/8 (`eighths`) |
 | `src/sound.js` | Plays the band and the effects, all made in code |
 | `src/art/bosses/*.webp` | The boss pictures, made by Mark with Gemini. The build copies them to `pics/`, with a name that changes when the picture does |
+| `art/spare/`, `tools/tunnel.py`, `tools/banner.py` | Pictures kept for later; the code that makes the Long Tunnel and the store banner |
+| `.github/workflows/android.yml` | Builds the app unsigned, by hand or on a tag. The key never goes on GitHub |
 | `art/` | Full-size originals of Mark's pictures, including ones waiting for later steps; its README says where each goes and what is missing |
 | `src/art/title.webp`, `logo.webp`, `icons/` | The home screen: the painting and painted name are inside `index.html`, the four small pictures are in `pics/` |
-| `src/art/places/*.webp` | The nine backgrounds, by area id (`tunnel` was made in code, waiting for Mark's painting); `src/scene.js` fits them to the screen and moves their lamp light |
+| `src/art/places/*.webp` | The nine backgrounds, by area id (`tunnel` is made by `tools/tunnel.py` from his quarry and yard pictures); `src/scene.js` fits them to the screen and moves their lamp light |
 | `src/pics.js` | Loads each picture just before it is needed, and saves the rest quietly for offline play |
 | `src/art/scenes/*.webp` | The shopkeeper behind the shop, the losing screen, the map, and the story's eight pictures |
 | `store/` | Words and pictures for the Play Store page only; see its README |

@@ -24,7 +24,7 @@ Written December 26, 2026, for the next agent. It replaces the old chat, so you 
 
 - Mark says everything works on his phone (December 26, 2026). Heat and battery over a long session have not been measured.
 - French and Russian stay as they are: Mark decided not to have them proofread.
-- The Long Tunnel's background is a stand-in. The prompt for a painting is in `art/README.md`.
+- The Long Tunnel's background is made in code (`tools/tunnel.py`), and looks like the paintings. Spare pictures are in `art/spare/`.
 - The Google Group `bright-freight-testers` can't be seen by people outside it, so invitations use `crossdockarcade`, which is on the same tester list.
 - Reddit's filters have removed some of Mark's posts. Use few links and different words in each community, and never repost.
 

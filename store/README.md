@@ -1,6 +1,6 @@
 # Play Store page
 
-For **version 1.2**. Send the store page and the 1.2 app for review together: 1.0 has six areas and ten orders. `docs/PLAY-STORE.md`, "Updating to version 1.2", says where each thing goes.
+For **version 1.3**. `docs/PLAY-STORE.md` says where each thing goes, and `docs/V1.3.md` has the release notes.
 
 | What | Where |
 |---|---|
