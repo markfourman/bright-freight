@@ -130,13 +130,13 @@ export const REROLL_COST = 1;          // one more each time it is used in the s
 export const rerollCost = s => (perk(s.open, "regular") ? 0 : REROLL_COST) + (s.shop?.rolls || 0);
 export const SCRAP_COST = 2;
 export const SAFETY_STEP = 10;
-export const RAM_CHAIN = 3;            // Ram Beam: the wall it breaks
+export const RAM_CHAIN = 5;            // Ram Beam: the wall it breaks
 export const WALL_CHAIN = 7;            // night shift: each wall the light goes through
 export const NIGHT_WALLS = 2;          // night shift: walls it adds to each order
 export const BACK_CHAIN = 5, BACK_LANES = 1;   // backhaul
 export const FTL_CHAIN = 12, FRAGILE_CHAIN = 3;
 export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 14, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4;
-export const HOOK = 3;                 // Crane Hook: what the first crate of each shot pays, times its value
+export const HOOK = 2;                 // Crane Hook: what the first crate of each shot pays, times its value
 export const LOGS = 2;                 // Timber Camp: hollow logs on each board
 export const SKIN = 0.1, BOLT = 3;     // the Stone Giant: shots under this share of the target bounce off. The Stormbird: what a struck crate pays
 export const LIGHT_CARGO = 2;          // light touch: cargo for each empty square
@@ -291,7 +291,7 @@ export function simulate(s) {
         const match = hue !== "w" && (cell.crate === hue || !!b.p); if (match) v *= 2; else if (plan.hue) v /= 2;
         if (has("customs")) v = c === "w" ? v / 2 : v * 2;
         v = Math.ceil(worth(i, v)); const free = cell.ice && !b.two && !mine.has(i) && thawed.has(i) && hue !== "r"; if (!b.two) mine.add(i); if (!free) m = 1; let hung = 0; if (hook && v && !b.two && !free) { hook = false; hung = 1; v *= HOOK; }   // free: the second headlight thawed it, so the main light is paid early and keeps its double
-        cargo += v; if (v || !b.two) litCrates.add(i); let add = 0; if (!b.two && !free) { loads++; if (has("spectrum") && c !== "w" && !hues.has(c)) { hues.add(c); chain += add = SPECTRUM; } }
+        cargo += v; if (v || !b.two) litCrates.add(i); let add = 0; if (!b.two && !free) { loads++; if (has("spectrum") && hue !== "w" && !hues.has(hue)) { hues.add(hue); chain += add = SPECTRUM; } }
         events.push({ t, k: "crate", i, d: b.d, c, v, match, ...(hung ? { hung } : {}), ...(add ? { add } : {}) });
         outs.push([b.d, c]);
       } else if (cell?.glass) {
@@ -347,7 +347,7 @@ export function simulate(s) {
   }
   // Fog Lamp: crates right beside the light, but not in it, pay a third.
   if (can("fog")) {
-    const near = new Map(); for (const e of events) if (/pass|glass|crate|through|smash|thaw|tunnel/.test(e.k)) { const x = e.i % SIZE, y = Math.floor(e.i / SIZE); DX.forEach((dx, d) => { const X = x + dx, Y = y + DY[d], j = at(X, Y); if (inside(X, Y) && cells[j]?.crate && !cells[j].ice && (!shut.has(j) || gone.has(j) || has("night")) && !litCrates.has(j) && !near.has(j)) near.set(j, e.t); }); }
+    const near = new Map(); for (const e of events) if (/pass|glass|crate|through|smash|thaw|tunnel|out/.test(e.k)) { const x = e.i % SIZE, y = Math.floor(e.i / SIZE); DX.forEach((dx, d) => { const X = x + dx, Y = y + DY[d], j = at(X, Y); if (inside(X, Y) && cells[j]?.crate && !cells[j].ice && (!shut.has(j) || gone.has(j) || has("night")) && !litCrates.has(j) && !near.has(j)) near.set(j, e.t); }); }
     for (const [i, t] of near) { const v = Math.ceil(worth(i, cells[i].v / 3)); cargo += v; events.push({ t, k: "fog", i, v }); } events.sort((a, b) => a.t - b.t);
   }
   let factor = 1;
@@ -460,9 +460,9 @@ const MOVES = {
   },
   // He leaves the other half of a Cross-dock that is waiting to be placed.
   pinch(s, p, mad, r) { const w = waiting(s); hold(s, p, shuffle(r, s.hand.map((_, k) => k)).filter(k => k !== w).slice(0, Math.min(mad ? 2 : 1, s.hand.length - 1))); },
-  // Takes the mirrors in your hand on every other shot. From half health he also takes the newest piece on the board.
+  // Takes the mirrors in your hand on every other shot, and always when the Director copies him (as). From half health he also takes the newest piece on the board.
   swipes(s, p, mad) {
-    if (s.shot % 2 === 0) { p.nomirror = 1; hold(s, p, s.hand.flatMap((g, k) => (base(g) === "mirror" ? [k] : []))); }
+    if (s.shot % 2 === 0 || p.as) { p.nomirror = 1; hold(s, p, s.hand.flatMap((g, k) => (base(g) === "mirror" ? [k] : []))); }
     if (mad) { const i = cellsWhere(s, c => c?.glass).sort((a, b) => s.board.cells[b].n - s.board.cells[a].n)[0]; if (i !== undefined) { p.nest = nameOf(s.board.cells[i]); p.from = i; s.board.cells[i] = null; } }
   },
   midnight(s, p, mad) { p.dark = 1; if (mad) p.dim = DIM; },
@@ -555,8 +555,8 @@ export const sellPrice = id => Math.max(1, Math.floor(PERMITS[id].cost / 2));
 
 const clone = s => JSON.parse(JSON.stringify(s));
 export const facing = dock => ({ side: (dock.side + 2) % 4, i: dock.i });
-// Switch Key: the train comes in on another side, at the same place or the next one with no wall in front.
-export function dockAt(s, side) { for (let k = 0; k < SIZE; k++) { const d = { side, i: (s.board.dock.i + k) % SIZE }, c = at(...dockCell(d)); if (!stops(s.board.cells[c], side) && !s.plan?.walls?.includes(c)) return d; } return null; }
+// Switch Key: the train comes in on another side, at the same place or the next one with no wall in front. Never where a rock is about to fall on the way in.
+export function dockAt(s, side) { for (let k = 0; k < SIZE; k++) { const d = { side, i: (s.board.dock.i + k) % SIZE }, c = at(...dockCell(d)); if (!stops(s.board.cells[c], side) && !s.plan?.walls?.includes(c) && !(s.board.rock !== undefined && lineOf(d).slice(0, 2).includes(s.board.rock))) return d; } return null; }
 export const canUse = (s, p) => s.phase === "play" && s.powers.includes(p) && !s.spent.includes(p);
 
 // Moves are short arrays, so a whole run is small enough to send with a score:
@@ -565,7 +565,8 @@ export const canUse = (s, p) => s.phase === "play" && s.powers.includes(p) && !s
 // ["k",side] Switch Key  ["w"] Twin Headlight
 // ["y",0 or 1] a way at the fork  ["u",deck index] polish  ["e",0 or 1] an answer
 export function act(state, move) {
-  const s = clone(state), [k, a, b, c] = move;
+  const s = clone(state), [k, a, b, c] = move, n = q => q === undefined || (Number.isInteger(q) && q >= 0);
+  if (k !== "g" && !(n(a) && n(b))) return null;   // squares and cards are whole numbers
   if (s.phase === "play") {
     if (k === "p") {
       let g = s.hand[a]; const h = g;

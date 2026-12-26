@@ -5,7 +5,7 @@ export function tipFor(run, last = "") {
   let least = 9, chain = 0, match = 0, idle = 0;
   for (const m of run.moves) {
     if (s.phase === "play" && order(s) !== order(start)) { start = s; least = 9; chain = 0; match = 0; idle = 0; }
-    if (m[0] === "f") { const q = R.simulate(s); final = s; least = Math.min(least, s.placed); if (s.shot && !q.litCrates.length) idle++; chain = Math.max(chain, q.chain); match += q.events.filter(e => e.match).length; }
+    if (m[0] === "f") { const q = R.simulate(s); final = s; least = Math.min(least, s.placed); if (s.shot && !q.litCrates.length && s.board.cells.some(c => c?.glass)) idle++; chain = Math.max(chain, q.chain); match += q.events.filter(e => e.match).length; }
     if (m[0] === "x" && s.phase === "shop") scraps++; if (m[0] === "o") shops++;
     s = R.act(s, m); if (!s) return null;
   }

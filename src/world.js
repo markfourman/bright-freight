@@ -10,7 +10,7 @@ const TALL = { warehouse: [33, 86], yard: [27, 65], harbour: [74, 62], forge: [2
 
 // view: { lit, route, ways, at }. ways: the areas that can be chosen now. at: the one being looked at.
 export function mapHtml(v, badge) {
-  return `<div class="line" id="line"><div class="paper"><canvas></canvas>${R.AREA_IDS.map(a => { const lit = v.lit.includes(a), can = v.ways.includes(a), part = can && R.AREAS[a].power, word = part ? t(part) : t(lit ? "relit" : "dark");
+  return `<div class="line" id="line"><div class="paper"><canvas></canvas>${R.AREA_IDS.map(a => { const lit = v.lit.includes(a), can = v.ways.includes(a), part = can && !v.own?.includes(R.AREAS[a].power) && R.AREAS[a].power, word = part ? t(part) : t(lit ? "relit" : "dark");
     return `<button class="stop ${lit ? "lit" : "dim"} ${can ? "can" : ""} ${v.route.includes(a) ? "been" : ""}" data-stop="${a}" aria-pressed="${v.at === a}" aria-label="${t(a)}. ${word}"><b>${t(a)}</b><small>${part ? badge(part) : ""}${word}</small></button>`; }).join("")}</div></div>`;
 }
 // Sideways only part of the painting fits, so all the areas are listed beside it, from the top of the map down. A tap slides the painting there.
@@ -18,7 +18,7 @@ export function placesHtml(v, svg) { return R.AREA_IDS.slice().sort((a, b) => TA
 // Fades the edge of the painting where there is more to see.
 export function edges() { const f = document.getElementById("line"); if (!f) return; f.classList.toggle("up", f.scrollTop > 4); f.classList.toggle("down", f.scrollTop + f.clientHeight < f.scrollHeight - 4); }
 export function tellHtml(v) {
-  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${A.power ? ` ${t("gives", t(A.power))}.` : ""}</p>`;
+  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}: ${t(A.boss + "_n")}.${!A.power ? "" : v.own?.includes(A.power) ? ` ${t("gainTwice", t(A.power), R.TWICE)}` : ` ${t("gives", t(A.power))}.`}</p>`;
 }
 let greyed = null; const grey = (im, w, h) => { if (greyed?.w === w && greyed.h === h && greyed.im === im) return copy(greyed.c); const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "saturation"; x.fillStyle = "#777"; x.fillRect(0, 0, c.width, c.height); greyed = { im, w, h, c }; return copy(c); };
 function copy(a) { const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.getContext("2d").drawImage(a, 0, 0); return c; }

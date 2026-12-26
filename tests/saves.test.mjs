@@ -33,3 +33,12 @@ test("every lost run gets a tip that is true", async () => {
     if (tip[0] === "piece") { let s = R.newRun(run.seed, start); for (const m of g.moves.slice(0, -1)) s = R.act(s, m); const at = (tip[2] - 1) * 5 + tip[3] - 1, k = s.hand.findIndex(h => h === tip[1] || h === "any"); let q = R.act(s, s.hand[k] === "any" ? ["p", k, at, tip[1]] : ["p", k, at]), best = 0; for (let r = 0; r < 3 && q; r++) { best = Math.max(best, R.simulate(q).score); q = R.act(q, ["t", at]); } assert.ok(best >= R.targetOf(s) - s.score, "that piece would have shipped it"); } }
   assert.ok(seen.size > 6, [...seen].join());
 });
+test("a run left at a fork by version 1.1 goes on: its rush order is now a beast", () => {
+  const s = { ...R.newRun("BCBQSM"), v: 11, order: 3, area: "yard", route: ["warehouse", "yard"], phase: "fork", fork: [{ id: "rush", k: 1.2, coins: 6 }, { id: "work" }] }, r = carryOver({ seed: "BCBQSM", moves: [], s, done: false }, R.RULES_VERSION);
+  assert.ok(goodRun(r, R.RULES_VERSION)); const n = R.act(r.s, ["y", 0]); assert.equal(n.phase, "play"); assert.ok(R.isBeast(R.bossOf(n))); assert.ok(R.targetOf(n) > 0);
+});
+test("a save with pieces that don't exist, or numbers out of range, is not opened", () => {
+  const s = R.newRun("BCBQSM"), ok = more => goodRun(again({ seed: "BCBQSM", moves: [], s: { ...s, ...more } }), R.RULES_VERSION); assert.ok(ok({}));
+  for (const bad of [{ hand: ["laser"] }, { deck: ["mirror", 7] }, { permits: ["free"] }, { area: "moon" }, { board: { ...s.board, cells: s.board.cells.map((c, i) => i ? c : { glass: "mirror", rot: 9, n: 0 }) } }, { order: 2.5 }]) assert.ok(!ok(bad), JSON.stringify(bad).slice(0, 60));
+  for (const past of [{ runs: "x" }, { runs: -100 }, { wins: null }]) { const w = goodWorld({}, past); assert.ok(Number.isInteger(w.km) && w.km >= 0, JSON.stringify(past)); }
+});

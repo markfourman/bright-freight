@@ -1,5 +1,5 @@
 // Saving. Works even where storage is blocked or full (then it lasts until the page closes).
-import { TARGETS, EASY, POWERS, AREA_IDS, LEVELS, BOSSES, BEASTS, openAt, engineList } from "./rules.js";
+import { TARGETS, EASY, POWERS, AREAS, AREA_IDS, LEVELS, BOSSES, BEASTS, GLASS, PERMITS, openAt, engineList, simulate, targetOf } from "./rules.js";
 const FOES = [...BOSSES, ...BEASTS]; export const MEDALS = ["ship", "boss", "beast", "once", "bright", "chain", "rainbow", "paper", "light", "daily", "dawn", "steam", "late", "blind", "line", "zoo"];
 const mem = {}, stuck = new Set();   // stuck: the phone refused the last save of these, so memory is newer
 // The Android app keeps a second copy of every save, because its web view can take a minute to write its own to disk. bf.n counts the saves, so the newer copy wins.
@@ -23,18 +23,24 @@ export function goodSettings(saved, def, lists) {
 const fits = s => { const n = Math.max(0, 5 - s.held.length); return { hand: s.hand.slice(0, n), pile: [...s.hand.slice(n), ...s.pile] }; };
 // Under older rules the Director's order was the tenth. It is the fifteenth now, and keeps the target it had.
 const OLD_LAST = { 0: 3900, 1: 2100 };
-const longer = s => s.v > 10 ? {} : { order: s.order === 9 ? 14 : s.order, open: 0, engine: "old", level: 0, told: [], more: 0, way: null, covered: 0, own: undefined, fair: undefined, tg: [...(s.easy ? EASY : TARGETS).slice(0, 14), OLD_LAST[s.easy ? 1 : 0]] };
+// Rush orders of version 11 became beasts.
+const wild = s => s.phase === "fork" ? { fork: s.fork.map(q => q.id === "rush" ? { ...q, id: "beast", who: AREAS[s.area]?.beasts?.[0] || BEASTS[0] } : q) } : {};
+const longer = s => s.v > 10 ? wild(s) : { order: s.order === 9 ? 14 : s.order, open: 0, engine: "old", level: 0, told: [], more: 0, way: null, covered: 0, own: undefined, fair: undefined, tg: [...(s.easy ? EASY : TARGETS).slice(0, 14), OLD_LAST[s.easy ? 1 : 0]] };
 // A run saved by the last version goes on under today's rules. Its moves no longer replay, so it starts again from where it stood (base) and stays off the leaderboards.
 export function carryOver(r, version) { if (!(r?.s?.v >= 5 && r.s.v < version) || !goodRun(r, r.s.v) || r.done) return null; const s = { ...r.s, v: version, turn: [], cargo: [], moved: null, ...longer(r.s), ...fits(r.s), board: { ...r.s.board, cells: r.s.board.cells.map(c => c?.glass ? { ...c, old: 1 } : c) } }; return { ...r, moves: [], base: s, s }; }
 export function goodRun(r, version) {
   const s = r?.s, list = (...a) => a.every(Array.isArray), whole = (...a) => a.every(n => Number.isInteger(n) && n >= 0);
-  return !!s && s.v === version && typeof r.seed === "string" && ["play", "won", "missed", "shop", "map", "fork", "work", "event", "lost", "champion"].includes(s.phase) && list(r.moves, s.deck, s.permits, s.route, version < 11 ? s.own : s.told, s.powers, s.beaten, s.spent, s.held, s.hand, s.pile, s.seen, s.turn, version < 10 ? [] : s.cargo, s.board?.cells) && s.board.cells.length === 25 && !!s.board.dock && (s.order >= 0 || (s.order === -1 && s.phase === "map")) && whole(s.score, s.total, s.best, s.coins, s.shot, s.swaps, s.placed, s.fires) && s.order < (version < 11 ? 10 : 15) && typeof s.boss === "string" && typeof s.area === "string" && (r.start === undefined || typeof r.start === "string") && (s.phase !== "shop" || list(s.shop?.items)) && (!["fork", "work", "event"].includes(s.phase) || list(s.fork)) && (version < 11 || (Number.isInteger(s.open) && Number.isInteger(s.level)));
+  return !!s && s.v === version && typeof r.seed === "string" && ["play", "won", "missed", "shop", "map", "fork", "work", "event", "lost", "champion"].includes(s.phase) && list(r.moves, s.deck, s.permits, s.route, version < 11 ? s.own : s.told, s.powers, s.beaten, s.spent, s.held, s.hand, s.pile, s.seen, s.turn, version < 10 ? [] : s.cargo, s.board?.cells) && s.board.cells.length === 25 && !!s.board.dock && (s.order >= 0 || (s.order === -1 && s.phase === "map")) && whole(s.score, s.total, s.best, s.coins, s.shot, s.swaps, s.placed, s.fires) && s.order < (version < 11 ? 10 : 15) && typeof s.boss === "string" && typeof s.area === "string" && (r.start === undefined || typeof r.start === "string") && (s.phase !== "shop" || list(s.shop?.items)) && (!["fork", "work", "event"].includes(s.phase) || list(s.fork)) && (version < 11 || (Number.isInteger(s.open) && Number.isInteger(s.level) && sound(s)));
+}
+// The board makes sense to the rules: every piece is known, and a shot can be worked out.
+function sound(s) {
+  try { return Number.isInteger(s.order) && !!AREAS[s.area] && [...s.deck, ...s.hand, ...s.pile, ...s.held].every(g => g === "any" || GLASS[String(g).replace("+", "")]) && s.board.cells.every(c => !c || !c.glass || (GLASS[c.glass] && Number.isInteger(c.rot) && c.rot < Math.max(1, GLASS[c.glass].rot))) && s.permits.every(p => PERMITS[p]) && (s.phase !== "play" || (Number.isFinite(simulate(s).score) && targetOf(s) > 0)); } catch { return false; }
 }
 const some = (all, v) => all.filter(x => Array.isArray(v) && v.includes(x)), obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const whole = (v, top, or) => Number.isInteger(v) && v >= 0 && v <= top ? v : or;
 // glow: an area just relit, which the map has not shown yet. km: distance travelled in all runs. level: the hardest Timetable level that is open; lv: the one chosen last. pick and engine: what was taken along last.
 // Runs from before distances were counted are worth something too, but leave a few things to discover.
 export function goodWorld(w, past) {
-  const powers = some(POWERS, w.powers), lit = some(AREA_IDS, w.lit), km = whole(w.km, 1e7, Math.min(430, (past.runs || 0) * 30 + (past.wins || 0) * 50)), open = openAt(km), level = whole(w.level, LEVELS, past.wins && lit.includes("tower") ? 1 : 0);
+  const powers = some(POWERS, w.powers), lit = some(AREA_IDS, w.lit), km = whole(w.km, 1e7, Math.min(430, whole(past.runs, 1e6, 0) * 30 + whole(past.wins, 1e6, 0) * 50)), open = openAt(km), level = whole(w.level, LEVELS, past.wins && lit.includes("tower") ? 1 : 0);
   return { powers, lit, met: obj(w.met), seen: some(FOES, w.seen), beat: Object.fromEntries(Object.entries(obj(w.beat)).filter(([k, n]) => FOES.includes(k) && n > 0).map(([k, n]) => [k, whole(n, 1e6, 0)])), medals: some(MEDALS, w.medals), glow: AREA_IDS.includes(w.glow) ? w.glow : null, km, open, level, lv: Math.min(level, whole(w.lv, LEVELS, 0)), pick: [w.pick].flat().find(p => powers.includes(p)) || null, engine: engineList(open).includes(w.engine) ? w.engine : "old" };
 }

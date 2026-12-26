@@ -260,9 +260,9 @@ test("challenge codes survive typing mistakes, and carry how their maker started
 test("daily runs: the same engine and lamp part for everyone, not always the same ones", () => {
   const all = new Set(); for (let d = 1; d < 400; d++) { const start = R.dailyStart(R.dailySeed("day" + d)), q = R.readStart(start); assert.ok(q.part && q.open === R.TRACK.length && !q.easy && !q.level); all.add(start); } assert.equal(all.size, R.ENGINE_IDS.length * R.POWERS.length, "every engine with every part");
 });
-test("Ram Beam: the first wall each shot breaks for good, multiplier +3", () => {
-  const cells = { "1,2": wall(), "2,2": wall(), "3,2": crate() }, r = run(cells, { powers: ["ram"] }); assert.equal(r.chain, 4); assert.deepEqual(r.broken, [R.at(1, 2)]); assert.equal(r.cargo, 0);
-  assert.equal(run({ "1,2": wall(), "3,2": crate() }, { powers: ["ram"] }).score, 40); assert.equal(run({ "1,2": wall(), "3,2": crate() }).score, 0);
+test("Ram Beam: the first wall each shot breaks for good, multiplier +5", () => {
+  const cells = { "1,2": wall(), "2,2": wall(), "3,2": crate() }, r = run(cells, { powers: ["ram"] }); assert.equal(r.chain, 6); assert.deepEqual(r.broken, [R.at(1, 2)]); assert.equal(r.cargo, 0);
+  assert.equal(run({ "1,2": wall(), "3,2": crate() }, { powers: ["ram"] }).score, 60); assert.equal(run({ "1,2": wall(), "3,2": crate() }).score, 0);
   const s = at({ order: 1, start: "0rs0" }); s.board.cells.fill(null); s.board.dock = { side: 0, i: 2 }; s.board.cells[R.at(1, 2)] = wall(); s.board.cells[R.at(3, 2)] = crate("w", 1); const n = R.act(s, ["f"]); assert.ok(!n.board.cells[R.at(1, 2)]?.wall); assert.deepEqual(n.cargo, ["w1"], "and the light went through");
 });
 test("Fog Lamp: crates beside the light pay a third, once each, and lit ones pay in full only", () => {
@@ -365,3 +365,20 @@ test("ice, tide, Safety stock and the last shot with shipping crates", () => {
   s = blank({ "1,2": g("safety") }); s = R.act(R.act(s, ["f"]), ["f"]); assert.equal(R.simulate(s).cargo, 30); s = blank({ "2,4": crate("w", 20) }, { row: 4, shot: 1, danger: { tide: 1 } }); s = R.act(s, ["f"]); assert.deepEqual([s.last.cargo, s.cargo], [10, ["w20"]], "half pay, full value");
   s = blank({ "2,2": crate() }, { shot: 2 }); s = R.act(s, ["f"]); assert.equal(s.phase, "lost"); assert.deepEqual([s.moved.in, s.board.cells[12].crate], [[], "w"], "nothing moves once the order is over");
 });
+
+/* ---------- Found by the testers of version 1.2 ---------- */
+test("the Switch Key never brings the train in where a rock is about to fall", () => {
+  let seen = 0; for (let k = 0; k < 400; k++) { const s = at({ area: "quarry", order: 9, seed: R.seedFrom(R.hash("rock" + k)), more: { powers: ["key"] } }); if (s.phase !== "play" || s.board.rock === undefined) continue; for (let d = 0; d < 4; d++) { const n = R.act(s, ["k", d]); if (!n) continue; seen++; const [x, y] = R.dockCell(n.board.dock); assert.notEqual(R.at(x, y), s.board.rock, "seed " + k); } } assert.ok(seen > 300, "tries: " + seen);
+});
+test("the Fog Lamp also reaches beside the far end of a Cross-dock", () => {
+  const b = { "1,2": g("cross", 0, 1), "3,0": g("cross", 0, 2), "3,1": crate("w", 30) }; b["1,2"].pair = b["3,0"].pair = 1; assert.equal(run(b).cargo, 0); assert.equal(run(b, { powers: ["fog"] }).cargo, 10);
+});
+test("Full spectrum counts the Heat Beam's white light as red", () => { assert.equal(run({ "2,2": crate("w") }, { permits: ["spectrum"], powers: ["heat"] }).chain, 1 + R.SPECTRUM); assert.equal(run({ "2,2": crate("w") }, { permits: ["spectrum"] }).chain, 1); });
+test("the rainbow medal needs three colours of light, not a Paint shop", () => {
+  const s = { ...at({ order: 1 }), ...pos({ "0,2": g("red"), "1,2": g("dye"), "2,2": crate("g"), "3,2": crate("b"), "4,2": crate("r") }), beaten: [] }, sim = R.simulate(s); assert.equal(sim.events.filter(e => e.match).length, 3); assert.ok(!medalsFor({ medals: [], beat: {}, lit: [] }, { sim, pre: s, post: R.act(s, ["f"]) }).includes("rainbow"));
+});
+test("the Director always takes the mirrors when he copies Light Fingers", () => {
+  for (let k = 0; k < 30; k++) { let s = at({ boss: "director", seed: R.seedFrom(R.hash("copy" + k)), }); s = { ...s, beaten: ["swipes"], goal: 1e6, score: 6e5 }; for (let n = 0; n < 2; n++) { s = R.act(s, ["f"]); assert.equal(s.plan.as, "swipes"); { assert.equal(s.plan.nomirror, 1); assert.ok(!s.hand.includes("mirror")); } } }
+});
+test("a move with a strange number in it is refused", () => { const s = R.newRun("BCBQSM"); for (const m of [["p", "length", 0], ["p", 0, 1.5], ["p", -1, 3], ["t", "x"], ["k", 1.2], ["f", -1]]) assert.equal(R.act(s, m), null, JSON.stringify(m)); const f = { ...at({ order: 3, area: "yard" }), phase: "fork", fork: [{ id: "beast", who: "griffin" }, { id: "work" }] }; assert.equal(R.act(f, ["y", "length"]), null); });
+
