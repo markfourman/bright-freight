@@ -183,6 +183,19 @@ export const TUNES = {
     a: "E5 . B4 . G5 . E5 . | F#5 G5 . E5 B4 . G4 . | A4 . C5 . F#5 . E5 C5 | D#5 . B4 . A5 . F#5 .",
     b: "C6 . A5 . E5 . A5 C6 | B5 . G5 . E5 . G5 . | A5 . F#5 . D#5 . F#5 . | E5 . . B4 E5 . . .",
     c: "G5 - - . Bb5 . G5 E5 | F#5 - - . A5 . F#5 D#5 | C6 - . Bb5 G5 . E5 . | B5 . A5 . F#5 . D#5 ." } },
+  // Slow 1940s ballads: plucked guitar, brushes and humming voices, like a radio left on in an empty station.
+  shop4: { bpm: 72, style: "ballad", key: 65, scale: MAJ, leads: ["muted", "clarinet"], chords: { a: "F6 F#o Gm6 C7", b: "F6/F7 Bb6/Bbm6 F6/C7 F6", c: "D7 G7 C7 C7" }, tune: {
+    a: "A4 - - C5 F5 - E5 D5 | C5 - - A4 D#5 - - . | D5 - - E5 G5 - F5 D5 | E5 - - . Bb4 - . .",
+    b: "C5 - - D5 Eb5 - C5 . | D5 - F5 - Db5 - - Bb4 | A4 - C5 - G4 - Bb4 . | F4 - - - - . . .",
+    c: "F#4 - A4 - C5 - D5 - | B4 - D5 - F5 - - . | E5 - - D5 C5 - Bb4 - | G4 - A4 Bb4 C5 - . ." } },
+  title3: { bpm: 78, style: "ballad", key: 63, scale: MAJ, leads: ["clarinet", "muted"], chords: { a: "Eb6 Cm6 Fm6 Bb7", b: "Ab6/Abm6 Eb6/C7 F7/Bb7 Eb6", c: "G7 C7 F7 Bb7" }, tune: {
+    a: "Bb4 - - C5 Eb5 - - . | G5 - F5 Eb5 C5 - - . | Ab4 - - C5 F5 - Eb5 - | D5 - - F5 Bb4 - . .",
+    b: "C5 - Eb5 - B4 - - Eb5 | G5 - - Eb5 E5 - D5 C5 | A4 - C5 - D5 - Ab4 - | Eb5 - - - - . . .",
+    c: "B4 - D5 - G5 - F5 - | E5 - - D5 C5 - Bb4 . | A4 - C5 - Eb5 - F5 - | D5 - - C5 Bb4 - . ." } },
+  lost: { bpm: 66, style: "ballad", key: 69, scale: MIN, leads: ["muted", "clarinet"], chords: { a: "Am6 Dm6 E7 Am6", b: "Dm6 Am6 B7 E7", c: "F7 E7 Am6 E7" }, tune: {
+    a: "E5 - - C5 A4 - - . | F5 - - D5 A4 - B4 - | G#4 - B4 - D5 - - . | C5 - - B4 A4 - . .",
+    b: "D5 - F5 - A5 - - F5 | E5 - - C5 A4 - - . | D#5 - F#5 - A5 - F#5 - | E5 - D5 - B4 - G#4 -",
+    c: "A4 - C5 - Eb5 - - D5 | D5 - B4 - G#4 - - . | C5 - E5 - F#5 - E5 - | D5 - - B4 E5 - . ." } },
 };
 export const FORM = "ababccab";   // 32 bars, then round again with another player out front
 const FORMS = [FORM, "abccabab", "ccababab"];
@@ -233,6 +246,7 @@ export function playBar(id, n, hot = 0, how = {}) {
   if (st === "beach") { [[0, low(c1)], [3, fifth(c1)], [4, low(c2)], [7, fifth(c2)]].forEach(([k, m]) => add(k, "bass", m, 0.6, 0.95)); for (const k of [1, 2, 5, 6]) comp(k, 0.25, 0.55); for (const k of bar % 2 ? [2, 4] : [0, 3, 6]) add(k, "block", 82, 0.1, 0.6); for (let k = 0; k < 8; k++) add(k, "hat", 0, 0.06, k % 2 ? 0.55 : 0.3); }
   if (st === "hot") { walk(); for (const k of [0, 2, 4, 6]) add(k, "kick", 0, 0.2, 0.75); for (const k of [0, 2, 3, 4, 6, 7]) add(k, "ride", 0, 0.25, 0.9); for (const k of [2, 6]) add(k, "snare", 0, 0.2, 0.75); for (const k of bar % 2 ? [3, 7] : [1, 4]) comp(k, 0.3, 0.8, "brass"); if (last) for (const k of [4, 5, 7]) add(k, "snare", 0, 0.15, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.7); }
   if (st === "jungle") { [1, 0.35, 0.45, 0.9, 0.35, 0.45, 0.9, 0.4].forEach((v, k) => add(k, "tom", k % 3 ? 43 : 38, 0.3, v)); [[0, low(c1)], [3, low(c1)], [6, fifth(c1)]].forEach(([k, m]) => add(k, "bass", m, 0.7, 1)); if (bar % 2) { comp(3, 0.25, 0.9, "brass"); comp(6, 0.25, 0.9, "brass"); } for (const k of [2, 6]) add(k, "hat", 0, 0.1, 0.8); if (last) for (const k of [6, 7]) add(k, "snare", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.6); }
+  if (st === "ballad") { [0, 2, 4, 6].forEach(k => { const c = of(k); add(k, "guitar", k % 4 ? near(c.root + c.tones[1], 52) : low(c) + 12, 0.8, 0.9); add(k + 1, "guitar", near(c.root + c.tones[k % 4 ? 2 : 1], 57), 0.5, 0.55); }); add(0, "bass", low(c1), 1.6, 0.75); add(4, "bass", c1 === c2 ? fifth(c1) : low(c2), 1.6, 0.65); comp(0, c1 === c2 ? 3.8 : 1.9, 0.8, "ooh"); if (c1 !== c2) comp(4, 1.9, 0.8, "ooh"); for (const k of [2, 6]) add(k, "brush", 0, 0.2, 0.45); }
   // The forge beats iron: big drums, and an anvil on the off beats.
   if (st === "forge") { [1, 0, 0, 0.8, 0.95, 0, 0.7, bar % 2 ? 0.6 : 0].forEach((v, k) => v && add(k, "drum", 0, 0.4, v)); for (const k of [2, 6]) add(k, "anvil", 0, 0.3, k === 6 ? 1 : 0.75); [[0, low(c1)], [3, low(c1)], [4, low(c2)], [6, fifth(c2)]].forEach(([k, m]) => add(k, "bass", m, 0.6, 1)); for (const k of bar % 2 ? [3, 6] : [3]) comp(k, 0.35, boss ? 0.9 : 0.6, "brass"); if (boss) { for (const k of [0, 2, 4, 6]) add(k, "kick", 0, 0.2, 0.7); for (const k of [2, 6]) add(k, "snare", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.7); } else for (const k of [1, 3, 5, 7]) add(k, "hat", 0, 0.08, 0.4); if (last) for (const k of [5, 6, 7]) add(k, "drum", 0, 0.3, 0.6); }
   // The quarry: a work song, with a stamp on the beat and picks on stone between.

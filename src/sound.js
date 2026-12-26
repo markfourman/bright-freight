@@ -14,8 +14,10 @@ export class Sound {
     this.sfx.connect(comp);
     const dl = c.createDelay(1), fb = c.createGain(), lp = c.createBiquadFilter(), wet = c.createGain(); dl.delayTime.value = 0.27; fb.gain.value = 0.36; lp.type = "lowpass"; lp.frequency.value = 2600; wet.gain.value = 0.3; dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(comp); this.echo = dl;
     const n = c.sampleRate; this.noise = c.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    this.setVolume(this.vol);
+    this.crackle(); this.setVolume(this.vol);
   }
+  // The dust on an old record: a faint hiss with a few clicks, only while music can be heard.
+  crackle() { const c = this.ctx, n = c.sampleRate * 7, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), s = c.createBufferSource(), g = c.createGain(); for (let i = 0; i < n; i++) d[i] = (Math.random() - 0.5) * 0.012; for (let k = 0; k < 60; k++) { const at = Math.floor(Math.random() * (n - 90)), v = (0.06 + Math.random() ** 4 * 0.3) * (Math.random() < 0.5 ? -1 : 1); for (let i = 0; i < 80; i++) d[at + i] += v * Math.exp(-i / 14); } s.buffer = b; s.loop = true; g.gain.value = 0.2; s.connect(g); g.connect(this.mus); s.start(); }
   setVolume(v) { Object.assign(this.vol, v); if (this.ctx) { this.mus.gain.setTargetAtTime(this.vol.music ** 1.5 * (this.hushed ? 0.03 : 0.5), this.ctx.currentTime, this.hushed ? 0.25 : 0.05); this.sfx.gain.setTargetAtTime(this.vol.sound ** 1.5 * 0.9, this.ctx.currentTime, 0.02); } }
   // Before the last shot the band drops away, and only a heartbeat is left. If effects are off, the band plays on.
   hush(on) { on = on && this.vol.sound > 0; if (this.hushed === on) return; this.hushed = on; this.thump = 0; this.setVolume(this.vol); }
@@ -51,6 +53,9 @@ export class Sound {
       case "clarinet": this.voice(f, at, len, 0.085 * v, "square", 1700, { att: 0.02, end: 1300, vib: 0.007 }); break;
       case "trumpet": this.voice(f, at, len, 0.2 * v, "sawtooth", 1500, { att: 0.018, end: 1150, q: 1.4, vib: 0.009, bend: 0.965, kind: "bandpass" }); break;
       case "brass": this.voice(f, at, len, 0.045 * v, "sawtooth", 2400, { att: 0.015, end: 900, detune: 7, bend: 0.98 }); break;
+      case "muted": this.voice(f, at, len, 0.17 * v, "sawtooth", 1150, { att: 0.03, end: 1000, q: 2.4, vib: 0.011, bend: 0.975, kind: "bandpass" }); break;
+      case "guitar": this.tone(m, f, at, 0.9, 0.13 * v, "triangle", 0.003); this.tone(m, f * 2.003, at, 0.3, 0.035 * v, "sawtooth", 0.002); break;
+      case "ooh": this.voice(f, at, len, 0.05 * v, "triangle", 900, { att: 0.12, end: 760, detune: 6, vib: 0.006 }); break;
       case "bass": this.tone(m, f, at, Math.max(0.2, len), 0.42 * v, "triangle", 0.006); this.tone(m, f * 2, at, 0.09, 0.1 * v, "sine", 0.002); break;
       case "tuba": this.voice(f, at, len, 0.22 * v, "triangle", 700, { att: 0.02, end: 320 }); this.voice(f, at, len, 0.05 * v, "sawtooth", 420, { att: 0.02, end: 220 }); break;
       case "banjo": this.tone(m, f, at, 0.26, 0.11 * v, "sawtooth", 0.002); this.tone(m, f * 2.01, at, 0.09, 0.05 * v, "square", 0.001); break;

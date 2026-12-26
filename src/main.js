@@ -504,7 +504,7 @@ const TALES = 8;   // lines of story, one after each lost run
 function ended() {
   const s = run.s, won = s.phase === "champion", shipped = shippedBy(s);
   if (!run.done) { if (s.phase === "lost") { const told = record("told"); run.tale = (told.tale || 0) % TALES + 1; run.tip = tipFor(run, told.tip); store.set("told", { ...told, tale: run.tale, tip: run.tip?.[0] }); } bank(run); if (!won) { snd.rest(3); snd.play("lose"); } }
-  const nemesis = s.phase === "lost" ? insp() : null, [was, km] = run.trip || [world().km, world().km], fresh = R.TRACK.slice(R.openAt(was), R.openAt(km)); dress(); foeSync(); tune("title");
+  const nemesis = s.phase === "lost" ? insp() : null, [was, km] = run.trip || [world().km, world().km], fresh = R.TRACK.slice(R.openAt(was), R.openAt(km)); dress(); foeSync(); tune(s.phase === "lost" ? "lost" : "title");
   const d = Number.isFinite(run.toBeat) ? s.total - run.toBeat : null, code = R.challengeCode(run.seed, s.total, run.start || "");
   // A lost run: how close it was, what was won, and one tip.
   const lost = s.phase === "lost", tg = R.targetOf(s), got = run.got || [], tip = run.tip, pct = Math.min(99, Math[s.score * 100 < tg ? "ceil" : "floor"](100 * s.score / tg));   // never 0% after scoring
