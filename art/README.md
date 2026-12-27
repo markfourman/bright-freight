@@ -32,3 +32,7 @@ For Gemini. Upright, 9:16, at the largest size offered. Attach `area-night-yard`
 **Long Tunnel** (save as `area-long-tunnel`):
 
 > Background painting for a mobile game, 1930s cartoon poster style with ink outlines and painted shading, matching the attached picture. The inside of a very long brick railway tunnel at night, looking straight along the track: ribbed arches getting smaller into darkness, wet bricks, old signal lamps glowing dim violet and amber along the walls, a faint ghostly mist over the rails. Two lamps near the front, one on each side. Deep violet, indigo and soot black. The middle of the picture is dark, simple and nearly empty. No people, no text.
+
+## Version 2.0
+
+`v2/` holds every picture from Mark's three Gemini zips of December 27, 2026 (a: game_art_assets, b: playing-card-assets, c: poster_style_images), spares included. `tools/cards.py` says which became which card; it reads the unpacked zips.
