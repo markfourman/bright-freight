@@ -228,6 +228,11 @@ const checks = {
     const junk = async () => { for (const [k, v] of [["run", '{"seed":"7K3QPM","s":{"v":1}}'], ["run", "{oops"], ["stats", "null"], ["set", '{"learned":true,"lang":"xx","quality":"ultra","music":"loud"}'], ["level", '"huge"']]) { const p = await open(); await p.evaluate(([k, v]) => localStorage.setItem("bf." + k, v), [k, v]); await p.reload(); await p.tap("[data-a=new]"); await p.tap(".fire"); await rush(p); assert.equal(p.errs.length, 0, k + " " + p.errs.join()); assert.equal((await S(p)).fires, 1, k); await p.context().close(); } };
     await Promise.all([back(), held(), daily(), erase(), swap(), junk()]); return "all six behave";
   },
+  async "big scores stay in their boxes, and the three menu buttons match"() {
+    for (const size of [[320, 568], [390, 844], [740, 360], [1710, 1255]]) for (const lang of ["en", "ru"]) { const p = await open(size, { learned: true, lang }); await p.evaluate(() => localStorage.setItem("bf.stats", JSON.stringify({ best: 1753100, shot: 458750, runs: 1240, wins: 310, easy: 1234567 }))); await p.reload();
+      const h = await p.evaluate(() => [...document.querySelectorAll(".tabbar button")].map(e => { const r = e.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(); })); assert.equal(new Set(h).size, 1, size + h.join(" | ")); await p.tap("[data-a=scores]"); await p.waitForTimeout(150);
+      assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".stats b")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent)), [], size + lang); await p.context().close(); } return "four screens, two languages";
+  },
   async "reserving, clear pay, and squares that cost glass"() {
     const out = [], q = { ...stand({ order: 6 }), phase: "shop", coins: 5, order: 7, open: R.TRACK.length }; for (let k = 0; k < 400; k++) { q.seed = R.seedFrom(R.hash("z" + k)); q.shop = null; q.shop = R.makeShop(q); if (q.shop.items.some(i => R.PERMITS[i.id]?.rare)) break; } const i = q.shop.items.findIndex(i => R.PERMITS[i.id]?.rare);
     for (const [size, lang] of [[[320, 568], "ru"], [[390, 844], "en"], [[740, 360], "fr"], [[1280, 720], "fr"], [[568, 320], "ru"]]) {
