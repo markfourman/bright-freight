@@ -26,7 +26,7 @@ export class View {
     this.light = mk(this.W / 4, this.H / 4); this.bg = null; this.pieces = null; this.dirty = true;
   }
   cell(i) { return [this.bx + (i % SIZE + 0.5) * this.S, this.by + (Math.floor(i / SIZE) + 0.5) * this.S]; }
-  hit(px, py, slack = 0) { const x = (px - this.bx) / this.S, y = (py - this.by) / this.S; return x < -slack || y < -slack || x >= SIZE + slack || y >= SIZE + slack ? -1 : at(clamp(Math.floor(x), 0, 4), clamp(Math.floor(y), 0, 4)); }
+  hit(px, py, slack = 0) { const x = (px - this.bx) / this.S, y = (py - this.by) / this.S; return x < -slack || y < -slack || x >= SIZE + slack || y >= SIZE + slack ? -1 : at(clamp(Math.floor(x), 0, SIZE - 1), clamp(Math.floor(y), 0, SIZE - 1)); }
   show(s, area, preview) { if (area !== this.area) { this.area = area; this.bg = null; } this.s = s; if (preview) this.aim(preview); else { this.preview = null; this.crack = undefined; this.hooked = undefined; this.mist = []; } this.pieces = null; this.dirty = true; }
   // Shows where the light will go, and turns each piece to face the light that reaches it first.
   get three() { return !!this.s?.permits?.includes("split") && !this.s.plan?.mute?.includes("split"); }   // a splitter that also lets light straight through

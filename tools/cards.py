@@ -68,6 +68,11 @@ x.close_path(); x.set_source_rgb(*hexa('#d5442f')); x.fill_preserve(); ink(5)
 for X,Y,q in ((-128,-104,15),(140,96,12),(70,-118,9)):
     x.move_to(X,Y-q*1.6); x.curve_to(X,Y,X,Y,X+q*1.6,Y); x.curve_to(X,Y,X,Y,X,Y+q*1.6); x.curve_to(X,Y,X,Y,X-q*1.6,Y); x.curve_to(X,Y,X,Y,X,Y-q*1.6); x.set_source_rgb(1,1,.92); x.fill()
 tk=Image.frombuffer('RGBA',(SZ,SZ),bytes(s.get_data()),'raw','BGRA',0,1); w=glow((96,40,60),(26,12,26)).convert('RGBA'); w.alpha_composite(tk); art['ticket']=w.convert('RGB')
+# Fragile: his painted prism, cracked.
+w=glow((98,58,40),(24,12,18)).convert('RGBA'); f=Image.open(A+'icon-prism.webp').convert('RGBA'); f.thumbnail((330,330)); w.alpha_composite(f,((SZ-f.width)//2,(SZ-f.height)//2+4)); dr=ImageDraw.Draw(w)
+for pts in ([(214,70),(196,132),(226,168),(188,222),(214,262),(180,330)],[(226,168),(272,196),(286,240)],[(188,222),(140,240),(112,286)],[(196,132),(160,158)]):
+    dr.line(pts,fill='#17100e',width=11,joint='curve'); dr.line(pts,fill='#ffffff',width=4,joint='curve')
+art['fragile']=w.convert('RGB')
 for k,i in art.items(): i.save(O+k+'.webp',quality=80,method=6)
 # --- cut out the magenta
 def key(p,box=None):
