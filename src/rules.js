@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 13;
+export const RULES_VERSION = 14;
 export const SIZE = 5;
 export const ORDERS = 15;                // five areas of three
 export const HAND = 5;
@@ -530,16 +530,20 @@ const dearer = s => (s.easy ? 0 : PRICE_UP[zoneOf(Math.max(0, s.order))]);
 export const costIn = (s, id) => (GLASS[base(id)] || PERMITS[id]).cost + (shiny(id) ? 2 : 0) + dearer(s) + (s.level >= 3 ? 1 : 0), tradeCost = s => TRADE_COST + dearer(s) + (s.level >= 3 ? 1 : 0);
 export function makeShop(s) {
   const k = s.shop?.rolls || 0, r = rng(`${s.seed}/shop/${s.order}/${k}`);
-  const glass = shuffle(r, glassPool(s.open).filter(g => g !== "mirror")).slice(0, 3);
+  // The reserved item keeps its place and its price, through new stock and into the next shop, unless the run got that permit another way.
+  let kept = s.shop ? s.shop.items.map((it, i) => ({ ...it, i })).find(it => it.kept && !it.sold) : s.kept; if (kept?.kind === "permit" && s.permits.includes(kept.id)) kept = null;
+  const glass = shuffle(r, glassPool(s.open).filter(g => g !== "mirror" && g !== base(kept?.id || ""))).slice(0, 3);
   if (r() < 0.15) glass[2] = "mirror";
   const z = zoneOf(s.order); glass.forEach((g, i) => { if (r() < SHINY[z][i % 2]) glass[i] += "+"; });   // from the second area on, more and more polished pieces
   // The dearer a permit, the less often it turns up. Past the first area, an exclusive one sometimes takes the second place.
-  const left = permitPool(s.open).filter(p => !s.permits.includes(p)), permits = [], often = p => (PERMITS[p].cost >= 8 ? 1 : PERMITS[p].cost >= 6 ? 2 : 3);
+  const left = permitPool(s.open).filter(p => !s.permits.includes(p) && p !== kept?.id), permits = [], often = p => (PERMITS[p].cost >= 8 ? 1 : PERMITS[p].cost >= 6 ? 2 : 3);
   while (permits.length < 2 && left.length) { let n = r() * left.reduce((a, p) => a + often(p), 0), i = 0; while (i < left.length - 1 && (n -= often(left[i])) >= 0) i++; permits.push(...left.splice(i, 1)); }
-  const rare = PERMIT_IDS.filter(p => PERMITS[p].rare && !s.permits.includes(p)); if (z && rare.length && r() < RARE_IN) permits[Math.min(1, permits.length)] = pick(r, rare);
+  const rare = PERMIT_IDS.filter(p => PERMITS[p].rare && !s.permits.includes(p) && p !== kept?.id); if (z && rare.length && r() < RARE_IN) permits[Math.min(1, permits.length)] = pick(r, rare);
   // The trade-in is the same all visit long, whatever the new stock brings.
   const trade = s.shop?.trade || pick(rng(`${s.seed}/trade/${s.order}`), glassPool(s.open).filter(g => g !== "mirror" && !half(g))) + "+";
-  return { rolls: k, trades: s.shop?.trades || 0, trade, items: [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))] };
+  const items = [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))];
+  if (kept) items[Math.min(kept.i, items.length)] = { kind: kept.kind, id: kept.id, cost: kept.cost, kept: 1 };
+  return { rolls: k, trades: s.shop?.trades || 0, trade, items };
 }
 
 /* ---------- The fork: a beast, or a quiet stop ---------- */
@@ -625,9 +629,12 @@ export function act(state, move) {
     if (k === "b") {
       const it = s.shop.items[a];
       if (!it || it.sold || it.cost > s.coins || (it.kind === "permit" && s.permits.length >= PERMIT_MAX)) return null;
-      s.coins -= it.cost; it.sold = 1;
+      s.coins -= it.cost; it.sold = 1; delete it.kept;
       if (it.kind === "glass") add(s, it.id); else earn(s, it.id);
       return s;
+    }
+    if (k === "h") {   // reserve one item, or let it go again
+      const it = s.shop.items[a]; if (!it || it.sold) return null; const was = it.kept; for (const q of s.shop.items) delete q.kept; if (!was) it.kept = 1; return s;
     }
     if (k === "r") { if (s.coins < rerollCost(s)) return null; s.coins -= rerollCost(s); s.shop.rolls++; s.shop = makeShop(s); return s; }
     if (k === "x") {   // the trade-in: one piece out, the polished one in
@@ -635,7 +642,7 @@ export function act(state, move) {
       const g = s.deck[a]; s.coins -= tradeCost(s); s.deck.splice(a, 1); if (half(g)) { const k = [g, "cross", "cross+"].map(q => s.deck.indexOf(q)).find(k => k >= 0); if (k >= 0) s.deck.splice(k, 1); } add(s, s.shop.trade); s.shop.trades++; return s;   // a pair goes together
     }
     if (k === "v") { const p = s.permits[a]; if (!p) return null; s.permits.splice(a, 1); s.coins += sellPrice(p); return s; }
-    if (k === "n") { s.shop = null; s.way = null; if (isBoss(s.order)) { s.phase = "map"; return s; } if (s.order % 3 === 0 && s.order) { s.phase = "fork"; s.fork = makeFork(s); return s; } return onward(s); }
+    if (k === "n") { const i = s.shop.items.findIndex(it => it.kept && !it.sold); if (i >= 0) { const { kind, id, cost } = s.shop.items[i]; s.kept = { i, kind, id, cost }; } else delete s.kept; s.shop = null; s.way = null; if (isBoss(s.order)) { s.phase = "map"; return s; } if (s.order % 3 === 0 && s.order) { s.phase = "fork"; s.fork = makeFork(s); return s; } return onward(s); }
   }
   if (s.phase === "fork") {
     const q = k === "y" && s.fork[a]; if (!q) return null; if (q.id === "beast") { s.way = { ...q }; return onward(s); }

@@ -397,3 +397,18 @@ test("the shop: dearer further on but not on a Relaxed ride, and exclusive permi
   let seen = 0, low = 0, high = 0; for (let k = 0; k < 600; k++) for (const order of [1, 7]) { const q = { ...s, seed: R.seedFrom(R.hash("rare" + k)), order, open: R.TRACK.length, shop: null }, ids = R.makeShop(q).items.filter(i => i.kind === "permit").map(i => i.id), rare = ids.filter(p => R.PERMITS[p].rare); assert.equal(new Set(ids).size, 2); if (order === 1) assert.equal(rare.length, 0); else seen += rare.length; for (const p of ids) { if (R.PERMITS[p].cost >= 8 && !R.PERMITS[p].rare) high++; if (R.PERMITS[p].cost <= 5) low++; } }
   assert.ok(seen > 130 && seen < 230, "about three shops in ten: " + seen); const n = f => R.PERMIT_IDS.filter(p => !R.PERMITS[p].rare && f(R.PERMITS[p].cost)).length; assert.ok(low / n(c => c <= 5) > 1.8 * high / n(c => c >= 8), "dear permits turn up less often");
 });
+
+test("a reserved shop item keeps its price through new stock and into the next shop", () => {
+  let kinds = new Set(), rare = 0;
+  for (let k = 0; k < 150; k++) {
+    const make = () => { const s = { ...R.newRun(R.seedFrom(R.hash("keep" + k))), open: R.TRACK.length, order: 3 + (k % 9), phase: "shop", coins: 60, shop: null }; s.shop = R.makeShop(s); return s; };
+    let s = make(); const i = k % 5, it = { ...s.shop.items[i] }, same = q => assert.deepEqual([q.kind, q.id, q.cost, q.kept], [it.kind, it.id, it.cost, 1]); kinds.add(it.kind); if (R.PERMITS[it.id]?.rare) rare++;
+    s = R.act(s, ["h", i]); same(s.shop.items[i]); s = R.act(s, ["r"]); same(s.shop.items[i]); assert.equal(s.shop.items.length, 5); assert.equal(s.shop.items.filter(q => q.id === it.id && q.kind === "permit").length, it.kind === "permit" ? 1 : 0, "never twice");
+    let t = R.act(s, ["n"]); assert.deepEqual([t.kept.id, t.kept.cost], [it.id, it.cost]); t = { ...structuredClone(t), order: s.order + 1, phase: "shop", shop: null }; t.shop = R.makeShop(t); same(t.shop.items[i]); assert.equal(new Set(t.shop.items.map(q => q.id)).size >= 4, true);
+    // Only one at a time; it can be let go; a bought one is gone; and one already owned makes room.
+    const j = (i + 1) % 5; let u = R.act(s, ["h", j]); assert.deepEqual(u.shop.items.map(q => !!q.kept), [0, 1, 2, 3, 4].map(n => n === j)); u = R.act(R.act(u, ["h", j]), ["n"]); assert.equal(u.kept, undefined, "let go");
+    const b = R.act(s, ["b", i]); assert.ok(b && b.coins === s.coins - it.cost); assert.equal(R.act(b, ["h", i]), null, "sold"); assert.equal(R.act(b, ["n"]).kept, undefined);
+    if (it.kind === "permit") { const o = { ...structuredClone(t), shop: null, permits: [it.id] }; o.shop = R.makeShop(o); assert.ok(!o.shop.items.some(q => q.id === it.id || q.kept)); }
+  }
+  assert.equal(kinds.size, 2); assert.ok(rare > 3, "exclusive permits too");
+});

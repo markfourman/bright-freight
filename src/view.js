@@ -1,5 +1,5 @@
 // Draws the board, the beam and the send-off. It is told what happened; it never decides anything.
-import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded, facing, matesOf, burnt, HOOK } from "./rules.js";
+import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded, facing, matesOf, burnt, isLastShot, HOOK } from "./rules.js";
 import * as D from "./draw.js"; import * as T from "./train.js";
 import { Fx } from "./fx.js";
 import { paintScene, ambient, mossOf } from "./scene.js"; import { onPic } from "./pics.js";
@@ -30,7 +30,7 @@ export class View {
   show(s, area, preview) { if (area !== this.area) { this.area = area; this.bg = null; } this.s = s; if (preview) this.aim(preview); else { this.preview = null; this.crack = undefined; this.hooked = undefined; this.mist = []; } this.pieces = null; this.dirty = true; }
   // Shows where the light will go, and turns each piece to face the light that reaches it first.
   get three() { return !!this.s?.permits?.includes("split") && !this.s.plan?.mute?.includes("split"); }   // a splitter that also lets light straight through
-  aim(sim) { this.crack = sim.events.find(e => e.k === "smash")?.i; this.hooked = sim.events.find(e => e.hung)?.i; this.mist = sim.events.filter(e => e.k === "fog").map(e => e.i); this.doomed = new Set(this.s?.deck ? burnt(this.s, sim) : []); this.preview = this.path(sim); const cut = this.s?.plan?.short; if (cut) { const end = sim.ticks - cut; this.preview = this.preview.filter(q => q.t0 < end); this.lost = sim.events.filter(e => e.t === Math.max(0, end - 1) && e.k !== "out" && e.k !== "wall").map(e => e.i); } else this.lost = null; this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
+  aim(sim) { this.crack = sim.events.find(e => e.k === "smash")?.i; this.hooked = sim.events.find(e => e.hung)?.i; this.mist = sim.events.filter(e => e.k === "fog").map(e => e.i); this.doomed = new Set(this.s?.deck ? [...burnt(this.s, sim), ...(isLastShot(this.s) ? [] : [...(this.s.board.hot || []), this.s.board.rock].filter(i => this.s.board.cells[i]?.glass))] : []); this.preview = this.path(sim); const cut = this.s?.plan?.short; if (cut) { const end = sim.ticks - cut; this.preview = this.preview.filter(q => q.t0 < end); this.lost = sim.events.filter(e => e.t === Math.max(0, end - 1) && e.k !== "out" && e.k !== "wall").map(e => e.i); } else this.lost = null; this.dirs = {}; for (const e of sim.events) if (e.k === "glass") this.dirs[e.i] ??= e.d; this.pieces = null; this.dirty = true; }
   // The boss's move lands on the board: its marks drop in, in under half a second.
   land() { if (this.opt.still) return; this.landing = { t: 0 }; this.pieces = null; this.dirty = true; }
   // A new order's board is dealt out, corner to corner, in about half a second. blank: nothing on it yet, while the area's name shows.
@@ -78,9 +78,9 @@ export class View {
     }
     return out;
   }
-  fire(sim, area, hitFn, done, close = false) {   // close: it ends near the target, one side or the other
+  fire(sim, area, hitFn, done, close = 0) {   // close: 1 when it ends near the target, one side or the other; 2 for an unusually large shot
     const hits = sim.events.filter(e => e.k !== "out" && e.k !== "pass" && e.k !== "exit" && e.k !== "in" && e.k !== "fade");
-    this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1 }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
+    this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1, big: close === 2 }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
   }
   skip() { if (this.shot) this.shot.fast = 6; if (this.haul) this.haul.t = this.haul.len; if (this.send) this.send.t = Math.max(this.send.t, this.send.len); }
   sendOff(s, lit, area, done, big) {
@@ -108,7 +108,9 @@ export class View {
   update(dt) {
     const q = this.shot, S = this.S; for (const p of this.pops) p.t += dt; this.pops = this.pops.filter(p => p.t < 1); if (this.keep && (this.keep.t += dt) > 1.4) this.keep = null; if (this.dealt && (this.dealt.t += dt) > 0.6) this.dealt = null; if (this.popped && (this.popped.t += dt) > 0.2) this.popped = null; if (this.landing && (this.landing.t += dt) > 0.42) { this.landing = null; this.pieces = null; } for (const p of this.shards) { p.t += dt; p.vy += S * 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; } this.shards = this.shards.filter(p => p.t < 0.75);
     if (q) {
-      if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast * (q.close >= q.k && q.fast === 1 && q.t > q.hits[q.close].t - 0.8 ? 0.2 : 1);   // a close call: the last crate comes up slowly
+      const near = q.close >= q.k && q.fast === 1;
+      if (q.big && near && q.t > q.hits[q.close].t - 1.3) q.t += dt * 1.1;   // about one second of slow motion before the last crate
+      else if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast * (q.close >= q.k && q.fast === 1 && q.t > q.hits[q.close].t - 0.8 ? 0.2 : 1);   // a close call: the last crate comes up slowly
       else q.fade -= dt * (q.fast > 1 ? 6 : 1.9);
       while (q.k < q.hits.length && q.hits[q.k].t + 0.5 <= q.t) {
         const e = q.hits[q.k++], [x, y] = this.cell(e.i); q.lit.set(e.i, this.t);
@@ -158,6 +160,7 @@ export class View {
     for (const c of p.cols || []) col(c, "255,150,60"); p.heads?.forEach((c, k) => k === p.lit ? col(c, "255,211,92", false) : col(c, "150,160,180")); if (p.ice && p.row !== undefined) row(p.row, "150,222,255"); if (p.saws) { row(p.row, "255,120,80"); if (p.col !== undefined) col(p.col, "255,120,80"); }
   }
   over(x, p, k = 1) {   // k: 0 to 1 while they drop in
+    if (!this.send && !this.shot) for (const i of [...(this.s.board.hot || []), ...(this.s.board.rock !== undefined ? [this.s.board.rock] : [])]) if (!this.s.board.cells[i] || this.s.board.cells[i].glass) { const [X, Y] = this.cell(i); D.warn(x, X + this.S * 0.3, Y + this.S * 0.29, this.S * 0.15); }
     if (this.s.board.rock !== undefined) { const i = this.s.board.rock, [X, Y] = this.cell(i); if (this.s.board.cells[i]) D.falling(x, X + this.S * 0.27, Y - this.S * 0.22, this.S * 0.5); else D.falling(x, X, Y, this.S); }
     if (!p) return; const S = this.S, z = 1 + (1 - k) * 0.7, put = (i, f) => { const [X, Y] = this.cell(i); x.globalAlpha = Math.min(1, k * 2); f(X, Y, S * z); x.globalAlpha = 1; };
     for (const i of p.walls || []) put(i, (X, Y, s) => D.planks(x, X, Y, s)); for (const i of p.locks || []) put(i, (X, Y, s) => (p.id === "bison" ? D.hooves : p.id === "creeper" ? D.web : D.padlock)(x, X, Y, s)); if (p.from !== undefined && !this.s.board.cells[p.from]) put(p.from, (X, Y, s) => D.feather(x, X, Y, s * 0.6));

@@ -87,6 +87,7 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
         go(["b", c.i]);
         if (c.it.kind === "permit") log.permits.add(c.it.id); else log.glass[c.it.id] = (log.glass[c.it.id] || 0) + 1;
       }
+      const save = s.shop.items.findIndex(it => !it.sold && PERMITS[it.id]?.rare); if (taste && save >= 0 && !s.shop.items[save].kept && s.permits.length < PERMIT_MAX) go(["h", save]);
       const spare = s.deck.indexOf("mirror");
       if (s.coins >= tradeCost(s) + 3 && spare >= 0) act(s, ["x", spare]) && go(["x", spare]);
       go(["n"]);
