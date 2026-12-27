@@ -125,7 +125,7 @@
 | `LICENSE-FONT.txt` | Licences for the two fonts inside `index.html`; keep it with the game |
 | `firebase-rules.json`, `online.json` | Leaderboard rules and settings (settings empty means off) |
 
-GitHub Pages serves the `main` branch. `.aab`, `.apk` and key files are never committed.
+GitHub Pages serves the `main` branch. Keep `google1537ea32cf792bf5.html`: it proves to Google Search Console that Mark owns the site. `.aab`, `.apk` and key files are never committed.
 
 ## Tests
 
