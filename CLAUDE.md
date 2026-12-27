@@ -130,6 +130,8 @@ GitHub Pages serves the `main` branch. `.aab`, `.apk` and key files are never co
 
 Browser tests load Playwright from `/opt/node-tools`, which is where Claude's cloud sessions keep it. Elsewhere, change that line in `tests/helpers.mjs`.
 
+Raise the version in `package.json` and `android/app/build.gradle` together (tested).
+
 ## Where the game differs from the PRD
 
 Changed because of the auto-player's results or Mark's later message:
