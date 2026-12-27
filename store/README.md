@@ -1,6 +1,6 @@
 # Play Store page
 
-For **version 1.3**. `docs/PLAY-STORE.md` says where each thing goes, and `docs/V1.3.md` has the release notes.
+For **version 2.0**. `docs/PLAY-STORE.md` says where each thing goes, and `docs/V2.0.md` has the release notes.
 
 | What | Where |
 |---|---|
@@ -23,3 +23,5 @@ The name can have 30 characters and the short description 80 (Google, n.d.-b). T
 - Google. (n.d.-a). *Add preview assets to showcase your app*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9866151 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9866151))
 - Google. (n.d.-b). *Create and set up your app*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/9859152 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/9859152))
 - Google. (n.d.-c). *Best practices for your store listing*. Play Console Help. Retrieved December 25, 2026, from https://support.google.com/googleplay/android-developer/answer/13393723 ([archive](https://web.archive.org/web/2026/https://support.google.com/googleplay/android-developer/answer/13393723))
+- Uploading (December 27, 2026): pictures can be dropped on the page by script, one at a time, waiting for each to appear. The foldable slot is empty: it needs at least three pictures, one 1:1, one 4:3 and one 10:16, and ours are 5:6.
+- After "Label AI-generated assets", press Save on the review step as well, or it stays a draft. Sending a listing while an app version is in review restarts that review.
