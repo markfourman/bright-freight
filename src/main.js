@@ -204,6 +204,7 @@ function refresh() { // the light parts: selection, buttons, path of the beam
 function odds(sim) {
   const s = run.s, e = $("odds"), b = $("bite"), left = R.shotsAllowed(s) - s.shot - (ui.busy && s.phase === "play" ? 1 : 0), tg = R.targetOf(s), p = s.plan || {}; if (!e) return;
   const blind = sim && ((p.dark && sim.litCrates.some(i => !s.seen.includes(i))) || p.short || p.dim), most = insp() && !s.shot ? Math.ceil(tg * R.HOLD) : Infinity;
+  if (e.parentNode.clientWidth < 82) { e.innerHTML = sim && !(tut && !tut.practice) ? `<span>= ${blind ? "?" : num(sim.score)}</span>` : ""; } else   // the tiniest buttons keep the dots and drop the words
   e.innerHTML = tut && !tut.practice ? "" : `${sim ? `<span>${t("worth", blind ? "?" : num(sim.score))}</span>` : ""}<span>${left === 1 && s.phase === "play" ? t("lastOne") : t("shotsLeft", Math.max(0, left))}</span>`;
   if (b) { const now = Math.max(0, tg - s.score), cut = !sim || blind ? 0 : Math.min(now, sim.score, Math.max(0, most - s.score)); b.style.cssText = `left:${100 * (now - cut) / tg}%;width:${100 * cut / tg}%`; }
 }
