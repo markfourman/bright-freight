@@ -364,7 +364,7 @@ function finishShot() { tallyOff(); $("skip").hidden = true; ui.busy = false; ui
   if (over) { ui.tip = `<b>${t("overNew")}</b>`; store.set("told", { ...record("told"), over: 1 }); }
   paint(); if (kept.length) view.keepGlow(kept); if (fought) strike(turned); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); praise(); }
 // Medals won by the last shot or run, once everything else has been shown.
-function praise() { const m = ui.won; ui.won = null; if (!m?.length) return; toast(t("medalNew", m.map(k => t("md_" + k)).join(", "))); snd.play("medal"); buzz([20, 30, 60]); }
+function praise() { const m = ui.won; ui.won = null; if (!m?.length) return; toast(t("medalNew", t("md_" + m[0]) + (m.length > 1 ? ` +${m.length - 1}` : ""))); snd.play("medal"); buzz([20, 30, 60]); }
 function award(w, e) { const m = medalsFor(w, e); if (!m.length) return; w.medals.push(...m); (run.medals ||= []).push(...m); ui.won = [...(ui.won || []), ...m]; }
 // The album remembers everyone who was met.
 function meet(id) { const w = world(); if (!w.seen.includes(id)) { w.seen.push(id); saveWorld(w); } }
