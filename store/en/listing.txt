@@ -4,7 +4,7 @@ Bright Freight: Beam Roguelite
 SHORT DESCRIPTION (78 of 80)
 A light puzzle roguelite. Bend a train's headlight and win back the Long Line.
 
-FULL DESCRIPTION (2156 of 4,000)
+FULL DESCRIPTION (2196 of 4,000)
 The Great Lamp has gone dark, and the whole Long Line with it. One train still has its headlight. Yours.
 
 Place glass on a small board. Turn it. Fire. The light bends through mirrors, lenses and prisms, and every crate it touches pays. Beat the target in three shots and your train rolls out under the fireworks.
@@ -21,7 +21,7 @@ WHAT'S INSIDE
 • Eleven bosses who get angry at half health, and make friends when you beat them
 • Eight beasts that block the track, from the Ticket Griffin to the Iron Bison
 • An album of everyone you beat, and 16 medals to earn
-• 17 kinds of glass to collect and polish, and 18 permits that bend the rules
+• 17 kinds of glass to collect and polish, and 22 permits that bend the rules, four of them rare and worth saving for
 • Eight lamp parts to win from bosses: the route you choose decides which
 • Six engines, each with its own starting glass
 • 47 original tunes, from hot 1930s swing to slow old radio ballads, mixed afresh for every run
@@ -45,7 +45,7 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 2-boss: King Pallet, a crate with a crown, has boarded up one row. A line of text says so before the shot.
 3-crates-ship: Lit crates sit on the wagons below the board while new crates drop onto empty squares in the Long Tunnel.
 4-map: The painted map of the Long Line with its nine areas. The next two, Ember Forge and Frozen Pass, show the lamp part each gives.
-5-shop: The Company Store: six cards with glass, permits and Remove a piece, each with its price in coins.
+5-shop: The Company Store: six cards with glass, permits and Trade in a piece, each with its price in coins.
 6-train: The train leaves with its cargo under fireworks after an order is beaten.
 7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares.
 8-before-a-run: Choosing a Relaxed or Normal ride, an engine such as The Paintbox, and a lamp part to take along.

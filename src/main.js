@@ -39,7 +39,7 @@ let toastT; const hushed = () => [$("info"), $("sh")]; function toastOff() { cle
 function toast(s) { // takes the place of the hint line or the sheet's heading, so it never covers the board, text or a button
   toastOff(); const e = $("toast"), over = dlg.open ? $("sh") : B.dataset.screen === "game" ? $("info") : null; (dlg.open ? dlg : B).append(e); e.style.cssText = "";
   if (over) { const r = over.getBoundingClientRect(), d = dlg.open ? dlg.getBoundingClientRect() : { left: 0, top: 0 }; e.style.left = r.left - d.left + r.width / 2 + "px"; e.style.top = r.top - d.top + r.height / 2 + "px"; e.style.maxWidth = r.width + "px"; over.classList.add("hush"); }
-  e.textContent = s; e.classList.add("on"); toastT = setTimeout(toastOff, 1900);
+  e.textContent = s; if (over) { const cut = e.getBoundingClientRect().top - (dlg.open ? Math.max(0, dlg.getBoundingClientRect().top) : 0) - 2; if (cut < 0) e.style.top = parseFloat(e.style.top) - cut + "px"; } e.classList.add("on"); toastT = setTimeout(toastOff, 1900);
 }
 const C = () => lang() === "fr" ? "\u00a0: " : ": ";   // French puts a space before a colon
 const say = s => { $("say").textContent = s; };
