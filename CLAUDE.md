@@ -6,6 +6,7 @@
 
 ## Rules that must hold
 
+- **During the testing phase, when Mark says an update should go up, send it at once,** even if it restarts a Google review (his words, December 27, 2026: "in testing phase i just want rapid updating"). He still picks the app file himself.
 - **2.0 (rules 15):** the board is `SIZE` (6) squares wide. Action cards (`ACTIONS`, move `["a", card, square]`) happen at once and cost no placement; ask `isAction` before treating a card as glass. A shot with nothing placed or played counts for half (`lazy`). Painted cards are for the hand, shop and lists; the board keeps plain tiles.
 - **1.5 (rules 14):** one shop item can be reserved (`["h", i]`, `kept`) and keeps its price. Never show what a shot will score before it is fired: 1.4 did, and Mark said it "takes away the surprise". Squares that cost glass must look dangerous and say so before firing (`warn`, `inDanger`). See `docs/V1.5.md`.
 - **1.4 (rules 13):** a boss's first shot takes `HOLD` of his health at most, and the run's score still gets all of it. The shop's sixth card is the trade-in (`["x", i]`, `shop.trade`): paying to delete a mirror was never worth it. Permits with `rare: 1` are exclusive and only appear past the first area. Every bar empties towards zero. `odds` shows only the shots left. `tally` may cover the board only while the light travels. See `docs/V1.4.md`.
