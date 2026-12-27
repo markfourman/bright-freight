@@ -1,5 +1,5 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, BACK_LANES, GLASS, PERMITS, PERMIT_MAX, base, shiny, glassPool, EVENTS, SCRAP_COST, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SIZE, BACK_LANES, GLASS, PERMITS, PERMIT_MAX, base, shiny, glassPool, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // What a shot is worth. One that would bounce off the Stone Giant still counts a little, so that a player can build up to it.
 const value = s => { const q = simulate(s); return q.bounced ? q.raw / 1e6 : q.score; };
@@ -39,7 +39,7 @@ export function bestStep(s, rand = () => 0, keep = 1) {
 // When the light reaches no crate at all, a player looks a second and a third time before giving up.
 const look = (s, rand, skill) => { let b = null; for (let k = 0; k < 3; k++) { b = bestStep(s, rand, skill); if ((b && b.score > 0) || simulate(s).score) break; } return b; };
 // What is worth buying, from the like-for-like test in docs/balance.md. Anything not listed is left on the shelf.
-export const WORTH = { wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, fragile: 6, prism: 6, light: 5, bulk: 4, splitter: 3, split: 2, returns: 2, lantern: 4, trophy: 3, round: 3 };
+export const WORTH = { wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, fragile: 6, prism: 6, light: 5, bulk: 4, splitter: 3, split: 2, returns: 2, lantern: 4, trophy: 3, round: 3, crew: 10, heavy: 8, glazier: 7, ticket: 5 };
 // Players as the balance tests see them. skill: see playRun. taste: how often they buy what is worth most, and not just something.
 export const PLAYERS = { newcomer: { skill: 0.03, taste: 0 }, beginner: { skill: 0.06, taste: 0.25 }, casual: { skill: 0.12, taste: 0.5 }, careful: { skill: 0.5, taste: 0.75 }, sharp: { skill: 1, taste: 1 } };
 // skill: share of the options the player notices at each step (1 = all of them)
@@ -88,7 +88,7 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
         if (c.it.kind === "permit") log.permits.add(c.it.id); else log.glass[c.it.id] = (log.glass[c.it.id] || 0) + 1;
       }
       const spare = s.deck.indexOf("mirror");
-      if (s.coins >= SCRAP_COST + 6 && spare >= 0) act(s, ["x", spare]) && go(["x", spare]);
+      if (s.coins >= tradeCost(s) + 3 && spare >= 0) act(s, ["x", spare]) && go(["x", spare]);
       go(["n"]);
     }
   }

@@ -273,6 +273,10 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "oak": saw(x, 0, 0, 27 * u); break;
     case "hook": A(9, -26, 8, 0, 6.3); L([9, -17], [9, 9]); A(-6, 9, 15, 0, 3.1416); L([-21, 9], [-21, -3], [-11, 4]); break;
     case "trophy": x.beginPath(); x.moveTo(-17 * u, -27 * u); x.lineTo(17 * u, -27 * u); x.quadraticCurveTo(16 * u, 7 * u, 0, 9 * u); x.quadraticCurveTo(-16 * u, 7 * u, -17 * u, -27 * u); x.closePath(); x.fill(); x.lineWidth = 5 * u; A(-18, -15, 9, 1.4, 4.9); A(18, -15, 9, -1.8, 1.7); x.lineWidth = 7 * u; L([0, 8], [0, 20]); L([-14, 26], [14, 26]); break;
+    case "ticket": x.beginPath(); x.moveTo(-29 * u, -17 * u); x.lineTo(29 * u, -17 * u); x.lineTo(29 * u, -6 * u); x.arc(29 * u, 0, 6 * u, -Math.PI / 2, Math.PI / 2, true); x.lineTo(29 * u, 17 * u); x.lineTo(-29 * u, 17 * u); x.lineTo(-29 * u, 6 * u); x.arc(-29 * u, 0, 6 * u, Math.PI / 2, -Math.PI / 2, true); x.closePath(); x.stroke(); A(0, 0, 8, 0, TAU, 1); break;
+    case "glazier": x.beginPath(); for (let k = 0; k < 10; k++) { const q = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? 11 : 27; x.lineTo(Math.cos(q) * d * u, Math.sin(q) * d * u); } x.closePath(); x.fill(); break;
+    case "heavy": A(0, -20, 8); x.beginPath(); x.moveTo(-15 * u, -11 * u); x.lineTo(15 * u, -11 * u); x.lineTo(25 * u, 25 * u); x.lineTo(-25 * u, 25 * u); x.closePath(); x.fill(); break;
+    case "crew": for (const [a, b, d] of [[-14, -11, 9], [14, -11, 9]]) A(a, b, d, 0, TAU, 1); for (const a of [-14, 14]) { x.beginPath(); x.arc(a * u, 22 * u, 14 * u, Math.PI, 0); x.closePath(); x.fill(); } break;
     case "round": A(0, 0, 23, -0.7, 2.2); A(0, 0, 23, 2.45, 5.35); L([28, -20], [18, -15], [15, -26]); L([-28, 20], [-18, 15], [-15, 26]); break;
     case "spare": L([-28, 0], [-6, 0], null, [-17, -11], [-17, 11]); L([4, -12], [28, -12], [21, -20], null, [28, 12], [4, 12], [11, 20]); break;
     // on medals

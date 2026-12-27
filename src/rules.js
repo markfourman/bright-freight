@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 12;
+export const RULES_VERSION = 13;
 export const SIZE = 5;
 export const ORDERS = 15;                // five areas of three
 export const HAND = 5;
@@ -61,6 +61,10 @@ export const PERMITS = {
   returns:  { cost: 5 },
   trophy:   { cost: 6 },
   round:    { cost: 6 },
+  ticket:   { cost: 14, rare: 1 },       // from here on: only in the showcase, see RARE_IN
+  glazier:  { cost: 15, rare: 1 },
+  heavy:    { cost: 16, rare: 1 },
+  crew:     { cost: 18, rare: 1 },
 };
 export const PERMIT_IDS = Object.keys(PERMITS);
 
@@ -114,7 +118,7 @@ export const TRACK = [
 export const openAt = km => TRACK.filter(q => km >= q[0]).length;
 const ready = (open, kind, id) => TRACK.findIndex(q => q[1] === kind && q[2] === id) < open;   // -1, so always ready, for what was there from the beginning
 const perk = (open, id) => ready(open, "perk", id);   // purse: more coins at the start. regular: the first new stock in each shop is free. spare: one more swap in each order. Without them, the wider choice made good permits rarer and runs harder
-export const glassPool = open => GLASS_IDS.filter(g => ready(open, "glass", g)), permitPool = open => PERMIT_IDS.filter(p => ready(open, "permit", p)), engineList = open => ENGINE_IDS.filter(e => ready(open, "engine", e));
+export const glassPool = open => GLASS_IDS.filter(g => ready(open, "glass", g)), permitPool = open => PERMIT_IDS.filter(p => !PERMITS[p].rare && ready(open, "permit", p)), engineList = open => ENGINE_IDS.filter(e => ready(open, "engine", e));
 // The Timetable: harder rides, opened one at a time by beating the Director. Each keeps the rules of the ones before it.
 export const LEVELS = 6;
 export const LEVEL_UP = 1.25, LEVEL_END = 1.5;   // 1: higher targets. 6: higher again. Between: 2 one swap less, 3 dearer shops, 4 one more wall, 5 two more mirrors
@@ -125,17 +129,20 @@ export const TWICE = 6;                // for a lamp part that is already on the
 export const WILD = 1.2, WILD_COINS = 6;   // a beast: a higher target, for a permit (or coins when there is no room for one)
 export const BET = 1.3, BET_COINS = 8;
 export const BONUS = 8;                // Runaway Ray's bonus fight
-export const SHOT_BONUS = 2;           // each unused shot
+export const SHOT_BONUS = 1;           // each unused shot
 export const REROLL_COST = 1;          // one more each time it is used in the same shop
 export const rerollCost = s => (perk(s.open, "regular") ? 0 : REROLL_COST) + (s.shop?.rolls || 0);
-export const SCRAP_COST = 2;
+export const TRADE_COST = 4;           // the trade-in: any one piece for a polished one
+export const PRICE_UP = [0, 0, 1, 1, 2];   // the further from home, the dearer the shop. Not on a Relaxed ride
+export const RARE_IN = 0.3;            // how often a shop past the first area shows an exclusive permit
+export const HOLD = 0.5;               // a boss's first shot: the most of his health it can take
 export const SAFETY_STEP = 10;
 export const RAM_CHAIN = 5;            // Ram Beam: the wall it breaks
 export const WALL_CHAIN = 7;            // night shift: each wall the light goes through
 export const NIGHT_WALLS = 2;          // night shift: walls it adds to each order
 export const BACK_CHAIN = 5, BACK_LANES = 1;   // backhaul
 export const FTL_CHAIN = 12, FRAGILE_CHAIN = 3;
-export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 14, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4;
+export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 14, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4, TICKET_COINS = 3, TICKET_MAX = 15, GLAZE_CHAIN = 4, HEAVY_CARGO = 10;
 export const HOOK = 2;                 // Crane Hook: what the first crate of each shot pays, times its value
 export const LOGS = 2;                 // Timber Camp: hollow logs on each board
 export const SKIN = 0.1, BOLT = 3;     // the Stone Giant: shots under this share of the target bounce off. The Stormbird: what a struck crate pays
@@ -267,6 +274,7 @@ export function simulate(s) {
   if (has("thin") && s.deck?.length <= THIN_DECK) { chain += THIN_CHAIN; bonus.push({ permit: "thin", chain: THIN_CHAIN }); }
   if (has("returns") && s.covered) { const n = s.covered * RETURN_CHAIN; chain += n; bonus.push({ permit: "returns", chain: n }); }
   if (has("trophy")) { const n = s.beaten.filter(b => BEASTS.includes(b)).length * TROPHY_CHAIN; if (n) { chain += n; bonus.push({ permit: "trophy", chain: n }); } }
+  if (has("ticket")) { const n = Math.min(TICKET_MAX, Math.floor(s.coins / TICKET_COINS)); if (n) { chain += n; bonus.push({ permit: "ticket", chain: n }); } }
   if (has("light")) { cargo += empty * LIGHT_CARGO; bonus.push({ permit: "light", cargo: empty * LIGHT_CARGO }); }
 
   const [sx, sy] = dockCell(dock);
@@ -287,7 +295,7 @@ export function simulate(s) {
       if (cell?.crate && cell.ice && !thawed.has(i) && hue !== "r" && !can("heat")) {   // ice: the first hit only thaws it, unless the light is red
         thawed.add(i); if (!b.two) mine.add(i); events.push({ t, k: "thaw", i, d: b.d, c }); outs.push([b.d, c]);
       } else if (cell?.crate) {
-        let v = cell.v * m;
+        let v = (cell.v + (has("heavy") ? HEAVY_CARGO : 0)) * m;
         const match = hue !== "w" && (cell.crate === hue || !!b.p); if (match) v *= 2; else if (plan.hue) v /= 2;
         if (has("customs")) v = c === "w" ? v / 2 : v * 2;
         v = Math.ceil(worth(i, v)); const free = cell.ice && !b.two && !mine.has(i) && thawed.has(i) && hue !== "r"; if (!b.two) mine.add(i); if (!free) m = 1; let hung = 0; if (hook && v && !b.two && !free) { hook = false; hung = 1; v *= HOOK; }   // free: the second headlight thawed it, so the main light is paid early and keeps its double
@@ -296,7 +304,7 @@ export function simulate(s) {
         outs.push([b.d, c]);
       } else if (cell?.glass) {
         const g = cell.glass;
-        let add = g === "express" ? 3 : g === "cross" ? 2 : g === "dye" ? DYE_CHAIN : g === "flare" ? FLARE_CHAIN : g === "signal" ? 1 + cell.stock : g === "weigh" ? 1 + loads : 1, pay = 0, to = null, paint = b.p; if (cell.up) add += POLISH;
+        let add = g === "express" ? 3 : g === "cross" ? 2 : g === "dye" ? DYE_CHAIN : g === "flare" ? FLARE_CHAIN : g === "signal" ? 1 + cell.stock : g === "weigh" ? 1 + loads : 1, pay = 0, to = null, paint = b.p; if (cell.up) add += POLISH + (has("glazier") ? GLAZE_CHAIN : 0);
         if (g === "convoy") add += DX.reduce((n, dx, k) => n + (inside(b.x + dx, b.y + DY[k]) && cells[at(b.x + dx, b.y + DY[k])]?.glass ? 1 : 0), 0);
         if (g === "back" && has("backhaul")) add += BACK_CHAIN;
         if (has("bulk")) add += count[g] - 1;
@@ -395,7 +403,7 @@ export const bossOf = s => (s.bonus ? "ray" : s.way?.who || (isBoss(s.order) ? s
 const tens = n => Math.round(n / 10) * 10;
 export const targetAt = (s, order) => tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1));   // tg: a run from an older version keeps its own
 export const targetOf = s => s.goal || (s.bonus ? targetAt(s, s.order - 1) : tens(targetAt(s, s.order) * (s.way?.k || 1)));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
-export const swapsOf = s => SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => PLACE_MAX + (s.powers.includes("arm") ? 1 : 0);
+export const swapsOf = s => SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => PLACE_MAX + (s.powers.includes("arm") ? 1 : 0) + (s.permits.includes("crew") && !s.plan?.mute?.includes("crew") ? 1 : 0);
 
 function startOrder(s) {
   const tag = s.order + (s.bonus ? "ray" : ""); s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = swapsOf(s); s.placed = 0; s.covered = 0; s.n = 0;
@@ -518,14 +526,20 @@ function couple(s) { const { cells } = s.board; for (const [i, j] of matesOf(cel
 function refill(s) { partner(s); while (room(s) > 0 && s.pile.length) s.hand.push(s.pile.shift()); }
 
 const SHINY = [[0, 0], [0, 0.35], [0.3, 0.5], [0.5, 0.7], [0.7, 0.9]];   // chance that a piece in the shop is polished, by area
-export const costIn = (s, id) => (GLASS[base(id)] || PERMITS[id]).cost + (shiny(id) ? 2 : 0) + (s.level >= 3 ? 1 : 0);
+const dearer = s => (s.easy ? 0 : PRICE_UP[zoneOf(Math.max(0, s.order))]);
+export const costIn = (s, id) => (GLASS[base(id)] || PERMITS[id]).cost + (shiny(id) ? 2 : 0) + dearer(s) + (s.level >= 3 ? 1 : 0), tradeCost = s => TRADE_COST + dearer(s) + (s.level >= 3 ? 1 : 0);
 export function makeShop(s) {
   const k = s.shop?.rolls || 0, r = rng(`${s.seed}/shop/${s.order}/${k}`);
   const glass = shuffle(r, glassPool(s.open).filter(g => g !== "mirror")).slice(0, 3);
   if (r() < 0.15) glass[2] = "mirror";
   const z = zoneOf(s.order); glass.forEach((g, i) => { if (r() < SHINY[z][i % 2]) glass[i] += "+"; });   // from the second area on, more and more polished pieces
-  const permits = shuffle(r, permitPool(s.open).filter(p => !s.permits.includes(p))).slice(0, 2);
-  return { rolls: k, scraps: s.shop?.scraps || 0, items: [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))] };
+  // The dearer a permit, the less often it turns up. Past the first area, an exclusive one sometimes takes the second place.
+  const left = permitPool(s.open).filter(p => !s.permits.includes(p)), permits = [], often = p => (PERMITS[p].cost >= 8 ? 1 : PERMITS[p].cost >= 6 ? 2 : 3);
+  while (permits.length < 2 && left.length) { let n = r() * left.reduce((a, p) => a + often(p), 0), i = 0; while (i < left.length - 1 && (n -= often(left[i])) >= 0) i++; permits.push(...left.splice(i, 1)); }
+  const rare = PERMIT_IDS.filter(p => PERMITS[p].rare && !s.permits.includes(p)); if (z && rare.length && r() < RARE_IN) permits[Math.min(1, permits.length)] = pick(r, rare);
+  // The trade-in is the same all visit long, whatever the new stock brings.
+  const trade = s.shop?.trade || pick(rng(`${s.seed}/trade/${s.order}`), glassPool(s.open).filter(g => g !== "mirror" && !half(g))) + "+";
+  return { rolls: k, trades: s.shop?.trades || 0, trade, items: [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))] };
 }
 
 /* ---------- The fork: a beast, or a quiet stop ---------- */
@@ -616,9 +630,9 @@ export function act(state, move) {
       return s;
     }
     if (k === "r") { if (s.coins < rerollCost(s)) return null; s.coins -= rerollCost(s); s.shop.rolls++; s.shop = makeShop(s); return s; }
-    if (k === "x") {
-      if (s.coins < SCRAP_COST || s.deck.length <= 8 || !(a >= 0 && a < s.deck.length) || s.shop.scraps >= 1) return null;
-      const g = s.deck[a]; s.coins -= SCRAP_COST; s.deck.splice(a, 1); if (half(g)) { const k = [g, "cross", "cross+"].map(q => s.deck.indexOf(q)).find(k => k >= 0); if (k >= 0) s.deck.splice(k, 1); } s.shop.scraps++; return s;   // a pair is bought and removed together
+    if (k === "x") {   // the trade-in: one piece out, the polished one in
+      if (!s.shop.trade || s.shop.trades >= 1 || s.coins < tradeCost(s) || !(a >= 0 && a < s.deck.length)) return null;
+      const g = s.deck[a]; s.coins -= tradeCost(s); s.deck.splice(a, 1); if (half(g)) { const k = [g, "cross", "cross+"].map(q => s.deck.indexOf(q)).find(k => k >= 0); if (k >= 0) s.deck.splice(k, 1); } add(s, s.shop.trade); s.shop.trades++; return s;   // a pair goes together
     }
     if (k === "v") { const p = s.permits[a]; if (!p) return null; s.permits.splice(a, 1); s.coins += sellPrice(p); return s; }
     if (k === "n") { s.shop = null; s.way = null; if (isBoss(s.order)) { s.phase = "map"; return s; } if (s.order % 3 === 0 && s.order) { s.phase = "fork"; s.fork = makeFork(s); return s; } return onward(s); }
@@ -659,7 +673,9 @@ export const burnt = (s, res) => res.glassHit.filter(i => (s.permits.includes("f
 
 function fire(s) {
   const res = simulate(s), { cells } = s.board, has = p => s.permits.includes(p), plan = s.plan;
-  s.score += res.score; s.total += res.score; s.best = Math.max(s.best, res.score); s.fires++;
+  // A boss always lives through the first shot: it takes half of his health at most. The run's score still gets all of it.
+  const most = bossOf(s) && !s.shot ? Math.ceil(targetOf(s) * HOLD) : Infinity, held = s.score + res.score > most;
+  s.score = Math.min(Math.max(s.score, most), s.score + res.score); s.total += res.score; s.best = Math.max(s.best, res.score); s.fires++;
   for (const c of cells) if (c?.glass === "safety") c.stock += SAFETY_STEP;
   for (const i of res.glassHit) if (cells[i].glass === "signal") cells[i].stock += SIGNAL_STEP;
   for (const i of burnt(s, res)) cells[i] = null;
@@ -669,7 +685,7 @@ function fire(s) {
   const lit = new Set(res.events.map(e => e.i)), fogged = new Set(res.events.filter(e => e.k === "fog").map(e => e.i)), out = [...lit].filter(i => res.litCrates.includes(i) || fogged.has(i)).map(i => ({ i, c: cells[i].crate, v: cells[i].v }));   // crates the Fog Lamp paid for go too
   s.moved = { out, in: [] };
   s.shot++; s.placed = 0; s.covered = 0; s.turn = [];
-  s.last = { score: res.score, cargo: res.cargo, chain: res.chain };
+  s.last = { score: res.score, cargo: res.cargo, chain: res.chain, ...(held ? { held: 1 } : {}) };
   if (s.score >= targetOf(s)) {
     const left = Math.max(0, shotsAllowed(s) - s.shot);
     const r = s.reward = { base: s.bonus ? BONUS : REWARD[s.order % 3], shots: left * SHOT_BONUS, left }; if (has("savings")) r.saved = SAVED;
