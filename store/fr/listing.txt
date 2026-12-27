@@ -4,10 +4,10 @@ Bright Freight: Beam Roguelite
 SHORT DESCRIPTION (79 of 80)
 Un roguelite de lumière : déviez le phare d'un train, rallumez la Longue Ligne.
 
-FULL DESCRIPTION (2375 of 4,000)
+FULL DESCRIPTION (2504 of 4,000)
 La Grande Lampe s'est éteinte, et toute la Longue Ligne avec elle. Un seul train a encore son phare. Le vôtre.
 
-Posez du verre sur un petit plateau. Tournez-le. Tirez. La lumière file dans les miroirs, les lentilles et les prismes, et chaque caisse touchée rapporte. Atteignez l'objectif en trois tirs, et votre train repart sous les feux d'artifice.
+Posez du verre sur le plateau. Tournez-le. Tirez. La lumière file dans les miroirs, les lentilles et les prismes, et chaque caisse touchée rapporte. Atteignez l'objectif en trois tirs, et votre train repart sous les feux d'artifice.
 
 COMMENT ON JOUE
 • Posez jusqu'à trois verres, puis tirez. Votre score : le fret multiplié par le multiplicateur.
@@ -21,6 +21,7 @@ AU PROGRAMME
 • Onze boss qui se fâchent à mi-vie, et deviennent amis une fois battus
 • Huit bêtes qui bloquent la voie
 • Un album de tous ceux que vous battez, et 16 médailles à gagner
+• Des cartes peintes, dont six cartes d’action qui agissent tout de suite : charger une caisse, ajouter du charbon, retourner le train
 • 17 sortes de verre à réunir et à polir, et 22 permis qui changent les règles, dont quatre rares pour qui sait économiser
 • Huit pièces de lampe à gagner contre les boss : votre route décide lesquelles
 • Six locomotives, chacune avec ses verres de départ
@@ -41,7 +42,7 @@ CONFORTABLE
 Les classements sont facultatifs. Rien n'est envoyé tant que vous n'ajoutez pas vos scores.
 
 ALT TEXT FOR THE PICTURES (up to 140 characters each)
-1-bend-the-light: Un plateau de 5 sur 5 au Col gelé. La lumière du train traverse un diviseur et des miroirs vers des caisses, dont certaines gelées.
+1-bend-the-light: Un plateau de 6 sur 6 au Col gelé. La lumière du train traverse un diviseur et des miroirs vers des caisses, dont certaines gelées.
 2-boss: Le Roi Palette, une caisse couronnée, a condamné une rangée. Une ligne de texte l'annonce avant le tir.
 3-crates-ship: Les caisses éclairées sont sur les wagons sous le plateau, et de nouvelles tombent sur les cases vides du Long tunnel.
 4-map: La carte peinte de la Longue Ligne et ses neuf zones. Les deux suivantes, Forge ardente et Col gelé, montrent la pièce à gagner.
