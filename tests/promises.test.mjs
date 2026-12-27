@@ -1,6 +1,6 @@
 // Every sentence on a piece of glass, a permit, a lamp part, a boss or an area is a promise. Each one is checked here against the real rules.
 // A promise is [words from the English text, a check]. A test below makes sure no sentence is left without one, and that the numbers agree in every language.
-import test from "node:test"; import assert from "node:assert/strict";
+import { demoState, hasDemo } from "../src/examples.js"; import test from "node:test"; import assert from "node:assert/strict";
 import * as R from "../src/rules.js"; import { LANGS } from "../src/text.js"; import { at } from "./stand.mjs"; import { playRun } from "../src/bot.js";
 const eq = assert.deepEqual, ok = assert.ok, g = (glass, rot = 0, n = 0, more = {}) => ({ glass, rot, n, ...(glass === "safety" || glass === "signal" ? { stock: 0 } : {}), ...more }), crate = (c = "w", v = 10, more = {}) => ({ crate: c, v, ...more }), wall = () => ({ wall: 1 });
 const put = (s, cells) => { s.board.cells = Array(36).fill(null); for (const k in cells) { const [x, y] = k.split(",").map(Number); s.board.cells[R.at(x, y)] = cells[k]; } return s; };
@@ -162,3 +162,10 @@ test("a shot with nothing placed or played counts for half", () => {
   for (const m of [["p", 0, 0], ["a", 1]]) { const n = R.act(s, m); eq(R.simulate(n).idle, false); ok(R.simulate(n).score > idle.score); } eq(R.simulate({ ...s, hand: [] }).chain, 4, "not with an empty hand"); eq(R.simulate({ ...s, permits: ["ftl"] }).idle, false, "nor when Full truckload asks for it"); eq(R.act(R.act(s, ["p", 0, 0]), ["f"]).did, 0);
 });
 test("undo takes back an action card", () => { const s = blank({ "2,2": crate() }, { hand: ["coal", "crane", "relief", "lever"], placed: 0, turn: [] }); for (const m of [["a", 0], ["a", 1, R.at(2, 2)], ["a", 2], ["a", 3]]) ok(R.canUndo(R.act(s, m))); eq(R.act(s, ["p", 0, 0]), null, "never goes on the board"); });
+
+test("the example on every big card shows what the card says", () => {
+  const run = id => { const s = demoState(id), sim = R.simulate(s), i = s.board.cells.findLastIndex(c => c?.glass === R.base(id)), on = sim.events.filter(e => e.k === "crate"), add = sim.events.filter(e => e.i === i && e.add).reduce((n, e) => n + e.add, 0); return { s, sim, on, add, v: on.map(e => e.v) }; };
+  for (const g of R.GLASS_IDS) { ok(hasDemo(g), g); const { s, sim } = run(g); ok(sim.events.some(e => e.k === "glass" && e.g === g), g + " is lit"); ok(s.board.cells.every((c, i) => !c || (i % R.SIZE < 4 && i >= R.SIZE && i < R.SIZE * 4)), g + " fits in the picture"); }
+  eq(run("mirror").v, [10]); eq(run("splitter").v, [10, 10]); for (const g of ["red", "green", "blue"]) eq(run(g).v, [20], g); eq(run("prism").v, [20, 20, 20]); eq(run("express").add, 3); eq(run("double").v, [20, 10]); eq(run("back").v, [10, 10]);
+  eq(run("cross").v, [10]); eq(run("cross").add, 2); ok(run("safety").sim.events.some(e => e.pay === 20 + R.SAFETY_STEP)); eq(run("convoy").add, 3); eq(run("flare").add, R.FLARE_CHAIN); eq(run("weigh").add, 3); eq(run("dye").v, [20, 20]); eq(run("lantern").sim.events.filter(e => e.k === "fog").length, 2); eq(run("mirror+").add, 1 + R.POLISH);
+});

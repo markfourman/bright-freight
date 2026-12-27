@@ -1,6 +1,6 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** **1.3 (version code 4, same rules) is on the website since December 26, 2026**, and Google approved it the same day: `docs/V1.3.md`. **1.4 (version code 5, rules 13)** went on the website and was sent to the closed test on December 27, 2026: `docs/V1.4.md`. **1.5 (version code 6, rules 14)** followed the same day: `docs/V1.5.md`. **2.0 (version code 8, rules 15)** came after it: a 6 by 6 board, cards with paintings, action cards. Read `docs/V2.0.md` before changing rules or cards. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
+**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** **1.3 (version code 4, same rules) is on the website since December 26, 2026**, and Google approved it the same day: `docs/V1.3.md`. **1.4 (version code 5, rules 13)** went on the website and was sent to the closed test on December 27, 2026: `docs/V1.4.md`. **1.5 (version code 6, rules 14)** followed the same day: `docs/V1.5.md`. **2.0 (version code 8, rules 15)** came after it: a 6 by 6 board, cards with paintings, action cards. Read `docs/V2.0.md` before changing rules or cards. **2.1 (version code 9, same rules)** shows the picked card large: `docs/V2.1.md`. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
 `PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight** (Mark looked at it again on December 26, 2026, and kept it). The full title is **Bright Freight: Beam Roguelite** from 1.3 on (1.1 and 1.2 said "Roguelike", 1.0 "Light Puzzle"). Things carry over between runs, so it is a roguelite. It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
@@ -8,6 +8,7 @@
 
 - **During the testing phase, when Mark says an update should go up, send it at once,** even if it restarts a Google review (his words, December 27, 2026: "in testing phase i just want rapid updating"). He still picks the app file himself.
 - **2.0 (rules 15):** the board is `SIZE` (6) squares wide. Action cards (`ACTIONS`, move `["a", card, square]`) happen at once and cost no placement; ask `isAction` before treating a card as glass. A shot with nothing placed or played counts for half (`lazy`). Painted cards are for the hand, shop and lists; the board keeps plain tiles.
+- **2.1:** glass in the hand must look like the tile on the board, large. The painting and the explanation belong on the big card (`plate`), which never covers the board, hand or hint line. A new piece needs an example in `src/examples.js`, and an action card must visibly show what it changed (`flyCard`, `boost`).
 - **1.5 (rules 14):** one shop item can be reserved (`["h", i]`, `kept`) and keeps its price. Never show what a shot will score before it is fired: 1.4 did, and Mark said it "takes away the surprise". Squares that cost glass must look dangerous and say so before firing (`warn`, `inDanger`). See `docs/V1.5.md`.
 - **1.4 (rules 13):** a boss's first shot takes `HOLD` of his health at most, and the run's score still gets all of it. The shop's sixth card is the trade-in (`["x", i]`, `shop.trade`): paying to delete a mirror was never worth it. Permits with `rare: 1` are exclusive and only appear past the first area. Every bar empties towards zero. `odds` shows only the shots left. `tally` may cover the board only while the light travels. See `docs/V1.4.md`.
 - **Never commit the Android signing key or its password.** `.gitignore` blocks the usual names; check anyway.
@@ -93,6 +94,7 @@
 | `tools/shots.mjs` | Takes the Play Store screenshots |
 | `tools/promo/` | Makes the 3D promo picture for Reddit, with Blender |
 | `src/cards.js`, `src/art/cards/`, `tools/cards.py` | Painted cards: drawing them, their pictures, and the script that made the pictures |
+| `src/examples.js`, `src/demo.js` | The small example on each big card: its board, and drawing it |
 | `src/bot.js` | Computer player used for balance and tests |
 | `src/main.js` | Screens, controls, saving, shop, settings, album |
 | `src/medals.js` | What earns each medal |

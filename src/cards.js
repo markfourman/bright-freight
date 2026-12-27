@@ -14,16 +14,17 @@ export function mini(x, id, X, Y, S, o = {}) {
   if (!img) { if (isAction(id)) { D.rr(x, -44 * u, -44 * u, 88 * u, 88 * u, 14 * u); x.fillStyle = "#7d2a20"; x.fill(); } else glyph(x, id, 0, -2 * u, 108 * u, o); x.restore(); return; }
   D.rr(x, -46 * u, -46 * u, 92 * u, 92 * u, 13 * u); x.lineWidth = 7 * u; x.strokeStyle = D.INK; x.stroke(); x.save(); x.clip(); cover(x, img, -46 * u, -46 * u, 92 * u, 92 * u); x.restore();
   const g = x.createLinearGradient(0, -46 * u, 0, 46 * u); g.addColorStop(0, RIM[k][0]); g.addColorStop(1, RIM[k][1]); D.rr(x, -43 * u, -43 * u, 86 * u, 86 * u, 11 * u); x.lineWidth = 7 * u; x.strokeStyle = g; x.stroke(); D.rr(x, -39 * u, -39 * u, 78 * u, 78 * u, 8 * u); x.lineWidth = 2 * u; x.strokeStyle = "rgba(20,12,10,.7)"; x.stroke();
-  if (!isAction(id) && !o.bare) glyph(x, id, 25 * u, 24 * u, 50 * u, o); x.restore();
+  if (!isAction(id) && !o.bare) glyph(x, id, 21 * u, 20 * u, 60 * u, o); x.restore();
 }
-// The whole card: 100 wide, 143 high, times u. name and text are optional.
-export function full(x, id, X, Y, w, { name = "", text = "", signs = true } = {}) {
+// The whole card: 100 wide, 143 high, times u. name and text are optional. big: for the hand, where the piece itself must be easy to tell, so it stands large in front of a dimmed picture.
+export function full(x, id, X, Y, w, { name = "", text = "", signs = true, big = false } = {}) {
   const k = kindOf(id), frame = picture(ART[k === "exclusive" ? "frame-exclusive" : k === "polished" || k === "permit" ? "frame-polished" : k === "action" ? "frame-action" : "frame"]), img = id === "any" ? null : cardArt(id), h = w * 1.43, u = w / 100;
   if (!frame) return mini(x, id, X + w / 2, Y + w * 0.6, w, { signs }); x.save(); x.translate(X, Y);
   const rare = k === "exclusive", [a, b, c, d] = rare ? [18, 31, 82, 125] : [18, 17.500, 85.500, 85.500]; x.fillStyle = "#1c2b36"; x.fillRect(a * u, b * u, (c - a) * u, (d - b) * u);
-  x.save(); x.beginPath(); x.rect(a * u, b * u, (c - a) * u, (rare ? 58 : d - b) * u); x.clip(); if (img) cover(x, img, a * u, b * u, (c - a) * u, (rare ? 62 : d - b) * u); else if (id === "any") { D.glass(x, id, 51 * u, 51 * u, 74 * u, { signs }); } x.restore();
+  x.save(); x.beginPath(); x.rect(a * u, b * u, (c - a) * u, (rare ? 58 : d - b) * u); x.clip(); if (img) cover(x, img, a * u, b * u, (c - a) * u, (rare ? 62 : d - b) * u); else if (id === "any") { D.glass(x, id, 51 * u, 51 * u, 74 * u, { signs }); } if (big && !isAction(id) && id !== "any") { x.fillStyle = "rgba(12,20,30,.55)"; x.fillRect(a * u, b * u, (c - a) * u, (d - b) * u); glyph(x, id, 51.7 * u, 51.5 * u, 68 * u, { signs }); } x.restore();
   if (rare) { x.fillStyle = "#f8ecd0"; x.fillRect(a * u, 89 * u, (c - a) * u, 37 * u); x.fillStyle = "#c79a3e"; x.fillRect(a * u, 88 * u, (c - a) * u, 2 * u); }
-  x.drawImage(frame, 0, 0, w, h); if (!isAction(id) && id !== "any") { if (rare) glyph(x, id, 50 * u, 80 * u, 26 * u, { signs }); else glyph(x, id, 13 * u, 13 * u, PERMITS[id] ? 24 * u : 26 * u, { signs }); }
+  x.drawImage(frame, 0, 0, w, h); if (!isAction(id) && id !== "any" && !big) { if (rare) glyph(x, id, 50 * u, 80 * u, 26 * u, { signs }); else glyph(x, id, 13 * u, 13 * u, PERMITS[id] ? 24 * u : 26 * u, { signs }); }
+  if (isAction(id)) { x.save(); x.beginPath(); for (const [a, b] of [[15, 4], [6.5, 14.5], [12, 14.5], [10, 22], [19, 11.5], [13.5, 11.5]]) x.lineTo(a * u, b * u); x.closePath(); x.lineJoin = "round"; x.lineWidth = 3 * u; x.strokeStyle = D.INK; x.stroke(); x.fillStyle = "#fff2c8"; x.fill(); x.restore(); }   // a spark: it works at once
   x.textAlign = "center"; x.fillStyle = "#2b1710"; const mid = rare ? 107 : 113, wide = (rare ? 60 : 70) * u, write = (s, font, size, y, lines) => { let q = size; const wrap = () => { x.font = font(q * u); const out = [""]; for (const w of s.split(" ")) { const n = out.at(-1) ? out.at(-1) + " " + w : w; if (x.measureText(n).width > wide && out.at(-1)) out.push(w); else out[out.length - 1] = n; } return out; }; let l = wrap(); while (q > 4 && (l.length > lines || l.some(s => x.measureText(s).width > wide))) { q -= 0.5; l = wrap(); } l.forEach((s, i) => x.fillText(s, 50 * u + (rare ? 0 : 0.5 * u), (y + (i - (l.length - 1) / 2) * q * 1.02 + q * 0.34) * u)); };
   if (name) write(name, q => `400 ${q}px "Yeseva One",serif`, text ? 11.5 : 15, text ? mid - 7 : mid, 2 - (text ? 1 : 0)); if (text) { x.fillStyle = "#5a3a28"; write(text, q => `700 ${q}px "Sofia Sans Semi Condensed",sans-serif`, 8.500, mid + 5.500, 2); } x.restore();
 }
