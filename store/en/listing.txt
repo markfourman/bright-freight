@@ -48,7 +48,7 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 4-map: The painted map of the Long Line with its nine areas. The next two, Ember Forge and Frozen Pass, show the lamp part each gives.
 5-shop: The Company Store: six cards with glass, permits and Trade in a piece, each with its price in coins.
 6-train: The train leaves with its cargo under fireworks after an order is beaten.
-7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares.
+7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares and a hand of painted cards.
 8-before-a-run: Choosing a Relaxed or Normal ride, an engine such as The Paintbox, and a lamp part to take along.
 play-banner: A blue and red steam engine fires a bright beam of light past the game's name.
 icon: The front of a blue and red steam engine firing a bright beam of light.
