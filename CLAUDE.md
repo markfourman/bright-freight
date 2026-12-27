@@ -1,6 +1,6 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** **1.3 (version code 4, same rules) is on the website since December 26, 2026**, and was sent to Google Play's closed test for review the same evening: `docs/V1.3.md`. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
+**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** **1.3 (version code 4, same rules) is on the website since December 26, 2026**, and Google approved it the same day: `docs/V1.3.md`. **1.4 (version code 5, rules 13)** was sent to the closed test on December 27, 2026: `docs/V1.4.md`. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
 `PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight** (Mark looked at it again on December 26, 2026, and kept it). The full title is **Bright Freight: Beam Roguelite** from 1.3 on (1.1 and 1.2 said "Roguelike", 1.0 "Light Puzzle"). Things carry over between runs, so it is a roguelite. It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
