@@ -24,7 +24,7 @@ const view = new View($("cv")), snd = new Sound();
 view.level = ["low", "medium", "high"].find(l => l === store.get("level", "high")) || "high"; view.onLevel = l => store.set("level", l);   // remembers what this phone can manage
 let run = null;                                  // { seed, mode, day, toBeat, practice, moves, s, done }
 let tut = null;                                  // the tutorial, while it runs
-let ui = { sel: -1, any: null, busy: false, pts: null, drain: null, cur: 12, kbd: false, tip: "", lesson: null, slide: null };
+let ui = { sel: -1, any: null, busy: false, pts: null, drain: null, cur: 14, kbd: false, tip: "", lesson: null, slide: null };
 
 const PAINTED = { daily: icoWatch, code: icoPrism, how: icoLantern, settings: icoTools };   // painted icons on the home screen
 const ICON = { hold: "M7 4h10v16l-5-4.500L7 20z", album: "M12 6c-2-1.600-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.400 12 6zM12 6v13", go: "M7 4.500 19 12 7 19.500z", menu: "M4 7h16M4 12h16M4 17h16", x: "M6 6l12 12M18 6L6 18", undo: "M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12", swap: "M4 9h14l-4-4M20 15H6l4 4", deck: "M9 4h10v13H9zM6 7H5v13h10v-1", how: "M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18.500v.01", code: "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM10 10v4M14 10v4", scores: "M6 20v-7M12 20V5M18 20v-10", map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14", moon: "M19 14.500A8 8 0 1 1 10 5a6.500 6.500 0 0 0 9 9.500z", lamp: "M9 10h6l1.500 8h-9zM10 10V8h4v2M12 5V2M5 7L3 5M19 7l2-2M9 21h6", settings: "M4 8h7M17 8h3M4 16h3M13 16h7M14 5v6M10 13v6" };
@@ -266,7 +266,7 @@ function point() {
   const e = $("point"), q = step(), L = ui.lesson, S = view.S; e.hidden = true; if (!tut || ui.busy || dlg.open || run.s.phase !== "play") return;
   let at = q ? q.at ?? (q.want === "fire" ? ".fire" : q.want === "pick" ? `.card[data-i="${q.card}"]` : q.cell) : L ? L.step === 4 ? ".fire" : L.step === 1 ? `.card[data-i="${L.card}"]` : L.cell : null; if (at === null || at === undefined) return;
   let x, y, h; if (typeof at === "string" && at !== "train") { const r = document.querySelector(at).getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; h = r.height; } else { [x, y] = view.cell(at === "train" ? 5 : at); if (at === "train") x = Math.max(24, x - S * 0.85); y -= S * 0.46; h = S * 0.92; }
-  const above = typeof at === "number" && at > 4 && run.s.board.cells[at - 5]?.crate && !run.s.board.cells[at + 5]?.crate, under = y < 70 || (!!q && q.card !== undefined) || above;   // never on top of a crate's number
+  const above = typeof at === "number" && at >= R.SIZE && run.s.board.cells[at - R.SIZE]?.crate && !run.s.board.cells[at + R.SIZE]?.crate, under = y < 70 || (!!q && q.card !== undefined) || above;   // never on top of a crate's number
   e.hidden = false; e.classList.toggle("under", under); e.style.left = x + "px"; e.style.top = (under ? y + h : y) + "px";
 }
 
@@ -314,7 +314,7 @@ function tapCell(i) {
   ui.tip = t("hintPick"); refresh();
 }
 function cellName(i, short) {
-  const s = run.s, p = s.plan || {}, bd = s.board, c = bd.cells[i], hid = p.dark && !s.seen.includes(i), row = Math.floor(i / 5), crate = c?.crate, at = short ? "" : t("cell", row + 1, i % 5 + 1) + ". ";
+  const s = run.s, p = s.plan || {}, bd = s.board, c = bd.cells[i], hid = p.dark && !s.seen.includes(i), row = Math.floor(i / R.SIZE), crate = c?.crate, at = short ? "" : t("cell", row + 1, i % R.SIZE + 1) + ". ";
   const spot = c?.wall ? "" : bd.rock === i ? t("cellFall") : bd.hot?.includes(i) ? t("cellHot") : bd.points?.includes(i) ? t("cellPoint") : R.flooded(s) && i > 19 ? t("cellTide") : "";
   const what = !c ? spot || t("cellEmpty") : c.log !== undefined ? t("cellLog" + c.log) : c.brick ? t("cellBrick") : c.rock ? t("cellRock") : c.mouth ? t("cellMouth") : c.wall ? t("cellWall") : c.glass ? t(R.nameOf(c)) : hid ? t("cellUnknown") : t("cellCrate", t("c_" + crate), c.v);
   const mark = p.walls?.includes(i) ? "cellShut" : p.locks?.includes(i) ? "cellLock" : c?.jam ? "cellJam" : crate && p.guard?.includes(i) ? "cellGuard" : crate && p.bolt?.includes(i) ? "cellBolt" : crate && (p.bolt || p.wet?.includes(row)) ? "cellHalf" : c?.ice ? "cellIce" : p.saws?.includes(i) && (!c || c.glass) ? "cellSaw" : c?.glass && alone(i) ? "cellLone" : c?.glass && !spot && view.doomed.has(i) ? "cellBreak" : "";
@@ -715,7 +715,7 @@ document.addEventListener("keydown", e => {
   if (e.repeat && (k === "Enter" || k.length === 1)) { e.preventDefault(); return; }   // holding a key down counts once
   if (d !== undefined) {
     if (e.target.matches?.("input[type=range]") && d % 2 === 0) return; ui.kbd = true; e.preventDefault();
-    if (document.activeElement === $("board") && !dlg.open) { const x = ui.cur % 5 + R.DX[d], y = Math.floor(ui.cur / 5) + R.DY[d]; if (R.inside(x, y)) { ui.cur = R.at(x, y); showCursor(); return; } }
+    if (document.activeElement === $("board") && !dlg.open) { const x = ui.cur % R.SIZE + R.DX[d], y = Math.floor(ui.cur / R.SIZE) + R.DY[d]; if (R.inside(x, y)) { ui.cur = R.at(x, y); showCursor(); return; } }
     return moveFocus(d);
   }
   if ((k === "Enter" || k === " ") && document.activeElement === $("board") && !dlg.open) { e.preventDefault(); ui.kbd = true; const had = ui.sel >= 0; tapCell(ui.cur); if ((step() || (had && ui.sel < 0)) && !dlg.open) focusHand(); else if (!dlg.open) toBoard(); return; }

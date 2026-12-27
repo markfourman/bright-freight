@@ -1,8 +1,8 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 14;
-export const SIZE = 5;
+export const RULES_VERSION = 15;
+export const SIZE = 6;
 export const ORDERS = 15;                // five areas of three
 export const HAND = 5;
 export const PLACE_MAX = 3;
@@ -41,6 +41,12 @@ export const GLASS = {
 export const POLISH = 4;
 export const base = g => (g ? g.replace("+", "") : g), shiny = g => !!g && g.endsWith("+");
 export const GLASS_IDS = Object.keys(GLASS);
+// Action cards. They go in the deck with the glass, but do something the moment they are played: ["a", card, square]. on: what has to be tapped.
+// They cost no placement, only their room in the hand, and come back with the next order.
+export const ACTIONS = { whistle: { cost: 3 }, coal: { cost: 4 }, crane: { cost: 4, on: "crate" }, repair: { cost: 4, on: "glass" }, lever: { cost: 3 }, relief: { cost: 4 } };
+export const ACTION_IDS = Object.keys(ACTIONS), isAction = g => !!ACTIONS[g];
+export const DRAW = 2, COAL = 6, LOAD = 20, RELIEF = 2;   // whistle, coal, crane, relief
+export const START_ACTIONS = ["whistle", "coal"];
 
 export const PERMITS = {
   night:    { cost: 6 },
@@ -94,8 +100,8 @@ export const AREA_IDS = Object.keys(AREAS);
 export const LEGS = [["warehouse", "timber"], ["yard", "harbour"], ["forge", "pass"], ["quarry", "tunnel"], ["tower"]];
 export const legOf = area => LEGS.findIndex(l => l.includes(area));
 
-export const TARGETS = [80, 130, 140, 330, 440, 680, 1000, 1400, 2100, 2700, 3500, 4900, 5300, 6500, 8200];
-export const EASY = [60, 100, 110, 220, 280, 380, 560, 750, 1050, 1300, 1600, 2100, 2400, 2800, 3200];   // the Relaxed ride
+export const TARGETS = [120, 180, 200, 600, 700, 850, 1700, 2000, 2500, 3800, 4500, 5400, 6500, 7500, 9000];
+export const EASY = [70, 110, 120, 300, 350, 430, 750, 900, 1150, 1600, 1900, 2300, 2700, 3100, 3500];   // the Relaxed ride
 
 // Engines: what a run starts with. deck: the glass. permit: one that comes with it. Old Reliable is there from the beginning.
 export const ENGINES = {
@@ -142,7 +148,7 @@ export const WALL_CHAIN = 7;            // night shift: each wall the light goes
 export const NIGHT_WALLS = 2;          // night shift: walls it adds to each order
 export const BACK_CHAIN = 5, BACK_LANES = 1;   // backhaul
 export const FTL_CHAIN = 12, FRAGILE_CHAIN = 3;
-export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 14, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4, TICKET_COINS = 3, TICKET_MAX = 15, GLAZE_CHAIN = 4, HEAVY_CARGO = 10;
+export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 16, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4, TICKET_COINS = 3, TICKET_MAX = 15, GLAZE_CHAIN = 4, HEAVY_CARGO = 10;
 export const HOOK = 2;                 // Crane Hook: what the first crate of each shot pays, times its value
 export const LOGS = 2;                 // Timber Camp: hollow logs on each board
 export const SKIN = 0.1, BOLT = 3;     // the Stone Giant: shots under this share of the target bounce off. The Stormbird: what a struck crate pays
@@ -167,6 +173,7 @@ export function rng(key) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+const ROWS = Array.from({ length: SIZE }, (_, i) => i);
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 function shuffle(r, list) {
   const a = list.slice();
@@ -203,13 +210,13 @@ function makeBoard(seed, order, area, walls = 1) {
   for (let attempt = 0; ; attempt++) {
     const r = rng(`${seed}/board/${order}/${area}/${attempt}`);
     const cells = Array(SIZE * SIZE).fill(null);
-    const dock = { side: Math.floor(r() * 4), i: 1 + Math.floor(r() * 3) };
+    const dock = { side: Math.floor(r() * 4), i: 1 + Math.floor(r() * (SIZE - 2)) };
     const pallet = area === "warehouse" && order === 2, wallCount = walls;   // King Pallet boards up a row as well, so his own board is emptier
     const open = () => cells.flatMap((c, i) => (c ? [] : [i]));
     const logs = area === "timber" ? LOGS : 0;           // logs take the place of the first wall
     for (let k = logs ? 1 : 0; k < wallCount; k++) cells[pick(r, open())] = { wall: 1 };
     for (let k = 0; k < logs; k++) cells[pick(r, open())] = { log: Math.floor(r() * 2) };
-    const crates = pallet ? 5 : 6 + (zone > 0 ? 1 : 0);
+    const crates = pallet ? 6 : 7 + (zone > 0 ? 1 : 0) + (zone > 2 ? 1 : 0);
     for (let k = 0; k < crates; k++) {
       const plain = r() < [0.4, 0.25, 0.1, 0.1, 0.1][zone];
       const c = plain ? "w" : pick(r, ["r", "g", "b"]);
@@ -254,6 +261,9 @@ export function matesOf(cells) {
 // The half with no partner on the board, or -1. There is never more than one.
 export function loneCross(cells) { const m = matesOf(cells); return cells.findIndex((c, i) => c?.glass === "cross" && !m.has(i)); }
 
+// A shot fired without placing glass or playing a card counts for half, unless there is nothing in the hand, or Full truckload asks for it. did: how many cards were used for this shot.
+export const lazy = s => s.did === 0 && !s.goal && s.hand?.length > 0 && !(s.permits.includes("ftl") && !s.plan?.mute?.includes("ftl"));
+
 // Works out one shot. Changes nothing. events are in time order, one tick per square.
 export function simulate(s) {
   const plan = s.plan || {}, has = p => s.permits.includes(p) && !plan.mute?.includes(p);   // mute: permits the Rail Creeper has webbed
@@ -271,6 +281,7 @@ export function simulate(s) {
   const bonus = [];
   if (has("ftl") && s.placed === 0 && s.hand.length + (s.held?.length || 0) >= s.handSize) { chain += FTL_CHAIN; bonus.push({ permit: "ftl", chain: FTL_CHAIN }); }
   if (can("ghost")) { chain += GHOST_CHAIN; bonus.push({ power: "ghost", chain: GHOST_CHAIN }); }
+  if (s.boil) { chain += s.boil; bonus.push({ card: "coal", chain: s.boil }); }
   if (has("thin") && s.deck?.length <= THIN_DECK) { chain += THIN_CHAIN; bonus.push({ permit: "thin", chain: THIN_CHAIN }); }
   if (has("returns") && s.covered) { const n = s.covered * RETURN_CHAIN; chain += n; bonus.push({ permit: "returns", chain: n }); }
   if (has("trophy")) { const n = s.beaten.filter(b => BEASTS.includes(b)).length * TROPHY_CHAIN; if (n) { chain += n; bonus.push({ permit: "trophy", chain: n }); } }
@@ -361,10 +372,11 @@ export function simulate(s) {
   let factor = 1;
   if (has("jit")) factor = isLastShot(s) ? 3 : 0.5;
   if (plan.half) factor /= 2;
+  const idle = lazy(s); if (idle) factor /= 2;           // nothing placed or played
   if (s.extra && isLastShot(s)) factor /= 2;             // the shot that overtime gives
   const ends = events.filter(e => e.k === "exit" || e.k === "wall" || e.k === "fade").length;   // how many beams the shot ends in
   const total = Math.max(1, Math.ceil(chain * factor)), raw = cargo * total, bounced = !!plan.skin && raw < plan.skin;   // too weak a shot bounces off the Stone Giant
-  return { events, cargo, rawChain: chain, chain: total, factor, score: bounced ? 0 : raw, raw, bounced, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], thawed: [...thawed].filter(i => cells[i].ice), broken: [...gone], ends };
+  return { events, cargo, rawChain: chain, chain: total, factor, score: bounced ? 0 : raw, raw, bounced, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], idle, thawed: [...thawed].filter(i => cells[i].ice), broken: [...gone], ends };
 }
 function step(next, events, x, y, d, c, m, t, wrap, two, p) {
   let nx = x + DX[d], ny = y + DY[d];
@@ -389,7 +401,7 @@ export function readStart(text = "") {
 export function newRun(seed, start = "") {
   const from = readStart(start); if (!from) return null; const E = ENGINES[from.engine], { open, level } = from;
   const s = {
-    v: RULES_VERSION, seed, order: 0, phase: "play", coins: START_COINS + (perk(open, "purse") ? PURSE : 0), deck: [...E.deck, ...(level >= 5 ? ["mirror", "mirror"] : [])], permits: E.permit ? [E.permit] : [],
+    v: RULES_VERSION, seed, order: 0, phase: "play", coins: START_COINS + (perk(open, "purse") ? PURSE : 0), deck: [...E.deck, ...START_ACTIONS, ...(level >= 5 ? ["mirror", "mirror"] : [])], permits: E.permit ? [E.permit] : [],
     open, engine: from.engine, level, powers: from.part ? [from.part] : [], ...(from.easy ? { easy: 1 } : {}), area: "warehouse", route: ["warehouse"], beaten: [], told: [], more: 0, way: null, bonus: 0, total: 0, best: 0, fires: 0,
   };
   const r = rng(`${seed}/ray`); s.ray = open && r() < 0.4 ? 1 + Math.floor(r() * 3) : 0;   // Runaway Ray stops some runs on the way to the second, third or fourth area
@@ -403,10 +415,10 @@ export const bossOf = s => (s.bonus ? "ray" : s.way?.who || (isBoss(s.order) ? s
 const tens = n => Math.round(n / 10) * 10;
 export const targetAt = (s, order) => tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1));   // tg: a run from an older version keeps its own
 export const targetOf = s => s.goal || (s.bonus ? targetAt(s, s.order - 1) : tens(targetAt(s, s.order) * (s.way?.k || 1)));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
-export const swapsOf = s => SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => PLACE_MAX + (s.powers.includes("arm") ? 1 : 0) + (s.permits.includes("crew") && !s.plan?.mute?.includes("crew") ? 1 : 0);
+export const swapsOf = s => SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => PLACE_MAX + (s.powers.includes("arm") ? 1 : 0) + (s.permits.includes("crew") && !s.plan?.mute?.includes("crew") ? 1 : 0) + (s.plus || 0);
 
 function startOrder(s) {
-  const tag = s.order + (s.bonus ? "ray" : ""); s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = swapsOf(s); s.placed = 0; s.covered = 0; s.n = 0;
+  const tag = s.order + (s.bonus ? "ray" : ""); s.phase = "play"; s.score = 0; s.shot = 0; s.extra = 0; s.swaps = swapsOf(s); s.placed = 0; s.covered = 0; s.did = 0; s.boil = 0; s.plus = 0; s.n = 0;
   s.twin = 0; s.spent = [];                              // spent: powers already used in this order
   s.board = makeBoard(s.seed, s.order, s.bonus ? "ray" : s.area, s.level >= 4 ? 2 : 1);
   if (s.permits.includes("night")) { const r = rng(`${s.seed}/night/${tag}`), keep = lineOf(s.board.dock)[0]; for (let k = 0; k < NIGHT_WALLS; k++) s.board.cells[pick(r, cellsWhere(s, (c, i) => !c && i !== keep && !s.board.points?.includes(i) && !s.board.hot?.includes(i)))] = { wall: 1 }; }
@@ -421,6 +433,9 @@ function startOrder(s) {
   s.turn = [];                                           // moves since the last shot, for undo
   return s;
 }
+
+// A run saved on the smaller board of version 1 starts its order again on today's.
+export const resize = s => { if (s.board.cells.length === SIZE * SIZE) return s; const n = clone(s); if (n.phase === "play") return startOrder(n); n.board = { cells: Array(SIZE * SIZE).fill(null), dock: n.board.dock }; n.plan = null; return n; };
 
 // The Old Quarry: a rock hangs over one square, and falls there after the shot. Never on a crate, nor on the first two squares in front of the train.
 function loosen(s) {
@@ -456,13 +471,13 @@ const hold = (s, p, list) => { p.took = list.map(k => s.hand[k]); s.held.push(..
 const MOVES = {
   // Boards up a row. Never the row the light comes in on, nor the first two squares it crosses.
   pallet(s, p, mad, r, was) {
-    const { side, i } = s.board.dock, rows = [0, 1, 2, 3, 4].filter(y => (side % 2 === 0 ? y !== i : side === 1 ? y > 1 : y < 3) && y !== was?.row);
-    const busy = rows.filter(y => [0, 1, 2, 3, 4].some(x => s.board.cells[at(x, y)])); p.row = pick(r, busy.length ? busy : rows); p.walls = [0, 1, 2, 3, 4].map(x => at(x, p.row));
+    const { side, i } = s.board.dock, rows = ROWS.filter(y => (side % 2 === 0 ? y !== i : side === 1 ? y > 1 : y < SIZE - 2) && y !== was?.row);
+    const busy = rows.filter(y => ROWS.some(x => s.board.cells[at(x, y)])); p.row = pick(r, busy.length ? busy : rows); p.walls = ROWS.map(x => at(x, p.row));
     if (mad) { const e = cellsWhere(s, (c, k) => !c && Math.floor(k / SIZE) !== p.row); if (e.length) p.locks = [pick(r, e)]; }
   },
   // Turns the glass in a column and jams it. He looks for glass that can turn.
   spike(s, p, mad, r) {
-    const loose = i => canTurn(s, i), busy = [0, 1, 2, 3, 4].filter(x => [0, 1, 2, 3, 4].some(y => loose(at(x, y)))), all = [...shuffle(r, busy), ...shuffle(r, [0, 1, 2, 3, 4].filter(x => !busy.includes(x)))];
+    const loose = i => canTurn(s, i), busy = ROWS.filter(x => ROWS.some(y => loose(at(x, y)))), all = [...shuffle(r, busy), ...shuffle(r, ROWS.filter(x => !busy.includes(x)))];
     p.cols = all.slice(0, mad ? 2 : 1).sort(); p.turned = [];
     for (const i of cellsWhere(s, (c, k) => c?.glass && p.cols.includes(k % SIZE))) if (loose(i)) { const c = s.board.cells[i]; c.rot = (c.rot + 1) % GLASS[c.glass].rot; c.jam = 1; p.turned.push(i); }
   },
@@ -478,13 +493,13 @@ const MOVES = {
   brick(s, p, mad, r) { const keep = lineOf(s.board.dock).slice(0, 2), free = cellsWhere(s, (c, i) => !c && !keep.includes(i)); p.bricks = free.length > 9 ? shuffle(r, free).slice(0, mad ? 3 : 2) : []; for (const i of p.bricks) s.board.cells[i] = { wall: 1, brick: 1 }; },
   // Three heads, three columns. The lit one moves on each shot; from half health the columns change too.
   cerberus(s, p, mad, r, was) {
-    const full = x => [0, 1, 2, 3, 4].some(y => s.board.cells[at(x, y)]?.crate); if (was?.heads && !mad) { p.heads = was.heads; p.lit = (was.lit + 1) % 3; return; }
-    const cols = shuffle(r, [0, 1, 2, 3, 4]), first = cols.find(x => full(x) && !(was?.heads && was.heads[was.lit] === x)) ?? cols[0]; p.heads = [first, ...cols.filter(x => x !== first).slice(0, 2)].sort(); p.lit = p.heads.indexOf(first);
+    const full = x => ROWS.some(y => s.board.cells[at(x, y)]?.crate); if (was?.heads && !mad) { p.heads = was.heads; p.lit = (was.lit + 1) % 3; return; }
+    const cols = shuffle(r, ROWS), first = cols.find(x => full(x) && !(was?.heads && was.heads[was.lit] === x)) ?? cols[0]; p.heads = [first, ...cols.filter(x => x !== first).slice(0, 2)].sort(); p.lit = p.heads.indexOf(first);
   },
   // Freezes two crates; from half health, every crate in the fullest row.
   ymir(s, p, mad, r) {
     const bare = cellsWhere(s, c => c?.crate && !c.ice); p.ice = shuffle(r, bare).slice(0, 2);
-    if (mad) { const n = [0, 1, 2, 3, 4].map(y => bare.filter(i => Math.floor(i / SIZE) === y).length), most = Math.max(...n); if (most) { p.row = pick(r, [0, 1, 2, 3, 4].filter(y => n[y] === most)); p.ice = bare.filter(i => Math.floor(i / SIZE) === p.row); } }
+    if (mad) { const n = ROWS.map(y => bare.filter(i => Math.floor(i / SIZE) === y).length), most = Math.max(...n); if (most) { p.row = pick(r, ROWS.filter(y => n[y] === most)); p.ice = bare.filter(i => Math.floor(i / SIZE) === p.row); } }
     p.ice.sort((a, b) => a - b); for (const i of p.ice) s.board.cells[i].ice = 1;
   },
   // Every other shot counts for half. From half health he also borrows a move from a boss beaten on this run.
@@ -493,13 +508,13 @@ const MOVES = {
   ray(s, p, mad) { rollOn(s, p, mad); },
   // His saw runs along a row after the shot and cuts down the glass there; from half health along a column as well.
   oak(s, p, mad, r, was) {
-    p.row = pick(r, [0, 1, 2, 3, 4].filter(y => y !== was?.row)); if (mad) p.col = pick(r, [0, 1, 2, 3, 4].filter(x => x !== was?.col));
+    p.row = pick(r, ROWS.filter(y => y !== was?.row)); if (mad) p.col = pick(r, ROWS.filter(x => x !== was?.col));
     p.saws = Array.from(s.board.cells.keys()).filter(i => Math.floor(i / SIZE) === p.row || i % SIZE === p.col);
   },
   // The beasts. Each has one trick, a little stronger from half health.
   griffin(s, p, mad, r) { const c = shuffle(r, cellsWhere(s, c => c?.crate)).sort((a, b) => s.board.cells[b].v - s.board.cells[a].v); p.guard = c.slice(0, mad ? 3 : 2).sort((a, b) => a - b); },
   stormbird(s, p, mad, r) { p.bolt = shuffle(r, cellsWhere(s, c => c?.crate)).slice(0, mad ? 1 : 2).sort((a, b) => a - b); },
-  undertow(s, p, mad, r) { const full = shuffle(r, [0, 1, 2, 3].filter(y => cellsWhere(s, (c, i) => c?.crate && Math.floor(i / SIZE) === y).length)); p.wet = [...full, ...shuffle(r, [0, 1, 2, 3].filter(y => !full.includes(y)))].slice(0, mad ? 3 : 2).sort(); },
+  undertow(s, p, mad, r) { const full = shuffle(r, ROWS.slice(0, -1).filter(y => cellsWhere(s, (c, i) => c?.crate && Math.floor(i / SIZE) === y).length)); p.wet = [...full, ...shuffle(r, ROWS.slice(0, -1).filter(y => !full.includes(y)))].slice(0, mad ? 3 : 2).sort(); },
   wyrm(s, p, mad, r) { const w = waiting(s), gone = shuffle(r, s.hand.map((_, k) => k)).filter(k => k !== w && s.hand[k] !== "any").slice(0, Math.min(mad ? 2 : 1, s.hand.length - 1)); p.burnt = gone.map(k => s.hand[k]); s.hand = s.hand.filter((_, k) => !gone.includes(k)); },
   bison(s, p, mad, r) { const free = cellsWhere(s, c => !c), line = lineOf(s.board.dock), near = shuffle(r, free.filter(i => line.includes(i))).slice(0, 1); p.locks = [...near, ...shuffle(r, free.filter(i => !near.includes(i))).slice(0, mad ? 3 : 2)].sort((a, b) => a - b); },
   golem(s, p) { p.skin = Math.round(targetOf(s) * SKIN); },
@@ -514,7 +529,7 @@ const half = g => base(g) === "cross";
 export const waiting = s => (loneCross(s.board.cells) < 0 ? -1 : s.hand.findIndex(half));
 // What placing a card costs: one of the placements, or nothing for the second half of a pair.
 export const costOf = (s, g) => (half(g) && loneCross(s.board.cells) >= 0 ? 0 : 1);
-export const canPick = (s, k) => !!s.hand[k] && s.placed + costOf(s, s.hand[k]) <= placeMax(s);
+export const canPick = (s, k) => !!s.hand[k] && !isAction(s.hand[k]) && s.placed + costOf(s, s.hand[k]) <= placeMax(s);
 // While one half is alone, the other comes to the hand in place of a normal draw: from the pile, or a new one.
 // first: it has just been placed, so it always gets its partner. Later on, only a half made with Mystery load (wild) can get a new one.
 function partner(s, first) {
@@ -527,13 +542,13 @@ function refill(s) { partner(s); while (room(s) > 0 && s.pile.length) s.hand.pus
 
 const SHINY = [[0, 0], [0, 0.35], [0.3, 0.5], [0.5, 0.7], [0.7, 0.9]];   // chance that a piece in the shop is polished, by area
 const dearer = s => (s.easy ? 0 : PRICE_UP[zoneOf(Math.max(0, s.order))]);
-export const costIn = (s, id) => (GLASS[base(id)] || PERMITS[id]).cost + (shiny(id) ? 2 : 0) + dearer(s) + (s.level >= 3 ? 1 : 0), tradeCost = s => TRADE_COST + dearer(s) + (s.level >= 3 ? 1 : 0);
+export const costIn = (s, id) => (GLASS[base(id)] || ACTIONS[id] || PERMITS[id]).cost + (shiny(id) ? 2 : 0) + dearer(s) + (s.level >= 3 ? 1 : 0), tradeCost = s => TRADE_COST + dearer(s) + (s.level >= 3 ? 1 : 0);
 export function makeShop(s) {
   const k = s.shop?.rolls || 0, r = rng(`${s.seed}/shop/${s.order}/${k}`);
   // The reserved item keeps its place and its price, through new stock and into the next shop, unless the run got that permit another way.
   let kept = s.shop ? s.shop.items.map((it, i) => ({ ...it, i })).find(it => it.kept && !it.sold) : s.kept; if (kept?.kind === "permit" && s.permits.includes(kept.id)) kept = null;
-  const glass = shuffle(r, glassPool(s.open).filter(g => g !== "mirror" && g !== base(kept?.id || ""))).slice(0, 3);
-  if (r() < 0.15) glass[2] = "mirror";
+  const glass = shuffle(r, glassPool(s.open).filter(g => g !== "mirror" && g !== base(kept?.id || ""))).slice(0, 2);
+  if (r() < 0.15) glass[1] = "mirror"; const action = pick(r, ACTION_IDS.filter(g => g !== kept?.id));
   const z = zoneOf(s.order); glass.forEach((g, i) => { if (r() < SHINY[z][i % 2]) glass[i] += "+"; });   // from the second area on, more and more polished pieces
   // The dearer a permit, the less often it turns up. Past the first area, an exclusive one sometimes takes the second place.
   const left = permitPool(s.open).filter(p => !s.permits.includes(p) && p !== kept?.id), permits = [], often = p => (PERMITS[p].cost >= 8 ? 1 : PERMITS[p].cost >= 6 ? 2 : 3);
@@ -541,7 +556,7 @@ export function makeShop(s) {
   const rare = PERMIT_IDS.filter(p => PERMITS[p].rare && !s.permits.includes(p) && p !== kept?.id); if (z && rare.length && r() < RARE_IN) permits[Math.min(1, permits.length)] = pick(r, rare);
   // The trade-in is the same all visit long, whatever the new stock brings.
   const trade = s.shop?.trade || pick(rng(`${s.seed}/trade/${s.order}`), glassPool(s.open).filter(g => g !== "mirror" && !half(g))) + "+";
-  const items = [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))];
+  const items = [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), { kind: "action", id: action, cost: costIn(s, action) }, ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))];
   if (kept) items[Math.min(kept.i, items.length)] = { kind: kept.kind, id: kept.id, cost: kept.cost, kept: 1 };
   return { rolls: k, trades: s.shop?.trades || 0, trade, items };
 }
@@ -563,7 +578,7 @@ export const EVENTS = {
 export const EVENT_IDS = Object.keys(EVENTS);
 function makeFork(s) {
   const r = rng(`${s.seed}/fork/${s.order}`), left = permitPool(s.open).filter(p => !s.permits.includes(p) && PERMITS[p].cost >= 5), calm = (hash(s.seed + "/calm") + zoneOf(s.order)) % 2 ? "work" : "event", around = AREAS[s.area].beasts || [], wild = { id: "beast", who: pick(r, around.filter(b => !s.beaten.includes(b)).length ? around.filter(b => !s.beaten.includes(b)) : around), k: WILD, ...(left.length ? { prize: pick(r, left) } : {}) };
-  if (calm === "work" && s.deck.some(g => !shiny(g))) return [wild, { id: "work" }]; const all = EVENT_IDS.filter(e => EVENTS[e].fits(s)), who = pick(r, all.filter(e => !s.told.includes(e)).length ? all.filter(e => !s.told.includes(e)) : all); return [wild, { id: "event", who, ...EVENTS[who].deal(s, r) }];
+  if (calm === "work" && s.deck.some(g => !shiny(g) && !isAction(g))) return [wild, { id: "work" }]; const all = EVENT_IDS.filter(e => EVENTS[e].fits(s)), who = pick(r, all.filter(e => !s.told.includes(e)).length ? all.filter(e => !s.told.includes(e)) : all); return [wild, { id: "event", who, ...EVENTS[who].deal(s, r) }];
 }
 const earn = (s, p) => { s.permits.push(p); if (p === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); };   // backhaul comes with a return lane
 const onward = s => { s.fork = null; s.order++; return startOrder(s); };
@@ -571,6 +586,8 @@ const onward = s => { s.fork = null; s.order++; return startOrder(s); };
 export const weakest = deck => { const n = g => deck.filter(q => q === g).length; return n("mirror") > 2 ? "mirror" : ["green", "blue", "red", "splitter", "mirror"].filter(n).sort((a, b) => n(b) - n(a))[0] || deck[0]; };
 export const sellPrice = id => Math.max(1, Math.floor(PERMITS[id].cost / 2));
 
+// Whether an action card can be used on a square.
+export const canAct = (s, g, i) => { const c = s.board.cells[i], on = ACTIONS[g]?.on; return on === "crate" ? !!c?.crate : on === "glass" ? !!c?.glass && !c.up : false; };
 const clone = s => JSON.parse(JSON.stringify(s));
 export const facing = dock => ({ side: (dock.side + 2) % 4, i: dock.i });
 // Switch Key: the train comes in on another side, at the same place or the next one with no wall in front. Never where a rock is about to fall on the way in.
@@ -580,6 +597,7 @@ export const canUse = (s, p) => s.phase === "play" && s.powers.includes(p) && !s
 // Moves are short arrays, so a whole run is small enough to send with a score:
 // ["p",hand,cell,(glass)] place  ["t",cell] turn  ["s"] swap  ["f"] fire  ["o"] open shop
 // ["b",item] buy  ["r"] new stock  ["x",deck index] scrap  ["v",permit index] sell  ["n"] next order  ["g",area] go to an area
+// ["a",hand,(square)] an action card
 // ["k",side] Switch Key  ["w"] Twin Headlight
 // ["y",0 or 1] a way at the fork  ["u",deck index] polish  ["e",0 or 1] an answer
 export function act(state, move) {
@@ -589,11 +607,11 @@ export function act(state, move) {
     if (k === "p") {
       let g = s.hand[a]; const h = g;
       if (!g) return null;
-      if (g === "any") { if (!glassPool(s.open).includes(c) || (c === "mirror" && noMirror(s))) return null; g = c; }
+      if (isAction(g)) return null; if (g === "any") { if (!glassPool(s.open).includes(c) || (c === "mirror" && noMirror(s))) return null; g = c; }
       const cost = costOf(s, g), up = shiny(g); if (s.placed + cost > placeMax(s) || !canPlace(s, b, g)) return null;
       s.hand.splice(a, 1); g = base(g); if (s.board.cells[b]) s.covered++;
       s.board.cells[b] = { glass: g, rot: 0, n: s.n++, ...(up ? { up: 1 } : {}), ...(g === "safety" || g === "signal" ? { stock: 0 } : {}), ...(h === "any" ? { plain: 1, ...(g === "cross" ? { wild: 1 } : {}) } : {}), ...(s.plan?.cols?.includes(b % SIZE) ? { jam: 1 } : {}) };
-      couple(s); if (cost && g === "cross") partner(s, true); s.placed += cost; s.turn.push(move);
+      couple(s); if (cost && g === "cross") partner(s, true); s.placed += cost; s.did++; s.turn.push(move);
       return s;
     }
     if (k === "t") {
@@ -611,6 +629,12 @@ export function act(state, move) {
       while (s.hand.length < old.length && s.pile.length) s.hand.push(s.pile.shift());
       s.swaps--; s.turn = [];
       return s;
+    }
+    if (k === "a") {
+      const g = s.hand[a], A = ACTIONS[g], c = s.board.cells[b]; if (!A || (A.on ? !canAct(s, g, b) : b !== undefined)) return null; s.hand.splice(a, 1);
+      if (g === "coal") s.boil += COAL; if (g === "relief") s.plus += RELIEF; if (g === "crane") c.v += LOAD; if (g === "repair") c.up = 1;
+      if (g === "lever") { const d = dockAt(s, (s.board.dock.side + 2) % 4); if (!d) return null; s.board.dock = d; if (s.plan?.dock) rollOn(s, s.plan, s.plan.mad && !s.plan.as); }
+      s.did++; s.turn.push(move); if (g === "whistle") { if (room(s) < 1 || !s.pile.length) return null; for (let k = 0; k < DRAW && room(s) > 0 && s.pile.length; k++) s.hand.push(s.pile.shift()); s.turn = []; } return s;   // new cards have been seen, so there is no undo
     }
     if (k === "k") {
       const d = canUse(s, "key") && a >= 0 && a < 4 && a !== s.board.dock.side ? dockAt(s, a) : null; if (!d) return null;
@@ -630,7 +654,7 @@ export function act(state, move) {
       const it = s.shop.items[a];
       if (!it || it.sold || it.cost > s.coins || (it.kind === "permit" && s.permits.length >= PERMIT_MAX)) return null;
       s.coins -= it.cost; it.sold = 1; delete it.kept;
-      if (it.kind === "glass") add(s, it.id); else earn(s, it.id);
+      if (it.kind === "permit") earn(s, it.id); else add(s, it.id);
       return s;
     }
     if (k === "h") {   // reserve one item, or let it go again
@@ -649,7 +673,7 @@ export function act(state, move) {
     s.phase = q.id; s.fork = [q]; return s;
   }
   if (s.phase === "work") {
-    const g = k === "u" && s.deck[a]; if (!g || shiny(g)) return null; s.deck[a] = g + "+"; if (g === "cross" && s.deck.includes("cross")) s.deck[s.deck.indexOf("cross")] = "cross+"; return onward(s);   // both halves of a pair
+    const g = k === "u" && s.deck[a]; if (!g || shiny(g) || isAction(g)) return null; s.deck[a] = g + "+"; if (g === "cross" && s.deck.includes("cross")) s.deck[s.deck.indexOf("cross")] = "cross+"; return onward(s);   // both halves of a pair
   }
   if (s.phase === "event") { const q = s.fork[0]; if (k !== "e" || (a !== 0 && a !== 1) || !EVENTS[q.who][a ? "b" : "a"](s, q)) return null; s.told.push(q.who); return onward(s); }
   if (s.phase === "map" && k === "g") {
@@ -661,7 +685,7 @@ export function act(state, move) {
 
 // Crates that were lit leave for the train, and as many arrive with the same colours and values. They keep off glass, walls, boards,
 // the squares just lit and marked squares, unless there is no other room, and leave ways to build: KEEP empty squares stay open on the light's path.
-export const KEEP = 3;
+export const KEEP = 4;
 function arrive(s, goods, lit) {
   const { cells } = s.board, r = rng(`${s.seed}/cargo/${s.order}${s.bonus ? "ray" : ""}/${s.shot}`), shut = i => s.plan?.walls?.includes(i) || s.plan?.locks?.includes(i), marked = i => s.board.hot?.includes(i) || s.board.points?.includes(i);
   const beam = simulate(s).events, path = new Set(beam.map(e => e.i)), near = new Set(), left = goods.slice();
@@ -691,7 +715,7 @@ function fire(s) {
   s.seen = [...new Set([...s.seen, ...res.litCrates])];
   const lit = new Set(res.events.map(e => e.i)), fogged = new Set(res.events.filter(e => e.k === "fog").map(e => e.i)), out = [...lit].filter(i => res.litCrates.includes(i) || fogged.has(i)).map(i => ({ i, c: cells[i].crate, v: cells[i].v }));   // crates the Fog Lamp paid for go too
   s.moved = { out, in: [] };
-  s.shot++; s.placed = 0; s.covered = 0; s.turn = [];
+  s.shot++; s.placed = 0; s.covered = 0; s.did = 0; s.boil = 0; s.plus = 0; s.turn = [];
   s.last = { score: res.score, cargo: res.cargo, chain: res.chain, ...(held ? { held: 1 } : {}) };
   if (s.score >= targetOf(s)) {
     const left = Math.max(0, shotsAllowed(s) - s.shot);
@@ -736,8 +760,9 @@ const ABC = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // no I, L, O or U, so codes are
 const enc = (n, len) => { let s = ""; for (let i = 0; i < len; i++) { s = ABC[n % 32] + s; n = Math.floor(n / 32); } return s; };
 const dec = s => { let n = 0; for (const ch of s) { const v = ABC.indexOf(ch); if (v < 0) return NaN; n = n * 32 + v; } return n; };
 export function seedFrom(n) { return enc(n % 1073741824, 6); }
-// Daily runs: everything is open, and the day's seed picks the same engine and lamp part for everyone.
-export const dailyStart = seed => { const r = rng(seed + "/daily"); return startText({ open: TRACK.length, engine: pick(r, ENGINE_IDS), part: pick(r, POWERS) }); };
+// Daily runs: everything is open, and the day's seed picks the same engine, lamp part and Timetable level for everyone.
+export const DAILY_LEVELS = 3;
+export const dailyStart = seed => { const r = rng(seed + "/daily"); return startText({ open: TRACK.length, engine: pick(r, ENGINE_IDS), part: pick(r, POWERS), level: 1 + Math.floor(r() * DAILY_LEVELS) }); };
 // A code holds the boards, the score to beat, and how its maker started: what was open, the engine, the lamp part and the Timetable.
 export function challengeCode(seed, score, start = "") {
   const q = readStart(start), body = seed + enc(Math.min(score, 1073741823), 6) + enc(((q.open * ENGINE_IDS.length + ENGINE_IDS.indexOf(q.engine)) * (POWERS.length + 1) + POWERS.indexOf(q.part) + 1) * (LEVELS + 1) + q.level, 3);

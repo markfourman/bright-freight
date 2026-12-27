@@ -1,10 +1,10 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, BACK_LANES, GLASS, PERMITS, PERMIT_MAX, base, shiny, glassPool, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SIZE, BACK_LANES, GLASS, ACTIONS, isAction, PERMITS, PERMIT_MAX, base, shiny, glassPool, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // What a shot is worth. One that would bounce off the Stone Giant still counts a little, so that a player can build up to it.
 const value = s => { const q = simulate(s); return q.bounced ? q.raw / 1e6 : q.score; };
 // Every single thing the player could do next, with the score the shot would then be worth.
-function options(s, rand, keep) {
+function options(s, rand, keep, cards) {
   const out = [], { cells } = s.board, tried = new Set();
   const test = move => { if (keep < 1 && rand() > keep) return; out.push({ move, score: value(s) }); };
   s.hand.forEach((h, k) => {
@@ -21,6 +21,8 @@ function options(s, rand, keep) {
     }
     s.placed -= cost; s.hand.splice(k, 0, h);
   });
+  // Action cards that change what this shot is worth.
+  if (cards) s.hand.forEach((h, k) => { const A = ACTIONS[h]; if (!A || tried.has(h)) return; tried.add(h); for (const m of A.on ? cells.map((_, i) => ["a", k, i]) : ["coal", "lever"].includes(h) ? [["a", k]] : []) { if (keep < 1 && rand() > keep * 2) continue; const n = act(s, m); if (n) out.push({ move: [m], score: value(n) }); } });
   cells.forEach((c, i) => {
     if (!canTurn(s, i)) return;
     const n = GLASS[c.glass].rot, was = c.rot;
@@ -29,17 +31,17 @@ function options(s, rand, keep) {
   });
   return out;
 }
-export function bestStep(s, rand = () => 0, keep = 1) {
+export function bestStep(s, rand = () => 0, keep = 1, cards = false) {
   let best = null;
-  for (const o of options(JSON.parse(JSON.stringify(s)), rand, keep)) if (!best || o.score > best.score) best = o;
+  for (const o of options(JSON.parse(JSON.stringify(s)), rand, keep, cards)) if (!best || o.score > best.score) best = o;
   return best;
 }
 
 // once: builds on the first shot of each order, and then only fires.
 // When the light reaches no crate at all, a player looks a second and a third time before giving up.
-const look = (s, rand, skill) => { let b = null; for (let k = 0; k < 3; k++) { b = bestStep(s, rand, skill); if ((b && b.score > 0) || simulate(s).score) break; } return b; };
+const look = (s, rand, skill) => { let b = null; for (let k = 0; k < 3; k++) { b = bestStep(s, rand, skill, true); if ((b && b.score > 0) || simulate(s).score) break; } return b; };
 // What is worth buying, from the like-for-like test in docs/balance.md. Anything not listed is left on the shelf.
-export const WORTH = { wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, fragile: 6, prism: 6, light: 5, bulk: 4, splitter: 3, split: 2, returns: 2, lantern: 4, trophy: 3, round: 3, crew: 10, heavy: 8, glazier: 7, ticket: 5 };
+export const WORTH = { coal: 5, crane: 4, repair: 3, relief: 4, whistle: 3, lever: 1, wrap: 9, overtime: 9, spectrum: 8, mystery: 8, night: 6, fragile: 6, prism: 6, light: 5, bulk: 4, splitter: 3, split: 2, returns: 2, lantern: 4, trophy: 3, round: 3, crew: 10, heavy: 8, glazier: 7, ticket: 5 };
 // Players as the balance tests see them. skill: see playRun. taste: how often they buy what is worth most, and not just something.
 export const PLAYERS = { newcomer: { skill: 0.03, taste: 0 }, beginner: { skill: 0.06, taste: 0.25 }, casual: { skill: 0.12, taste: 0.5 }, careful: { skill: 0.5, taste: 0.75 }, sharp: { skill: 1, taste: 1 } };
 // skill: share of the options the player notices at each step (1 = all of them)
@@ -59,11 +61,13 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
           for (let d = 0; d < 4; d++) { const n = act(s, ["k", d]); if (n) { const v = worth(n); if (v > base * 1.3 && v > (top?.v || 0)) top = { d, v }; } } if (top) go(["k", top.d]);
         }
         if (s.placed === 0 && isLastShot(s) && canUse(s, "twin") && rand() < skill * 3) go(["w"]);   // Twin Headlight: kept for the last shot, unless it ends the order sooner
+        const relief = s.hand.indexOf("relief"); if (relief >= 0 && s.hand.filter(g => !isAction(g)).length >= 4 && rand() < skill * 4 + 0.2) go(["a", relief]);
         // Full truckload: builds first, and holds back only when that wins the order now or beats what building gives on the last shot.
         const ftl = s.permits.includes("ftl"), bare = q => ftl ? { ...q, permits: q.permits.filter(p => p !== "ftl") } : q, idle = simulate(s).score, plan = []; let q = s;
         let now = value(bare(q)), step = look(bare(q), rand, skill);
         while (step && step.score > now) { for (const m of step.move) { q = act(q, m); plan.push(m); } now = value(bare(q)); step = look(bare(q), rand, skill); }
         if (ftl && plan.length && simulate(q).score < idle && (isLastShot(s) || idle >= targetOf(s) - s.score)) now = idle; else plan.forEach(go);
+        const w = s.hand.indexOf("whistle"); if (w >= 0 && now < targetOf(s) - s.score && !(ftl && !s.placed) && rand() < skill * 4 + 0.2 && act(s, ["a", w])) { go(["a", w]); continue; }
         const need = targetOf(s) - s.score; if (now < need && canUse(s, "twin") && simulate(act(s, ["w"])).score >= need && rand() < skill * 3) go(["w"]);
         if (s.placed === 0 && s.swaps && s.hand.length && now < need / 3 && s.pile.length && act(s, ["s"])) { go(["s"]); continue; }
         go(["f"]);
@@ -73,12 +77,12 @@ export function playRun(seed, { skill = 1, shop = "random", ban = null, start = 
     else if (s.phase === "map") { const ways = nextAreas(s); go(["g", typeof route === "function" ? route(ways, s) : ways[Math.floor(rand() * ways.length)]]); }
     // The fork: a beast for the bold or the lucky, else the quiet way. fork: always "beast" or always "calm" for balance tests.
     else if (s.phase === "fork") { const w = fork === "beast" ? 0 : fork === "calm" ? 1 : rand() < 0.4 ? 0 : 1; took = [s.order + 1, s.fork[w].id]; go(["y", w]); }
-    else if (s.phase === "work") { const k = s.deck.flatMap((g, i) => (shiny(g) || (polish !== "random" && g !== polish) ? [] : [i])), all = k.length ? k : s.deck.flatMap((g, i) => (shiny(g) ? [] : [i])); go(["u", s.deck.indexOf(s.deck[all[Math.floor(rand() * all.length)]])]); }   // the first of its kind, as the workshop does
+    else if (s.phase === "work") { const k = s.deck.flatMap((g, i) => (shiny(g) || (polish !== "random" && g !== polish) || isAction(g) ? [] : [i])), all = k.length ? k : s.deck.flatMap((g, i) => (shiny(g) || isAction(g) ? [] : [i])); go(["u", s.deck.indexOf(s.deck[all[Math.floor(rand() * all.length)]])]); }   // the first of its kind, as the workshop does
     else if (s.phase === "event") { const q = s.fork[0], first = rand() < 0.6 ? 0 : 1; go(["e", act(s, ["e", first]) ? first : 1 - first]); }
     else {
       if (gift && s.order === gift.order) { if (gift.permit) { if (!s.permits.includes(gift.permit)) s.permits.push(gift.permit); if (gift.permit === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); s.shop.items.forEach(it => { if (it.id === gift.permit) it.sold = 1; }); } else if (gift.part) { if (!s.powers.includes(gift.part)) s.powers.push(gift.part); } else if (gift.polish) for (let k = 0; k < gift.polish; k++) { const i = s.deck.findIndex(g => g === "mirror"); if (i >= 0) s.deck[i] = "mirror+"; } else if (gift.glass) s.deck.push(gift.glass, ...(base(gift.glass) === "cross" ? [gift.glass] : [])); else s.coins += gift.coins || 0; if (gift.cut) { const k = s.deck.indexOf(gift.cut); if (k >= 0) s.deck.splice(k, 1); } gift = null; }   // balance tests: the same run with a permit or a piece of glass, or with coins instead
       for (let tries = 0; tries < 6; tries++) {
-        const can = s.shop.items.map((it, i) => ({ it, i })).filter(({ it }) => !it.sold && it.cost <= s.coins && it.id !== ban && (it.kind === "glass" || s.permits.length < PERMIT_MAX));
+        const can = s.shop.items.map((it, i) => ({ it, i })).filter(({ it }) => !it.sold && it.cost <= s.coins && it.id !== ban && (it.kind !== "permit" || s.permits.length < PERMIT_MAX));
         if (!can.length) { if (s.coins >= rerollCost(s) + 4 && tries < 5) { go(["r"]); continue; } break; }
         let c; const wise = shop !== "random" || (taste && rand() < taste), list = shop === "random" ? WORTH : shop;
         if (!wise) c = can[Math.floor(rand() * can.length)];
