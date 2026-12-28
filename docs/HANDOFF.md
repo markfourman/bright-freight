@@ -37,7 +37,7 @@ Nobody has reported heat, battery or frame rate from a long session on a real ph
 3. Push the branch, then `git push origin HEAD:main`. The website changes in about a minute. Compare it with `index.html`.
 4. Build and sign the app: `docs/ANDROID.md`. **This needs the upload key and its password file, which only Mark has.** The next chat must have both files attached by him. Never print the password, commit either file, or put them in a zip. The certificate's SHA-256 starts `D3:AB:2D:74`.
 5. Send Mark the `.aab`, and put a copy in his Downloads folder if his computer is linked.
-6. Play Console, in the Claude desktop app's built-in browser, where he is signed in: Closed testing, Alpha, Create new release, fill in the release notes. He uploads the file himself (Windows' file window can't be clicked for him). Then Next, Save, Go to overview, Submit for review, Send changes for review.
+6. Play Console, in the Claude desktop app's built-in browser, where he is signed in: Closed testing, Alpha, Create new release, fill in the release notes. The file can go in by script, with his yes: see "Putting an update in by script" in `docs/PLAY-STORE.md`. Otherwise he uploads it himself, since Windows' file window can't be clicked for him. Then Next, Save, Go to overview, Submit for review, Send changes for review.
 7. Only one chat at a time should use the Play Console. Don't touch his other app there unless asked. `store/README.md` has what was learned about uploading store pictures.
 
 ## Working with Mark
@@ -77,7 +77,7 @@ node tests/browser-checks.mjs
 - **Never open whole:** `index.html`, `sw.js` and `pics/` (built files), and `package-lock.json`.
 - **Search first, then read a few lines:** `src/main.js` (121 KB), `tests/browser-checks.mjs` (109 KB), `src/style.css`, `src/rules.js` and `src/lang/*`. Their lines are long, so cut them: `grep -n word src/main.js | cut -c1-300`.
 - **History, only if asked why:** `PRD.md`, `docs/ADVENTURE.md`, `docs/OVERNIGHT.md`, `docs/V1.1.md` to `docs/V1.5.md`.
-- **Balance:** the tables in `docs/balance.md` are long. The latest summary is in `docs/V2.0.md`.
+- **Balance:** the tables in `docs/balance.md` are long. The latest summary is in `docs/V2.5.md`.
 
 | Job | Read |
 |---|---|

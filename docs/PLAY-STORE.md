@@ -275,6 +275,16 @@ Une ligne plus longue : des parties de quinze commandes à travers cinq zones su
 </ru-RU>
 ```
 
+## Putting an update in by script (worked on December 28, 2026)
+
+In the Claude desktop app's built-in browser, with Mark signed in and his yes for that upload:
+
+1. Closed testing > Alpha > **Create new release**. If a button is off the side of the window, press it with script.
+2. The app file: the page can `fetch` it from a public address, such as a temporary branch on GitHub (`raw.githubusercontent.com`). Check its SHA-256, wrap it in a `File`, put that in a `DataTransfer`, give it to `input[type=file][accept=".aab"]` and send a `change` event. Take the file off the branch straight away.
+3. Release notes: set the text area's value and send `input` and `change`. The page should say "3 of 3 languages".
+4. Store pictures: each group is an `assets-holder` with a `debug-id`, such as `phone-screenshots-holder`. Press its close buttons to empty it, then send `dragenter`, `dragover` and `drop` to its `.container-v2`, one picture at a time, waiting for each name to appear. Save each language as a draft before changing to the next.
+5. **Next** > "Label AI-generated assets": tick every new picture, since they show paintings made with Gemini > **Save**. Then Publishing overview: read the list of changes before sending.
+
 ## Any later update
 
 1. Raise `versionCode` by one and set `versionName` in `android/app/build.gradle`.

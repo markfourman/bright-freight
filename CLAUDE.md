@@ -148,7 +148,7 @@ Raise the version in `package.json`, `src/main.js` (Settings) and `android/app/b
 Changed because of the auto-player's results or Mark's later message:
 
 - The light comes from a train's headlight, and beaten orders end with the train leaving.
-- Targets are in `TARGETS` in `rules.js` (120 to 9,000 over fifteen orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
+- Targets are in `TARGETS` in `rules.js` (120 to 10,000 over fifteen orders), not 150 to 15,000, set from auto-player runs (`docs/balance.md`).
 - Wraparound returns only the first beam to leave, and not on the last shot. Unlimited, it won far too often.
 - Lamp parts are weaker than in `docs/ADVENTURE.md`, so none wins far more than the rest: the second headlight adds cargo but no multiplier (not from walls either) and breaks no walls, Customs still sees Heat Beam light as white, and Ram Beam adds 5 multiplier so it is not the weakest. The Crane Hook only doubles, or starting in the Timber Camp was far better than the Warehouse.
 - Shop numbers were set by playing the same run twice, with a permit or with its price in coins (`docs/balance.md`). Night shift no longer costs a shot: it adds two walls to each order and 7 multiplier per wall passed (12 for the first with the Ram Beam, which breaks nothing then). Mystery load is one of the first 12 pieces. Fragile adds 3. Glass from Mystery load adds no multiplier. Return lanes let light through as well with Backhaul. Full truckload adds 12. Colour customs pays half in white light. Prism and cross-dock add 2 chain. Backhaul comes with a return lane.
