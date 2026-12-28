@@ -36,3 +36,7 @@ For Gemini. Upright, 9:16, at the largest size offered. Attach `area-night-yard`
 ## Version 2.0
 
 `v2/` holds every picture from Mark's three Gemini zips of December 27, 2026 (a: game_art_assets, b: playing-card-assets, c: poster_style_images), spares included. `tools/cards.py` says which became which card; it reads the unpacked zips.
+
+## Version 2.5
+
+`v2.5/` holds Mark's picks from December 28, 2026, and `v2.5/spare/` the rest. `tools/art25.py` makes the game's copies: `python3 tools/art25.py`. The two sets of numbers go into the exact places of `digits.webp`, so all three fit the same style rules.

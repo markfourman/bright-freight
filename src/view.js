@@ -2,7 +2,7 @@
 import { SIZE, DX, DY, dockCell, at, canPlace, worthOf, flooded, facing, matesOf, burnt, isLastShot, HOOK } from "./rules.js";
 import * as D from "./draw.js"; import * as T from "./train.js";
 import { Fx } from "./fx.js";
-import { paintScene, ambient, mossOf } from "./scene.js"; import { onPic } from "./pics.js";
+import { paintScene, ambient, mossOf } from "./scene.js"; import { onPic, pic } from "./pics.js"; import burst from "./art/burst.webp"; import burstColour from "./art/burst-colour.webp"; export const burstPics = [burst, burstColour];
 const { rgba } = D, PAD = 0.62, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - k) ** 3;
 const LEVELS = { low: { dpr: 1, max: 450, bloom: 0 }, medium: { dpr: 1.5, max: 900, bloom: 0 }, high: { dpr: 2, max: 1600, bloom: 1 } };
 const mk = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -11,7 +11,7 @@ export class View {
   constructor(canvas) {
     this.cv = canvas; this.x = canvas.getContext("2d", { alpha: false }); this.fx = new Fx(); this.opt = { quality: "auto", battery: false, calm: false, still: false, signs: true };
     this.level = "high"; this.s = null; this.area = "warehouse"; this.t = 0; this.last = 0; this.dirty = true; this.on = false; this.glows = {}; this.frames = { n: 0, sum: 0, worst: 0, list: [] };
-    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.haul = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; this.landing = null; this.dealt = null; this.blank = false; this.popped = null; onPic(() => { this.bg = null; this.dirty = true; });
+    this.dirs = {}; this.light = mk(1, 1); this.marker = null; this.hint = null; this.preview = null; this.shot = null; this.send = null; this.haul = null; this.charge = 0; this.pops = []; this.doomed = new Set(); this.shards = []; this.keep = null; this.broke = false; this.short = false; this.sink = false; this.landing = null; this.dealt = null; this.blank = false; this.popped = null; this.cam = { z: 1, x: 0, y: 0, shake: 0, kick: 0 }; this.blast = null; onPic(() => { this.bg = null; this.dirty = true; });
     const loop = now => { requestAnimationFrame(loop); this.tick(now); }; requestAnimationFrame(loop);
   }
   setOptions(o) { Object.assign(this.opt, o); this.level = this.opt.quality === "auto" ? (this.opt.battery ? "medium" : this.level) : this.opt.quality; this.fx.calm = this.opt.calm; this.fx.still = this.opt.still; this.resize(); }
@@ -64,7 +64,9 @@ export class View {
     return x < (ox > 0 ? 0 : -far) || x >= SIZE + (ox < 0 ? 0 : far) || y < -far || y >= SIZE + (oy < 0 ? 0 : far) ? -1 : at(clamp(Math.floor(x), 0, SIZE - 1), clamp(Math.floor(y), 0, SIZE - 1));
   }
   mark(m) { this.marker = m; this.dirty = true; }
-  reset() { this.landing = null; this.dealt = null; this.popped = null; this.blank = false; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.haul = null; this.marker = null; this.hint = null; this.preview = null; this.crack = undefined; this.mist = []; this.charge = 0; this.dirty = true; }
+  reset() { this.landing = null; this.dealt = null; this.popped = null; this.blank = false; this.fx.clear(); this.pops = []; this.shards = []; this.keep = null; this.doomed = new Set(); this.shot = null; this.send = null; this.haul = null; this.marker = null; this.hint = null; this.preview = null; this.crack = undefined; this.mist = []; this.charge = 0; this.cam = { z: 1, x: 0, y: 0, shake: 0, kick: 0 }; this.blast = null; this.dirty = true; }
+  // The total lands. tier: 0 to 3, how big it is. The board jumps, and a big one bursts with light.
+  slam(tier) { if (!this.opt.still) { const c = this.cam; if (c.z < 1.02) { c.x = this.bx + this.bw / 2; c.y = this.by + this.bw / 2; } c.shake = this.S * [0.04, 0.08, 0.15, 0.24][tier]; c.kick = [0.01, 0.02, 0.045, 0.07][tier]; } if (tier > 1) this.blast = { t: 0, tier, len: tier > 2 ? 1.5 : 1 }; this.dirty = true; }
 
   // Turns the list of events into line pieces with a start and an end time.
   path(sim) {
@@ -81,14 +83,14 @@ export class View {
   }
   fire(sim, area, hitFn, done, close = 0) {   // close: 1 when it ends near the target, one side or the other; 2 for an unusually large shot
     const hits = sim.events.filter(e => e.k !== "out" && e.k !== "pass" && e.k !== "exit" && e.k !== "in" && e.k !== "fade");
-    this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1, big: close === 2 }; this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
+    this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1, big: close === 2, hold: 0, zoomed: false }; if (close > 1) { pic(burst); pic(burstColour); } this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
   }
   skip() { if (this.shot) this.shot.fast = 6; if (this.haul) this.haul.t = this.haul.len; if (this.send) this.send.t = Math.max(this.send.t, this.send.len); }
   sendOff(s, lit, area, done, big) {
     this.pops = []; const now = lit.slice(0, 8).map(i => ({ i, c: s.board.cells[i].crate, v: s.board.cells[i].v })), on = now.length < 8 ? (s.cargo || []).slice(now.length - 8).map(q => ({ on: 1, c: q[0], v: +q.slice(1) })) : [], cars = [...on, ...now].map((q, k) => ({ ...q, k })), first = Math.max(1, Math.ceil(cars.length / 4)), packed = s.board.cells.flatMap((c, i) => c?.glass ? [i] : []).slice(0, 12);
     this.send = { t: 0, len: this.opt.still ? 1.5 : 2.7, done, cars, first, wagons: packed.length ? first + 1 : 2, glass: packed.map((i, k) => ({ i, k, ...s.board.cells[i], dir: this.dirs[i] || 0 })), hide: new Set([...lit.slice(0, 8), ...packed]), spin: 0, big };
     this.pieces = null; const [y0, y1] = this.sky, top = Math.min(y0, 40), low = Math.max(y1, this.H * 0.42), span = Math.min(this.W * 0.8, (low - top) * 1.5);
-    const kinds = { mirror: "line", splitter: "diamond", prism: "triangle", red: "ring", green: "ring", blue: "ring", back: "ring", cross: "ring", express: "cross", convoy: "cross", double: "square", safety: "square", flare: "ball", signal: "cross", weigh: "square", dye: "ring" }, col = { mirror: "c", splitter: "c", prism: "p", red: "r", green: "g", blue: "b", back: "p", cross: "p", express: "w", convoy: "b", double: "w", safety: "g", flare: "r", signal: "r", weigh: "w", dye: "p" };
+    const kinds = { mirror: "line", splitter: "diamond", prism: "triangle", red: "ring", green: "ring", blue: "ring", back: "ring", cross: "ring", express: "cross", convoy: "cross", double: "square", safety: "square", flare: "ball", signal: "cross", weigh: "square", dye: "ring", lantern: "ball", header: "diamond" }, col = { mirror: "c", splitter: "c", prism: "p", red: "r", green: "g", blue: "b", back: "p", cross: "p", express: "w", convoy: "b", double: "w", safety: "g", flare: "r", signal: "r", weigh: "w", dye: "p", lantern: "w", header: "r" };
     // The finale is your own board, written in the sky.
     s.board.cells.forEach((c, i) => { if (!c || c.wall || c.mouth || c.log !== undefined) return; const fx = this.W / 2 + ((i % SIZE) - (SIZE - 1) / 2) / (SIZE - 1) * span, fy = top + (Math.floor(i / SIZE) + 0.5) / SIZE * (low - top), wait = 0.25 + Math.random() * (this.opt.still ? 0.5 : 1.3); this.fx.shell(this.W / 2 + (Math.random() - 0.5) * this.W * 0.5, this.H * 0.62, fx, fy, c.glass ? col[c.glass] : c.crate === "w" ? "w" : c.crate, Math.min(this.W, this.H) * (c.glass ? 0.24 : 0.17) * (big ? 1.3 : 1), c.glass ? kinds[c.glass] : "ball", wait); });
     for (let i = 0; i < 7; i++) this.fx.shell(this.W * (0.15 + Math.random() * 0.7), this.H * 0.62, this.W * (0.1 + 0.8 * ((i * 0.618 + 0.2) % 1)), top + Math.random() * (low - top) * 0.7, "wcrgbpw"[i], Math.min(this.W, this.H) * (0.2 + Math.random() * 0.12), "ball", 0.2 + i * 0.2);
@@ -97,7 +99,7 @@ export class View {
 
   tick(now) {
     if (!this.on || !this.rect || document.hidden) { this.last = now; return; }
-    const busy = this.shot || this.send || this.haul || this.landing || this.dealt || this.popped || this.pops.length || this.shards.length || this.keep || this.fx.busy || this.charge > 0, idle = !busy && !this.dirty;
+    const busy = this.shot || this.send || this.haul || this.landing || this.dealt || this.popped || this.pops.length || this.shards.length || this.keep || this.fx.busy || this.charge > 0 || this.blast || this.cam.z > 1.002 || this.cam.shake > 0.2 || this.cam.kick > 0.001, idle = !busy && !this.dirty;
     if (idle && (this.opt.battery || this.opt.still)) { this.last = now; if (!this.hint) return; }
     if (idle && now - this.last < 30) return;                       // calm moments run at half speed to save the battery
     const real = (now - this.last) / 1000, dt = Math.min(0.05, real); this.last = now; this.t += dt;
@@ -109,28 +111,41 @@ export class View {
   update(dt) {
     const q = this.shot, S = this.S; for (const p of this.pops) p.t += dt / (p.slow || 1); this.pops = this.pops.filter(p => p.t < 1); if (this.keep && (this.keep.t += dt) > 1.4) this.keep = null; if (this.dealt && (this.dealt.t += dt) > 0.6) this.dealt = null; if (this.popped && (this.popped.t += dt) > 0.2) this.popped = null; if (this.landing && (this.landing.t += dt) > 0.42) { this.landing = null; this.pieces = null; } for (const p of this.shards) { p.t += dt; p.vy += S * 11 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; } this.shards = this.shards.filter(p => p.t < 0.75);
     if (q) {
-      const near = q.close >= q.k && q.fast === 1;
-      if (q.big && near && q.t > q.hits[q.close].t - 1.3) q.t += dt * 1.1;   // about one second of slow motion before the last crate
-      else if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast * (q.close >= q.k && q.fast === 1 && q.t > q.hits[q.close].t - 0.8 ? 0.2 : 1);   // a close call: the last crate comes up slowly
+      // Slow motion up to the last crate, with the picture closing in on the light: about a second for a close call, a little more for a huge shot.
+      const near = q.close >= q.k && q.fast === 1, slow = near && q.t > q.hits[q.close].t - (q.big ? 1.3 : 1.1);
+      if (q.hold > 0 && q.fast === 1) q.hold -= dt;           // everything stops for a blink when the multiplier is multiplied
+      else if (slow) q.t += dt * (q.big ? 1.15 : 1.7);
+      else if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast;
       else q.fade -= dt * (q.fast > 1 ? 6 : 1.9);
       while (q.k < q.hits.length && q.hits[q.k].t + 0.5 <= q.t) {
         const e = q.hits[q.k++], [x, y] = this.cell(e.i); q.lit.set(e.i, this.t);
         // What this hit is worth: gold for the multiplier, white for cargo, as in the sum below the board.
         const pop = (n, col) => { const same = this.pops.filter(p => p.i === e.i).length; this.pops.push({ i: e.i, x, y: y - S * (0.12 + 0.26 * Math.min(2, same)), n: "+" + n, col, t: 0 }); }; if (e.add) pop(e.add, "#ffd35c"); if (e.v || e.pay) pop(e.v || e.pay, e.k === "fog" ? "#cfe9ff" : "#ffffff");
+        if (e.mul) { this.pops.push({ i: e.i, x, y: y - S * 0.1, n: "×" + e.mul, col: "#ff8a4a", t: 0, big: 2.1, slow: 1.25 }); this.fx.sparks(x, y, "r", 22, S * 5, S); this.fx.sparks(x, y, "w", 14, S * 4, S); if (!this.opt.still) { q.hold = 0.13; const c = this.cam; if (c.z < 1.02) { c.x = x; c.y = y; } c.shake = Math.max(c.shake, S * 0.1); c.kick = 0.05; } }
         q.chain += e.add || 0; if (e.k === "glass") { this.fx.sparks(x, y, e.c, 7, S * 3, S); }
         else if (e.k === "thaw") this.fx.sparks(x, y, "c", 16, S * 3, S);
         else if (e.k === "smash") { this.fx.sparks(x, y, "w", 18, S * 4, S); if (!this.opt.still) for (let k = 0; k < 8; k++) { const a = Math.random() * 6.283, v = S * (1.5 + Math.random() * 2.5); this.shards.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - S * 1.5, a, w: (Math.random() - 0.5) * 12, r: S * 0.16, col: "150,146,150", t: 0 }); } this.s = { ...this.s, board: { ...this.s.board, cells: this.s.board.cells.map((c, i) => i === e.i ? null : c) }, plan: this.s.plan?.walls ? { ...this.s.plan, walls: this.s.plan.walls.filter(i => i !== e.i) } : this.s.plan }; this.pieces = null; }
         else if (e.k === "wall") this.fx.sparks(x - DX[e.d] * S * 0.45, y - DY[e.d] * S * 0.45, e.c, 6, S * 2, S);
         else if (e.k === "crate") { const [a, b] = this.sky, c = e.c === "w" ? this.s.board.cells[e.i]?.crate || "w" : e.c; this.fx.shell(x, y, clamp(x + (Math.random() - 0.5) * this.W * 0.35, 30, this.W - 30), a + Math.random() * (b - a) * 0.75, c, Math.min(this.W, this.H) * Math.min(0.42, 0.13 + q.chain * 0.014 + (e.match ? 0.05 : 0))); this.fx.sparks(x, y, c, 6, S * 2.4, S); }
+        if (q.k - 1 === q.close && !this.opt.still && q.fast === 1) this.cam.shake = Math.max(this.cam.shake, S * 0.09);
         q.hitFn?.(e, q);
       }
+      this.follow(q, slow, dt);
       if (q.fade <= 0) { this.shot = null; this.charge = 0; q.done?.(); }
     }
+    { const c = this.cam; c.shake *= Math.exp(-dt * 8); c.kick *= Math.exp(-dt * 11); if (!q) c.z += (1 - c.z) * (1 - Math.exp(-dt * 14)); if (this.blast && (this.blast.t += dt / this.blast.len) >= 1) this.blast = null; }
     const h = this.haul; if (h) { h.t += dt; if (!this.opt.still) for (const c of h.came.slice(h.thud)) if (h.t >= c.at + 0.2) { h.thud++; const [X, Y] = this.cell(c.i); this.fx.sparks(X, Y + S * 0.4, "w", 5, S * 1.6, S * 0.6); this.onThud?.(h.thud, h.came.length); } if (h.t >= h.len) { this.haul = null; this.pieces = null; this.dirty = true; h.done?.(); } }
     const z = this.send;
     if (z) { z.t += dt; if (z.t >= z.len) { this.send = null; this.pieces = null; z.done?.(); } }
   }
 
+  // Closes in on the tip of the light that is on its way to the last crate, and springs back once it has got there.
+  follow(q, slow, dt) {
+    const c = this.cam, zoom = slow && !this.opt.still; if (zoom !== q.zoomed) { q.zoomed = zoom; const y = q.close >= 0 ? this.cell(q.hits[q.close].i)[1] : 0; this.onZoom?.(zoom, y < this.by + this.bw / 2); }
+    if (!zoom) { c.z += (1 - c.z) * (1 - Math.exp(-dt * 14)); return; }
+    const [tx, ty] = this.cell(q.hits[q.close].i); let X = tx, Y = ty, best = 1e9; for (const s of q.segs) if (q.t >= s.t0 && q.t <= s.t1) { const k = (q.t - s.t0) / (s.t1 - s.t0), a = s.x1 + (s.x2 - s.x1) * k, b = s.y1 + (s.y2 - s.y1) * k, d = Math.hypot(a - tx, b - ty); if (d < best) { best = d; X = a; Y = b; } }
+    if (c.z < 1.02) { c.x = X; c.y = Y; } else { const f = 1 - Math.exp(-dt * 8); c.x += (X - c.x) * f; c.y += (Y - c.y) * f; } c.z += ((q.big ? 2 : 1.75) - c.z) * (1 - Math.exp(-dt * 4.5));
+  }
   glow(c) { if (!this.glows[c]) { const g = mk(128, 128), x = g.getContext("2d"), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, rgba(c, 0.9)); r.addColorStop(0.35, rgba(c, 0.35)); r.addColorStop(1, rgba(c, 0)); x.fillStyle = r; x.fillRect(0, 0, 128, 128); this.glows[c] = g; } return this.glows[c]; }
   spot(x, c, X, Y, r, a) { x.globalAlpha = a; x.drawImage(this.glow(c), X - r, Y - r, r * 2, r * 2); x.globalAlpha = 1; }
   paintBack() {
@@ -189,7 +204,10 @@ export class View {
   render() {
     const x = this.x, { W, H, S, k } = this, q = this.shot, z = this.send; if (!this.s) return;
     if (!this.bg) this.paintBack(); if (!this.pieces) this.paintPieces();
-    x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.bg, 0, 0); x.setTransform(k, 0, 0, k, 0, 0);
+    // The camera: closer to one spot, with a jolt when something lands. Everything below is drawn through it.
+    const cam = this.cam, jolt = cam.shake > 0.2, Z = cam.z * (1 + cam.kick) * (jolt ? 1 + 2.4 * cam.shake / Math.min(W, H) : 1);
+    if (Z > 1.001) { const jx = jolt ? Math.sin(this.t * 71) * cam.shake : 0, jy = jolt ? Math.cos(this.t * 59) * cam.shake * 0.8 : 0; x.setTransform(k * Z, 0, 0, k * Z, k * (clamp(cam.x, 0, W) * (1 - Z) + jx), k * (clamp(cam.y, 0, H) * (1 - Z) + jy)); x.drawImage(this.bg, 0, 0, W, H); }
+    else { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(this.bg, 0, 0); x.setTransform(k, 0, 0, k, 0, 0); }
     const rim = S * 0.45;
     if (!this.opt.battery) { x.save(); x.beginPath(); x.rect(0, 0, W, H); x.rect(this.bx - rim, this.by - rim, this.bw + rim * 2, this.bw + rim * 2); x.clip("evenodd"); ambient(x, W, H, this.area, this.opt.still ? 0 : this.t); x.restore(); }   // lamp light stays off the board
     // the bare board is part of the background, so keep reflections and rockets off it
@@ -224,6 +242,8 @@ export class View {
     if (z) this.drawSend(x, z);
     this.fx.draw(x);
     if (LEVELS[this.level].bloom && (q || this.fx.p.length)) { const l = this.light.getContext("2d"), f = this.light.width / W; l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, this.light.width, this.light.height); l.setTransform(f, 0, 0, f, 0, 0); l.globalCompositeOperation = "lighter"; if (q) this.strokeSegs(l, q.segs, q.t, S * 0.3, 0.32 * Math.max(0, q.fade)); this.fx.draw(l, 1); x.globalCompositeOperation = "lighter"; x.imageSmoothingQuality = "medium"; x.globalAlpha = 0.55; x.drawImage(this.light, 0, 0, W, H); x.globalAlpha = 0.4; x.drawImage(this.light, -W * 0.006, -H * 0.006, W * 1.012, H * 1.012); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
+    if (cam.z > 1.02) { const g = x.createRadialGradient(cam.x, cam.y, S * 1.1, cam.x, cam.y, S * 4.2), a = Math.min(0.62, (cam.z - 1) * 0.8); g.addColorStop(0, "rgba(6,8,20,0)"); g.addColorStop(1, `rgba(6,8,20,${a})`); x.fillStyle = g; x.fillRect(0, 0, W, H); }   // the rest of the board steps back
+    if (this.blast) { const b = this.blast, still = this.opt.still, u = still ? 0.4 : b.t, a = Math.min(1, b.t * 14) * (1 - b.t) ** 1.4 * (this.opt.calm || still ? 0.35 : 1), X = this.bx + this.bw / 2, Y = this.by + this.bw / 2, one = pic(burst), two = b.tier > 2 && pic(burstColour); x.globalCompositeOperation = "lighter"; if (two) { const w = this.bw * (1.5 + 0.9 * ease(u)); x.globalAlpha = a; x.drawImage(two, X - w / 2, Y - w * 0.214, w, w * 0.4286); } if (one) { const r = this.bw * (0.55 + 0.4 * ease(u)); x.save(); x.translate(X, Y); x.rotate(still ? 0 : this.t * 0.25); x.globalAlpha = a * (two ? 0.55 : 0.9); x.drawImage(one, -r, -r, r * 2, r * 2); x.restore(); } x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
     if (this.fx.flash) { x.globalCompositeOperation = "lighter"; x.fillStyle = `rgba(150,190,220,${this.fx.flash * 0.5})`; x.fillRect(0, 0, W, H); x.globalCompositeOperation = "source-over"; }
   }
   drawSend(x, z) {

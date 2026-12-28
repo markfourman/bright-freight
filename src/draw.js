@@ -17,7 +17,7 @@ export function sign(x, c, X, Y, r, fill = true) {
 }
 
 /* ---------- Glass ---------- */
-const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90], flare: [255, 130, 70], signal: [240, 96, 96], weigh: [200, 190, 160], dye: [240, 170, 210], lantern: [255, 208, 110] };
+const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90], flare: [255, 130, 70], signal: [240, 96, 96], weigh: [200, 190, 160], dye: [240, 170, 210], lantern: [255, 208, 110], header: [255, 196, 96] };
 export const tintOf = id => TINT[id.replace("+", "")];
 export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0, up = false } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
   if (id.endsWith("+")) { id = id.slice(0, -1); up = true; }   // polished: a gold rim and a star
@@ -87,6 +87,9 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
   } else if (id === "lantern") {   // a lantern with light on all four sides
     x.lineWidth = 4 * u; x.strokeStyle = ink; x.beginPath(); x.arc(0, -13 * u, 12 * u, Math.PI * 1.02, -0.02 * Math.PI); inked(4); x.stroke(); x.lineWidth = 6 * u; x.strokeStyle = INK; for (const [a, b, w, h, c] of [[-11, -16, 22, 6, "#b9762c"], [-14, 16, 28, 8, "#b9762c"]]) { rr(x, a * u, b * u, w * u, h * u, 2 * u); x.stroke(); x.fillStyle = c; x.fill(); }
     rr(x, -11 * u, -10 * u, 22 * u, 26 * u, 8 * u); x.stroke(); x.fillStyle = "#ffe27a"; x.fill(); x.fillStyle = "#fffbe6"; x.beginPath(); x.ellipse(0, 4 * u, 4 * u, 8 * u, 0, 0, TAU); x.fill(); line(4, "#ffe9a8", [[-19, 3], [-30, 3], null, [19, 3], [30, 3], null, [-18, -11], [-26, -18], null, [18, -11], [26, -18]]);
+  } else if (id === "header") {   // two engines nose to nose, and what comes of it
+    for (const [k, c] of [[-1, "#3f86e0"], [1, "#e0463c"]]) { x.beginPath(); for (const [a, b] of [[33, -17], [13, 0], [33, 17]]) x.lineTo(k * a * u, b * u); x.closePath(); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = c; x.fill(); }
+    x.beginPath(); for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, q = (i % 2 ? 20 : 29) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffe27a"; x.fill(); num(x, "×2", 0, 1 * u, 30 * u, "#8e1f18", "#fff6dc");
   } else if (id === "any") {
     num(x, "?", 0, 2 * u, 50 * u, "#ffc95c");
   }
@@ -226,7 +229,7 @@ export function tile(x, X, Y, S, k) {
   x.fillStyle = "rgba(23,16,14,.45)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
 }
 /* ---------- Medals: a gold disc on a ribbon. got: false for one still to win ---------- */
-const FACE = { ship: "ftl", boss: "regular", line: "rails", beast: "beast", zoo: "griffin", dawn: "dawn", steam: "steam", late: "jit", bright: "bright", blind: "blind", chain: "times40", once: "first", rainbow: "spectrum", light: "thin", paper: "paper", daily: "daily" };
+const FACE = { ship: "ftl", boss: "regular", line: "rails", beast: "beast", zoo: "griffin", dawn: "dawn", steam: "steam", late: "jit", bright: "bright", blind: "blind", chain: "times40", once: "first", rainbow: "spectrum", light: "thin", paper: "paper", daily: "daily", million: "million", final: "dawn" };
 export function medal(x, id, X, Y, S, got = true) {
   const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; for (const [k, c] of [[-1, got ? "#c9372c" : "#5d5560"], [1, got ? "#8f1f22" : "#4a434e"]]) { x.beginPath(); for (const [a, b] of [[4, 8], [30, 2], [36, 47], [23, 38], [13, 49]]) x.lineTo(k * a * u, b * u); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = c; x.fill(); }
   x.beginPath(); for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, q = (i % 2 ? 35 : 39) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q - 8 * u); } x.closePath(); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); const g = x.createLinearGradient(-30 * u, -44 * u, 30 * u, 30 * u); (got ? ["#fff0a8", "#f2b32e", "#a9640f"] : ["#a9a2ac", "#7b7480", "#544d5a"]).forEach((c, i) => g.addColorStop(i / 2, c)); x.fillStyle = g; x.fill();
@@ -281,6 +284,7 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "ticket": x.beginPath(); x.moveTo(-29 * u, -17 * u); x.lineTo(29 * u, -17 * u); x.lineTo(29 * u, -6 * u); x.arc(29 * u, 0, 6 * u, -Math.PI / 2, Math.PI / 2, true); x.lineTo(29 * u, 17 * u); x.lineTo(-29 * u, 17 * u); x.lineTo(-29 * u, 6 * u); x.arc(-29 * u, 0, 6 * u, Math.PI / 2, -Math.PI / 2, true); x.closePath(); x.stroke(); A(0, 0, 8, 0, TAU, 1); break;
     case "glazier": x.beginPath(); for (let k = 0; k < 10; k++) { const q = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? 11 : 27; x.lineTo(Math.cos(q) * d * u, Math.sin(q) * d * u); } x.closePath(); x.fill(); break;
     case "heavy": A(0, -20, 8); x.beginPath(); x.moveTo(-15 * u, -11 * u); x.lineTo(15 * u, -11 * u); x.lineTo(25 * u, 25 * u); x.lineTo(-25 * u, 25 * u); x.closePath(); x.fill(); break;
+    case "boiler": A(0, 2, 27); x.save(); x.strokeStyle = "#ff6a4a"; x.lineWidth = 9 * u; A(0, 2, 17, -0.75, 0.55); x.restore(); L([0, 4], [13, -13]); A(0, 3, 5, 0, TAU, 1); L([-17, 2], [-13, 2], null, [-12, -10], [-9, -7]); break;   // a pressure gauge in the red
     case "crew": for (const [a, b, d] of [[-14, -11, 9], [14, -11, 9]]) A(a, b, d, 0, TAU, 1); for (const a of [-14, 14]) { x.beginPath(); x.arc(a * u, 22 * u, 14 * u, Math.PI, 0); x.closePath(); x.fill(); } break;
     case "round": A(0, 0, 23, -0.7, 2.2); A(0, 0, 23, 2.45, 5.35); L([28, -20], [18, -15], [15, -26]); L([-28, 20], [-18, 15], [-15, 26]); break;
     case "spare": L([-28, 0], [-6, 0], null, [-17, -11], [-17, 11]); L([4, -12], [28, -12], [21, -20], null, [28, 12], [4, 12], [11, 20]); break;
@@ -288,7 +292,7 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "dawn": A(0, 12, 14, Math.PI, 0, 1); L([-31, 14], [31, 14]); for (const a of [-2.75, -2.15, -1.57, -0.99, -0.39]) L([Math.cos(a) * 21, 12 + Math.sin(a) * 21], [Math.cos(a) * 32, 12 + Math.sin(a) * 32]); break;
     case "steam": B(-9, 2, 18, 26, 1); B(-14, -3, 28, 8, 1); A(-5, -16, 9, 0, TAU, 1); A(9, -22, 11, 0, TAU, 1); break;
     case "bright": case "blind": x.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = (k % 2 ? 14 : id === "blind" ? 35 : 28) * u; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.fillStyle = "#1d5a66"; if (id === "blind") A(0, 0, 7, 0, TAU, 1); break;
-    case "times40": T("×40", 40); break; case "first": T("1", 62); break;
+    case "times40": T("×40", 40); break; case "first": T("1", 62); break; case "million": T("1M", 42); break;
     case "paper": B(-20, -28, 30, 40); x.fillStyle = "#fff3d6"; B(-6, -14, 28, 42, 1); break;
     case "daily": B(-26, -20, 52, 46); L([-26, -6], [26, -6]); L([-13, -28], [-13, -18], null, [13, -28], [13, -18]); A(0, 10, 7, 0, TAU, 1); break;
     case "rails": L([-14, 30], [-6, -30], null, [14, 30], [6, -30], null, [-20, 20], [20, 20], null, [-16, 3], [16, 3], null, [-12, -14], [12, -14]); break;

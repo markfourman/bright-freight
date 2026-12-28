@@ -17,8 +17,8 @@ export function mapHtml(v, badge) {
 export function placesHtml(v, svg) { return R.AREA_IDS.slice().sort((a, b) => TALL[a][1] - TALL[b][1]).map(a => { const lit = v.lit.includes(a); return `<button data-stop="${a}" class="${lit ? "lit" : "dim"} ${v.ways.includes(a) ? "can" : ""}" aria-pressed="${v.at === a}">${svg(lit ? "lamp" : "moon")}<span><b>${t(a)}</b><small>${t(lit ? "relit" : "dark")}</small></span></button>`; }).join(""); }
 // Fades the edge of the painting where there is more to see.
 export function edges() { const f = document.getElementById("line"); if (!f) return; f.classList.toggle("up", f.scrollTop > 4); f.classList.toggle("down", f.scrollTop + f.clientHeight < f.scrollHeight - 4); }
-export function tellHtml(v) {
-  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}${lang() === "fr" ? "\u00a0: " : ": "}${t(A.boss + "_n")}.${!A.power ? "" : v.own?.includes(A.power) ? ` ${t("gainTwice", t(A.power), R.TWICE)}` : ` ${t("gives", t(A.power))}.`}</p>`;
+export function tellHtml(v, badge) {
+  const a = v.at, A = R.AREAS[a]; return `<b>${t(a)}</b><p>${t(a + "_d")}</p><p>${t("areaBoss")}${lang() === "fr" ? "\u00a0: " : ": "}${t(A.boss + "_n")}.</p>${!A.power ? "" : `<div class="gives">${badge(A.power)}<p><b>${t("gives", t(A.power))}.</b> ${v.own?.includes(A.power) ? t("gainTwice", t(A.power), R.TWICE) : t(A.power + "_d")}</p></div>`}`;
 }
 let greyed = null; const grey = (im, w, h) => { if (greyed?.w === w && greyed.h === h && greyed.im === im) return copy(greyed.c); const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height); x.globalCompositeOperation = "saturation"; x.fillStyle = "#777"; x.fillRect(0, 0, c.width, c.height); greyed = { im, w, h, c }; return copy(c); };
 function copy(a) { const c = document.createElement("canvas"); c.width = a.width; c.height = a.height; c.getContext("2d").drawImage(a, 0, 0); return c; }
@@ -30,14 +30,16 @@ export function drawMap(v, pop = {}) {
   const path = pts => { x.beginPath(); pts.forEach(([X, Y], i) => { if (!i) return x.moveTo(X, Y); const [p, q] = pts[i - 1]; x.bezierCurveTo(p, (q + Y) / 2, X, (q + Y) / 2, X, Y); }); }, rail = (pts, col, w, dash) => { path(pts); x.lineWidth = w + 4; x.strokeStyle = INK; x.stroke(); path(pts); x.lineWidth = w; x.strokeStyle = col; if (dash) x.setLineDash([w * 1.4, w * 1.6]); x.stroke(); x.setLineDash([]); };
   if (!im) return; const s = Math.min(Math.max(W / im.naturalWidth, 0), H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s, X = (W - w) / 2, cover = Math.max(W / im.naturalWidth, H / im.naturalHeight);
   if (X > 1) { x.drawImage(im, (W - im.naturalWidth * cover) / 2, (H - im.naturalHeight * cover) / 2, im.naturalWidth * cover, im.naturalHeight * cover); x.fillStyle = "rgba(12,16,34,.82)"; x.fillRect(0, 0, W, H); }
-  x.drawImage(im, X, 0, w, h);
+  // The painting is put together on its own sheet, so that its sides can fade into whatever is behind it.
+  const sheet = document.createElement("canvas"), out = x; sheet.width = Math.max(1, Math.round(w * k)); sheet.height = Math.max(1, Math.round(h * k)); const p = sheet.getContext("2d"); p.scale(k, k); p.drawImage(im, 0, 0, w, h);
   // a grey copy and a dark sheet, each with holes where the lamps are lit
   const holes = (y, f) => { y.globalCompositeOperation = "destination-out"; for (const a of R.AREA_IDS) { const [sx, sy, r] = SPOT[a], g = y.createRadialGradient(sx * w, sy * h, 0, sx * w, sy * h, r * w * 1.25), n = much(a) * f; g.addColorStop(0, `rgba(0,0,0,${n})`); g.addColorStop(0.55, `rgba(0,0,0,${n * 0.9})`); g.addColorStop(1, "rgba(0,0,0,0)"); y.fillStyle = g; y.fillRect(0, 0, w, h); } };
-  const G = grey(im, Math.round(w), Math.round(h)); holes(G.getContext("2d"), 1); x.drawImage(G, X, 0, w, h); const M = document.createElement("canvas"); M.width = Math.max(1, Math.round(w)); M.height = Math.max(1, Math.round(h)); const m = M.getContext("2d"); m.fillStyle = "rgba(10,14,34,.66)"; m.fillRect(0, 0, w, h); holes(m, 1); x.drawImage(M, X, 0, w, h);
+  const G = grey(im, Math.round(w), Math.round(h)); holes(G.getContext("2d"), 1); p.drawImage(G, 0, 0, w, h); const M = document.createElement("canvas"); M.width = Math.max(1, Math.round(w)); M.height = Math.max(1, Math.round(h)); const m = M.getContext("2d"); m.fillStyle = "rgba(10,14,34,.66)"; m.fillRect(0, 0, w, h); holes(m, 1); p.drawImage(M, 0, 0, w, h);
   // lit areas shine: a second, lighter layer of the painting around each lamp
   const L = document.createElement("canvas"); L.width = M.width; L.height = M.height; const l = L.getContext("2d"); for (const a of R.AREA_IDS) { const n = pop[a] ?? (v.lit.includes(a) ? 1 : 0); if (!n) continue; const [sx, sy, r] = SPOT[a], g = l.createRadialGradient(sx * w, sy * h, 0, sx * w, sy * h, r * w * 1.1); g.addColorStop(0, `rgba(255,255,255,${n})`); g.addColorStop(0.6, `rgba(255,255,255,${n * 0.8})`); g.addColorStop(1, "rgba(255,255,255,0)"); l.fillStyle = g; l.fillRect(0, 0, w, h); } l.globalCompositeOperation = "source-in"; l.drawImage(im, 0, 0, w, h);
-  x.globalCompositeOperation = "lighter"; x.globalAlpha = 0.85; x.drawImage(L, X, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
-  if (X > 1) { const e = x.createLinearGradient(X, 0, X + w, 0); for (const [p, a] of [[0, 1], [0.06, 0], [0.94, 0], [1, 1]]) e.addColorStop(p, `rgba(17,22,42,${a})`); x.fillStyle = e; x.fillRect(X, 0, w, h); }
+  p.globalCompositeOperation = "lighter"; p.globalAlpha = 0.85; p.drawImage(L, 0, 0, w, h); p.globalAlpha = 1;
+  if (X > 1) { p.globalCompositeOperation = "destination-out"; const e = p.createLinearGradient(0, 0, w, 0); for (const [q, a] of [[0, 1], [0.03, 0.8], [0.11, 0], [0.89, 0], [0.97, 0.8], [1, 1]]) e.addColorStop(q, `rgba(0,0,0,${a})`); p.fillStyle = e; p.fillRect(-2, -2, w + 4, h + 4); }   // wider than the painting, or half a pixel stays as a thin line
+  out.drawImage(sheet, X, 0, w, h);
   if (v.route.length > 1) { x.globalAlpha = 0.95; rail(v.route.map(a => [X + SPOT[a][0] * w, SPOT[a][1] * h]), "#f4b233", 5, true); x.globalAlpha = 1; }
 }
 // The train rolls along its track from one area to the next: a second at most.

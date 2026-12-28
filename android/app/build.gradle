@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.markfourman.brightfreight"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "2.1.0"
+        versionCode = 10
+        versionName = "2.5.0"
     }
     androidResources { localeFilters += ["en", "fr", "ru"] }
     if (preview) sourceSets { debug { res.srcDirs = ["src/preview/res"] } }

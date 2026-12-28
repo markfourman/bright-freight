@@ -7,7 +7,7 @@ const LAY = {
   prism: [[2, 1], { "2,0": box("r"), "3,1": box("g"), "2,2": box("b") }], express: [[1, 1], { "3,1": box("w") }], double: [[1, 1], { "2,1": box("w"), "3,1": box("w") }], back: [[3, 1], { "1,1": box("w") }],
   cross: [[1, 1], { "2,0": { glass: "cross", rot: 0, pair: 1 }, "3,0": box("w") }], safety: [[1, 1], { "3,1": box("w") }], convoy: [[1, 1], { "1,0": { glass: "red", rot: 0 }, "1,2": { glass: "blue", rot: 0 }, "3,1": box("w") }],
   flare: [[1, 1], { "3,1": box("w") }], signal: [[1, 1], { "3,1": box("w") }], weigh: [[2, 1], { "0,1": box("w"), "1,1": box("w") }], dye: [[1, 1], { "0,1": { glass: "blue", rot: 0 }, "2,1": box("r"), "3,1": box("g") }],
-  lantern: [[2, 1], { "2,0": box("w"), "2,2": box("w") }],
+  lantern: [[2, 1], { "2,0": box("w"), "2,2": box("w") }], header: [[2, 1], { "1,1": { glass: "express", rot: 0 }, "3,1": box("w") }],
 };
 export const hasDemo = id => !!LAY[R.base(id)];
 let blank;

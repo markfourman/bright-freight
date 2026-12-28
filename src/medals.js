@@ -3,10 +3,10 @@ import * as R from "./rules.js";
 export function medalsFor(w, e) {
   const { sim, pre, post, over } = e, got = [], win = k => { if (!w.medals.includes(k) && !got.includes(k)) got.push(k); }, beat = k => w.beat[k] > 0;
   if (sim) {
-    const id = R.bossOf(pre), done = ["won", "champion"].includes(post.phase); if (sim.score >= 1000) win("bright"); if (sim.score >= 10000) win("blind"); if (sim.chain >= 40) win("chain");
+    const id = R.bossOf(pre), done = ["won", "champion"].includes(post.phase); if (sim.score >= 1000) win("bright"); if (sim.score >= 10000) win("blind"); if (sim.score >= 1000000) win("million"); if (sim.chain >= 40) win("chain");
     if (["r", "g", "b"].every(c => sim.events.some(q => q.k === "crate" && q.match && pre.board.cells[q.i]?.crate === c && (q.c === "w" ? "r" : q.c) === c))) win("rainbow");
     if (done) { win("ship"); if (id && !R.isBeast(id) && !pre.bonus) { win("boss"); if (pre.deck.length <= 10) win("light"); } if (R.isBeast(id)) win("beast"); if (!pre.shot && pre.order > 2 && !pre.bonus) win("once"); }
-    if (post.phase === "champion") { win("dawn"); if (!pre.easy) win("steam"); if (pre.level >= 3) win("late"); }
+    if (post.phase === "champion") { win("dawn"); if (!pre.easy) win("steam"); if (pre.level >= 3) win("late"); if (!pre.easy && pre.level >= R.LEVELS) win("final"); }
   }
   if (post && post.permits.length >= 5) win("paper"); if (R.AREA_IDS.every(a => w.lit.includes(a))) win("line"); if (R.BEASTS.every(beat)) win("zoo"); if (over?.mode === "daily") win("daily");
   return got;

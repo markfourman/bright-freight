@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 15;
+export const RULES_VERSION = 16;
 export const SIZE = 6;
 export const ORDERS = 15;                // five areas of three
 export const HAND = 5;
@@ -36,10 +36,11 @@ export const GLASS = {
   weigh:    { cost: 5, rot: 1 },
   dye:      { cost: 4, rot: 1 },
   lantern:  { cost: 4, rot: 1 },
+  header:   { cost: 10, rot: 1, rare: 1 },   // exclusive: only in the showcase, see HEADER_IN
 };
 // Polished glass is written with a plus, such as "mirror+". It gives POLISH more multiplier each time light hits it.
 export const POLISH = 4;
-export const base = g => (g ? g.replace("+", "") : g), shiny = g => !!g && g.endsWith("+");
+export const base = g => (g ? g.replace("+", "") : g), shiny = g => !!g && g.endsWith("+"), isRare = id => !!(PERMITS[id] || GLASS[base(id)])?.rare;
 export const GLASS_IDS = Object.keys(GLASS);
 // Action cards. They go in the deck with the glass, but do something the moment they are played: ["a", card, square]. on: what has to be tapped.
 // They cost no placement, only their room in the hand, and come back with the next order.
@@ -71,6 +72,7 @@ export const PERMITS = {
   glazier:  { cost: 15, rare: 1 },
   heavy:    { cost: 16, rare: 1 },
   crew:     { cost: 18, rare: 1 },
+  boiler:   { cost: 20, rare: 1 },
 };
 export const PERMIT_IDS = Object.keys(PERMITS);
 
@@ -100,7 +102,7 @@ export const AREA_IDS = Object.keys(AREAS);
 export const LEGS = [["warehouse", "timber"], ["yard", "harbour"], ["forge", "pass"], ["quarry", "tunnel"], ["tower"]];
 export const legOf = area => LEGS.findIndex(l => l.includes(area));
 
-export const TARGETS = [120, 180, 200, 600, 700, 850, 1700, 2000, 2500, 3800, 4500, 5400, 6500, 7500, 9000];
+export const TARGETS = [120, 180, 200, 600, 700, 850, 1700, 2000, 2500, 3900, 4700, 5700, 6900, 8200, 10000];
 export const EASY = [70, 110, 120, 300, 350, 430, 750, 900, 1150, 1600, 1900, 2300, 2700, 3100, 3500];   // the Relaxed ride
 
 // Engines: what a run starts with. deck: the glass. permit: one that comes with it. Old Reliable is there from the beginning.
@@ -124,7 +126,7 @@ export const TRACK = [
 export const openAt = km => TRACK.filter(q => km >= q[0]).length;
 const ready = (open, kind, id) => TRACK.findIndex(q => q[1] === kind && q[2] === id) < open;   // -1, so always ready, for what was there from the beginning
 const perk = (open, id) => ready(open, "perk", id);   // purse: more coins at the start. regular: the first new stock in each shop is free. spare: one more swap in each order. Without them, the wider choice made good permits rarer and runs harder
-export const glassPool = open => GLASS_IDS.filter(g => ready(open, "glass", g)), permitPool = open => PERMIT_IDS.filter(p => !PERMITS[p].rare && ready(open, "permit", p)), engineList = open => ENGINE_IDS.filter(e => ready(open, "engine", e));
+export const glassPool = open => GLASS_IDS.filter(g => !GLASS[g].rare && ready(open, "glass", g)), permitPool = open => PERMIT_IDS.filter(p => !PERMITS[p].rare && ready(open, "permit", p)), engineList = open => ENGINE_IDS.filter(e => ready(open, "engine", e));
 // The Timetable: harder rides, opened one at a time by beating the Director. Each keeps the rules of the ones before it.
 export const LEVELS = 6;
 export const LEVEL_UP = 1.25, LEVEL_END = 1.5;   // 1: higher targets. 6: higher again. Between: 2 one swap less, 3 dearer shops, 4 one more wall, 5 two more mirrors
@@ -141,6 +143,7 @@ export const rerollCost = s => (perk(s.open, "regular") ? 0 : REROLL_COST) + (s.
 export const TRADE_COST = 4;           // the trade-in: any one piece for a polished one
 export const PRICE_UP = [0, 0, 1, 1, 2];   // the further from home, the dearer the shop. Not on a Relaxed ride
 export const RARE_IN = 0.3;            // how often a shop past the first area shows an exclusive permit
+export const HEADER_IN = 0.2;          // and how often a Double-header stands among its glass
 export const HOLD = 0.5;               // a boss's first shot: the most of his health it can take
 export const SAFETY_STEP = 10;
 export const RAM_CHAIN = 5;            // Ram Beam: the wall it breaks
@@ -149,6 +152,9 @@ export const NIGHT_WALLS = 2;          // night shift: walls it adds to each ord
 export const BACK_CHAIN = 5, BACK_LANES = 1;   // backhaul
 export const FTL_CHAIN = 12, FRAGILE_CHAIN = 3;
 export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 16, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4, TICKET_COINS = 3, TICKET_MAX = 15, GLAZE_CHAIN = 4, HEAVY_CARGO = 10;
+// The two that multiply the multiplier. HEADER: what a Double-header does at each hit. BOIL_FROM and BOIL_STEP: the Runaway boiler, in tenths, so that sums stay exact. TOP: as high as the counters and the leaderboards go.
+export const HEADER = 2, BOIL_FROM = 12, BOIL_STEP = 2, TOP = 999999999;
+export const steamOf = s => BOIL_FROM + BOIL_STEP * (s.steam || 0);   // tenths
 export const HOOK = 2;                 // Crane Hook: what the first crate of each shot pays, times its value
 export const LOGS = 2;                 // Timber Camp: hollow logs on each board
 export const SKIN = 0.1, BOLT = 3;     // the Stone Giant: shots under this share of the target bounce off. The Stormbird: what a struck crate pays
@@ -315,13 +321,14 @@ export function simulate(s) {
         outs.push([b.d, c]);
       } else if (cell?.glass) {
         const g = cell.glass;
-        let add = g === "express" ? 3 : g === "cross" ? 2 : g === "dye" ? DYE_CHAIN : g === "flare" ? FLARE_CHAIN : g === "signal" ? 1 + cell.stock : g === "weigh" ? 1 + loads : 1, pay = 0, to = null, paint = b.p; if (cell.up) add += POLISH + (has("glazier") ? GLAZE_CHAIN : 0);
+        let add = g === "express" ? 3 : g === "cross" ? 2 : g === "dye" ? DYE_CHAIN : g === "flare" ? FLARE_CHAIN : g === "signal" ? 1 + cell.stock : g === "weigh" ? 1 + loads : g === "header" ? 0 : 1, pay = 0, to = null, paint = b.p; if (cell.up) add += POLISH + (has("glazier") ? GLAZE_CHAIN : 0);
         if (g === "convoy") add += DX.reduce((n, dx, k) => n + (inside(b.x + dx, b.y + DY[k]) && cells[at(b.x + dx, b.y + DY[k])]?.glass ? 1 : 0), 0);
         if (g === "back" && has("backhaul")) add += BACK_CHAIN;
         if (has("bulk")) add += count[g] - 1;
         if (has("fragile")) add += FRAGILE_CHAIN;
         if (has("round") && again.has(i)) add += ROUND_CHAIN;
         if (b.two || cell.plain) add = 0;                    // the second headlight and Mystery load bring no multiplier
+        const mul = g === "header" && !b.two && !cell.plain ? HEADER : 0;
         first.add(i); if (!b.two) again.add(i);
         if (g === "mirror") outs.push([TURN[cell.rot][b.d], c]);
         else if (g === "splitter") {
@@ -342,8 +349,8 @@ export function simulate(s) {
           if (g === "safety" && isLastShot(s) && !paid.has(i)) { pay = cell.stock + SAFETY_STEP; paid.add(i); }
           outs.push([b.d, c]);
         }
-        chain += add; cargo += pay;
-        events.push({ t, k: "glass", i, d: b.d, c: b.c, g, add, pay, to });
+        chain += add; cargo += pay; if (mul) chain = Math.min(TOP, chain * mul);
+        events.push({ t, k: "glass", i, d: b.d, c: b.c, g, add, pay, to, ...(mul ? { mul } : {}) });
         if (to !== null) {
           const mx = to % SIZE, my = Math.floor(to / SIZE);
           events.push({ t, k: "out", i: to, d: b.d, c });
@@ -375,8 +382,9 @@ export function simulate(s) {
   const idle = lazy(s); if (idle) factor /= 2;           // nothing placed or played
   if (s.extra && isLastShot(s)) factor /= 2;             // the shot that overtime gives
   const ends = events.filter(e => e.k === "exit" || e.k === "wall" || e.k === "fade").length;   // how many beams the shot ends in
-  const total = Math.max(1, Math.ceil(chain * factor)), raw = cargo * total, bounced = !!plan.skin && raw < plan.skin;   // too weak a shot bounces off the Stone Giant
-  return { events, cargo, rawChain: chain, chain: total, factor, score: bounced ? 0 : raw, raw, bounced, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], idle, thawed: [...thawed].filter(i => cells[i].ice), broken: [...gone], ends };
+  const steam = has("boiler") ? steamOf(s) : 10;         // tenths
+  const total = Math.min(TOP, Math.max(1, Math.ceil(chain * factor * steam / 10))), raw = Math.min(TOP, cargo * total), bounced = !!plan.skin && raw < plan.skin;   // too weak a shot bounces off the Stone Giant
+  return { events, cargo, rawChain: chain, chain: total, factor, steam: steam / 10, score: bounced ? 0 : raw, raw, bounced, ticks: t, bonus, glassHit: [...first], litCrates: [...litCrates], idle, thawed: [...thawed].filter(i => cells[i].ice), broken: [...gone], ends };
 }
 function step(next, events, x, y, d, c, m, t, wrap, two, p) {
   let nx = x + DX[d], ny = y + DY[d];
@@ -402,7 +410,7 @@ export function newRun(seed, start = "") {
   const from = readStart(start); if (!from) return null; const E = ENGINES[from.engine], { open, level } = from;
   const s = {
     v: RULES_VERSION, seed, order: 0, phase: "play", coins: START_COINS + (perk(open, "purse") ? PURSE : 0), deck: [...E.deck, ...START_ACTIONS, ...(level >= 5 ? ["mirror", "mirror"] : [])], permits: E.permit ? [E.permit] : [],
-    open, engine: from.engine, level, powers: from.part ? [from.part] : [], ...(from.easy ? { easy: 1 } : {}), area: "warehouse", route: ["warehouse"], beaten: [], told: [], more: 0, way: null, bonus: 0, total: 0, best: 0, fires: 0,
+    open, engine: from.engine, level, powers: from.part ? [from.part] : [], ...(from.easy ? { easy: 1 } : {}), area: "warehouse", route: ["warehouse"], beaten: [], told: [], more: 0, way: null, bonus: 0, total: 0, best: 0, fires: 0, steam: 0,
   };
   const r = rng(`${seed}/ray`); s.ray = open && r() < 0.4 ? 1 + Math.floor(r() * 3) : 0;   // Runaway Ray stops some runs on the way to the second, third or fourth area
   meetBoss(s); startOrder(s); if (open) { s.order = -1; s.phase = "map"; s.route = []; } return s;   // from the second run on, the player chooses where to start
@@ -554,6 +562,7 @@ export function makeShop(s) {
   const left = permitPool(s.open).filter(p => !s.permits.includes(p) && p !== kept?.id), permits = [], often = p => (PERMITS[p].cost >= 8 ? 1 : PERMITS[p].cost >= 6 ? 2 : 3);
   while (permits.length < 2 && left.length) { let n = r() * left.reduce((a, p) => a + often(p), 0), i = 0; while (i < left.length - 1 && (n -= often(left[i])) >= 0) i++; permits.push(...left.splice(i, 1)); }
   const rare = PERMIT_IDS.filter(p => PERMITS[p].rare && !s.permits.includes(p) && p !== kept?.id); if (z && rare.length && r() < RARE_IN) permits[Math.min(1, permits.length)] = pick(r, rare);
+  if (z && base(kept?.id || "") !== "header" && r() < HEADER_IN) glass[1] = "header" + (shiny(glass[1]) ? "+" : "");
   // The trade-in is the same all visit long, whatever the new stock brings.
   const trade = s.shop?.trade || pick(rng(`${s.seed}/trade/${s.order}`), glassPool(s.open).filter(g => g !== "mirror" && !half(g))) + "+";
   const items = [...glass.map(id => ({ kind: "glass", id, cost: costIn(s, id) })), { kind: "action", id: action, cost: costIn(s, action) }, ...permits.map(id => ({ kind: "permit", id, cost: costIn(s, id) }))];
@@ -580,7 +589,7 @@ function makeFork(s) {
   const r = rng(`${s.seed}/fork/${s.order}`), left = permitPool(s.open).filter(p => !s.permits.includes(p) && PERMITS[p].cost >= 5), calm = (hash(s.seed + "/calm") + zoneOf(s.order)) % 2 ? "work" : "event", around = AREAS[s.area].beasts || [], wild = { id: "beast", who: pick(r, around.filter(b => !s.beaten.includes(b)).length ? around.filter(b => !s.beaten.includes(b)) : around), k: WILD, ...(left.length ? { prize: pick(r, left) } : {}) };
   if (calm === "work" && s.deck.some(g => !shiny(g) && !isAction(g))) return [wild, { id: "work" }]; const all = EVENT_IDS.filter(e => EVENTS[e].fits(s)), who = pick(r, all.filter(e => !s.told.includes(e)).length ? all.filter(e => !s.told.includes(e)) : all); return [wild, { id: "event", who, ...EVENTS[who].deal(s, r) }];
 }
-const earn = (s, p) => { s.permits.push(p); if (p === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); };   // backhaul comes with a return lane
+const earn = (s, p) => { s.permits.push(p); if (p === "boiler") s.steam = 0; if (p === "backhaul") s.deck.push(...Array(BACK_LANES).fill("back")); };   // backhaul comes with a return lane
 const onward = s => { s.fork = null; s.order++; return startOrder(s); };
 // The piece to suggest removing: a mirror while there are more than two, else the plain starting piece there is most of. Taking out a mirror helped most in trial runs (docs/balance.md).
 export const weakest = deck => { const n = g => deck.filter(q => q === g).length; return n("mirror") > 2 ? "mirror" : ["green", "blue", "red", "splitter", "mirror"].filter(n).sort((a, b) => n(b) - n(a))[0] || deck[0]; };
@@ -706,7 +715,7 @@ function fire(s) {
   const res = simulate(s), { cells } = s.board, has = p => s.permits.includes(p), plan = s.plan;
   // A boss always lives through the first shot: it takes half of his health at most. The run's score still gets all of it.
   const most = bossOf(s) && !s.shot ? Math.ceil(targetOf(s) * HOLD) : Infinity, held = s.score + res.score > most;
-  s.score = Math.min(Math.max(s.score, most), s.score + res.score); s.total += res.score; s.best = Math.max(s.best, res.score); s.fires++;
+  s.score = Math.min(Math.max(s.score, most), s.score + res.score); s.total = Math.min(TOP, s.total + res.score); s.best = Math.max(s.best, res.score); s.fires++;
   for (const c of cells) if (c?.glass === "safety") c.stock += SAFETY_STEP;
   for (const i of res.glassHit) if (cells[i].glass === "signal") cells[i].stock += SIGNAL_STEP;
   for (const i of burnt(s, res)) cells[i] = null;
@@ -719,7 +728,7 @@ function fire(s) {
   s.last = { score: res.score, cargo: res.cargo, chain: res.chain, ...(held ? { held: 1 } : {}) };
   if (s.score >= targetOf(s)) {
     const left = Math.max(0, shotsAllowed(s) - s.shot);
-    const r = s.reward = { base: s.bonus ? BONUS : REWARD[s.order % 3], shots: left * SHOT_BONUS, left }; if (has("savings")) r.saved = SAVED;
+    const r = s.reward = { base: s.bonus ? BONUS : REWARD[s.order % 3], shots: left * SHOT_BONUS, left }; if (has("savings")) r.saved = SAVED; if (has("boiler")) s.steam++;
     if (!s.bonus && s.way) { const { prize, coins } = s.way; if (prize && s.permits.length < PERMIT_MAX) { earn(s, prize); r.prize = prize; } else r.way = coins || WILD_COINS; }
     s.phase = "won"; if (bossOf(s)) s.beaten.push(bossOf(s));
     if (!s.bonus && isBoss(s.order)) {

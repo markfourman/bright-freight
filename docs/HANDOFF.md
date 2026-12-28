@@ -1,18 +1,18 @@
 # Handoff: start here
 
-Written December 27, 2026, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
+Written December 27, 2026, and brought up to date for 2.5 on December 28, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
 
-**If you have the zip:** it is this project without its history, the full-size art and the store screenshots. Everything is on GitHub, which is public: https://github.com/markfourman/bright-freight, branch `claude/kind-brown-6069v6`. Work from GitHub if you can.
+**If you have the zip:** it is this project without its history, the full-size art and the store screenshots. Everything is on GitHub, which is public: https://github.com/markfourman/bright-freight, on `main` and on branch `claude/kind-brown-6069v6`. Work from GitHub if you can.
 
 ## Where things stand
 
-| What | State on December 27, 2026 |
+| What | State on December 28, 2026 |
 |---|---|
-| Website | 2.1.0 (rules 15) is live from `main`: https://markfourman.github.io/bright-freight/ |
+| Website | 2.5.0 (rules 16) is live from `main`: https://markfourman.github.io/bright-freight/ |
 | Google Play | Closed test (Alpha). Testers have 2.0.0. **2.1.0 (version code 9) was sent for review at about 3:10 PM**; the review starts by itself once Google's quick checks pass. Earlier ones took hours, not days. The listing has 2.0's words and pictures |
-| Leaderboards | On, in Mark's Firebase project. 2.1 changed no rules, so it shares them with 2.0 |
+| Leaderboards | On, in Mark's Firebase project. 2.5 changed the rules, so it has new, empty boards |
 | Tests | 345 in `npm test`, 50 browser checks and 18 full runs passed for 2.1. See the note on "pictures: slow" below |
-| Next version code | 10 |
+| Next version code | 11 |
 
 ## What comes next
 

@@ -42,3 +42,9 @@ test("a save with pieces that don't exist, or numbers out of range, is not opene
   for (const bad of [{ hand: ["laser"] }, { deck: ["mirror", 7] }, { permits: ["free"] }, { area: "moon" }, { board: { ...s.board, cells: s.board.cells.map((c, i) => i ? c : { glass: "mirror", rot: 9, n: 0 }) } }, { order: 2.5 }]) assert.ok(!ok(bad), JSON.stringify(bad).slice(0, 60));
   for (const past of [{ runs: "x" }, { runs: -100 }, { wins: null }]) { const w = goodWorld({}, past); assert.ok(Number.isInteger(w.km) && w.km >= 0, JSON.stringify(past)); }
 });
+
+test("a run saved by version 2.1 goes on with today's rules, with the boiler cold", () => {
+  const s = { ...R.newRun("BCBQSM"), v: 15 }; delete s.steam; const r = carryOver(again({ seed: "BCBQSM", moves: [], s, done: false }), R.RULES_VERSION); assert.ok(goodRun(r, R.RULES_VERSION)); assert.deepEqual([r.s.steam, r.s.v, r.s.board.cells.length, r.moves.length], [0, R.RULES_VERSION, 36, 0]);
+  const now = again({ seed: "BCBQSM", moves: [], s: R.newRun("BCBQSM") }); assert.ok(goodRun(now, R.RULES_VERSION)); assert.ok(!goodRun({ ...now, s: { ...now.s, steam: "2" } }, R.RULES_VERSION));
+});
+test("the medal for the top of the climb is kept, and an unknown one is dropped", () => { const w = goodWorld({ level: 6, lv: 6, medals: ["final", "million", "nonsense"] }, {}); assert.deepEqual([w.level, w.lv, w.medals], [6, 6, ["million", "final"]]); });

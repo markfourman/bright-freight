@@ -112,6 +112,12 @@ export class Sound {
     else if (name === "mv_creeper") for (let i = 0; i < 9; i++) { this.hiss(s, at + i * 0.052, 0.022, 0.24, i % 2 ? 5200 : 3700, 2); T(i % 2 ? 1700 : 1350, i * 0.052, 0.02, 0.06, "square"); }
     else if (name === "mv_watcher") for (const [d, n] of [[0, 740], [0.18, 554], [0.36, 740]]) { T(n, d, 0.17, 0.12, "square"); T(n * 2.01, d, 0.5, 0.06); }
     else if (name === "medal") [0, 7, 12, 16, 19].forEach((n, i) => this.tone(s, midi(67 + n), at + i * 0.07, 0.8, 0.13, "triangle", 0.004, 0.6));
+    else if (name === "times") { const o = T(95, 0, 0.36, 0.42, "triangle"); o.frequency.exponentialRampToValueAtTime(42, at + 0.26); this.hiss(s, at, 0.12, 0.2, 2600, 0.6); [55, 62, 67, 74].forEach((n, i) => this.tone(s, midi(n), at + i * 0.035, 0.42, 0.1, "sawtooth", 0.004, 0.4)); }   // the multiplier is multiplied
+    else if (name === "slam") {   // the total lands. power: 0 to 3
+      const o = T(150, 0, 0.3 + 0.1 * power, 0.26 + 0.09 * power, "triangle"); o.frequency.exponentialRampToValueAtTime(40, at + 0.22); this.hiss(s, at, 0.1 + 0.1 * power, 0.14, 1500, 0.6);
+      if (power > 1) { this.hiss(s, at, 1.1, 0.12, 5600, 0.5); this.horn([[62, 0, 0.14], [66, 0, 0.14], [69, 0.02, 0.5]], 0.2); }
+      if (power > 2) { this.horn([[74, 0.2, 0.12], [78, 0.34, 0.12], [81, 0.48, 0.8]], 0.26); [74, 78, 81, 86, 90, 93].forEach((n, i) => this.tone(s, midi(n), at + 0.2 + i * 0.06, 0.9, 0.1, "triangle", 0.004, 0.6)); }
+    }
     else if (name === "dark") { for (const [d, f] of [[0, 220], [0.12, 196], [0.24, 110]]) { const o = T(f, d, 0.3, 0.22, "sawtooth"); o.frequency.exponentialRampToValueAtTime(f / 3, at + d + 0.28); } this.hiss(s, at + 0.22, 0.4, 0.1, 300, 0.7); }
     else if (name === "blow") for (const f of [440, 554, 659]) this.tone(s, f, at, 0.75, 0.08, "square", 0.06, 0.5);
     else if (name === "flood") { [0, 4, 7, 11, 14, 16, 19].forEach((n, i) => this.tone(s, midi(60 + n), at + i * 0.1, 1.3 - i * 0.05, 0.13, "sine", 0.01, 0.6)); this.hiss(s, at, 0.9, 0.05, 6500, 0.5); }

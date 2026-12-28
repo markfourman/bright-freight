@@ -1,6 +1,6 @@
 # The Android app
 
-Version 2.1.0 (version code 9) was sent to the closed test on December 27, 2026. Where things stand: `docs/HANDOFF.md`. Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) was sent and was in review on December 26, 2026. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
+Version 2.5.0 (version code 10) was sent to the closed test on December 28, 2026. Where things stand: `docs/HANDOFF.md`. Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) was sent and was in review on December 26, 2026. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
 
 ## In short
 
@@ -13,7 +13,7 @@ Version 2.1.0 (version code 9) was sent to the closed test on December 27, 2026.
 | Question | Answer |
 |---|---|
 | App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
-| Version | 1.0.0, version code 1. Latest: 2.1.0, version code 9. The next is version code 10 |
+| Version | 1.0.0, version code 1. Latest: 2.5.0, version code 10. The next is version code 11 |
 | Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
 | Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
 | Permissions | Internet and vibration only |

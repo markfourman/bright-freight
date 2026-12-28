@@ -10,5 +10,6 @@ export function demo(x, id, w, h, signs = true) {
   // Only what is special gets a number, so the picture stays easy to read: a crate that pays double, glass that gives more than the usual +1.
   const add = new Map(), pay = new Map(); for (const e of sim.events) { if (e.add) add.set(e.i, (add.get(e.i) || 0) + e.add); if (e.v || e.pay) pay.set(e.i, (pay.get(e.i) || 0) + (e.v || 0) + (e.pay || 0)); }
   const put = (i, n, col, bg) => { const [X, Y] = q.cell(i); x.font = `800 ${S * 0.33}px ${D.FONT}`; const W = x.measureText(n).width + S * 0.18; D.rr(x, X + S * 0.58 - W, Y - S * 0.58, W, S * 0.37, S * 0.11); x.lineWidth = S * 0.09; x.strokeStyle = D.INK; x.stroke(); x.fillStyle = bg; x.fill(); x.fillStyle = col; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, X + S * 0.58 - W / 2, Y - S * 0.38); };
+  for (const e of sim.events) if (e.mul) put(e.i, "×" + e.mul, "#fff", "#b3261b");
   for (const [i, n] of add) if (n > 1 && !pay.has(i)) put(i, "+" + n, "#221410", "#ffcf4d"); for (const [i, n] of pay) { const c = s.board.cells[i]; if (!c.crate) put(i, "+" + n, "#fff", "#1b6a70"); else if (sim.events.some(e => e.k === "fog" && e.i === i)) put(i, "+" + n, "#fff", "#1b6a70"); else if (n !== c.v) put(i, "×" + n / c.v, "#fff", "#1b6a70"); } x.restore();
 }

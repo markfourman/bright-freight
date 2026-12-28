@@ -8,7 +8,7 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 
 ## How it plays
 
-1. Place up to 3 pieces of glass on the 5 by 5 board. Tap a mirror or prism to turn it.
+1. Place up to 3 pieces of glass on the 6 by 6 board. Tap a mirror or prism to turn it.
 2. Fire. Crates add cargo, glass raises your multiplier, and your score is cargo times multiplier.
 3. Lit crates ship out onto the waiting wagons, and as many new ones drop in elsewhere. Your glass stays, so move it for the next shot.
 4. Beat the target within 3 shots and the train leaves under the fireworks.
@@ -23,10 +23,11 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - A short, skippable story: the Great Lamp has gone dark, and yours is the last headlight on the Long Line
 - Nine areas, each with its own danger, and eleven bosses who announce every move and get angry at half health
 - Forks in the line: fight one of eight beasts for a permit, or take the quiet way to polish your glass or meet someone on the platform
-- An album that fills with every boss and beast you beat, and 16 medals to earn
+- An album that fills with every boss and beast you beat, and 18 medals to earn
 - Eight lamp parts to win from bosses. One you have won before can ride along from the start
-- Six engines with their own starting glass, 17 kinds of glass and 18 permits
-- Six harder Timetables for players who have beaten the Director
+- Six engines with their own starting glass, 18 kinds of glass and 23 permits
+- Rare cards that multiply the multiplier, for shots that can pass a million
+- The climb: six harder levels for players who have beaten the Director, with the real ending at the top
 - After a loss: how close you were, and a tip worked out from that run
 - Works in portrait and landscape, left or right handed: tap to place, or drag a piece that floats clear of your thumb
 - Plays with a keyboard or a TV remote's arrows, too

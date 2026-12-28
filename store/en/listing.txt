@@ -4,7 +4,7 @@ Bright Freight: Beam Roguelite
 SHORT DESCRIPTION (78 of 80)
 A light puzzle roguelite. Bend a train's headlight and win back the Long Line.
 
-FULL DESCRIPTION (2326 of 4,000)
+FULL DESCRIPTION (2462 of 4,000)
 The Great Lamp has gone dark, and the whole Long Line with it. One train still has its headlight. Yours.
 
 Place glass on the board. Turn it. Fire. The light bends through mirrors, lenses and prisms, and every crate it touches pays. Beat the target in three shots and your train rolls out under the fireworks.
@@ -13,7 +13,7 @@ HOW IT PLAYS
 • Play your hand of painted cards: place up to three pieces of glass, then fire. Your score is cargo times multiplier.
 • Action cards work at once. Load a crate with the crane, stoke more coal, or turn the train around.
 • Lit crates ship out after every shot and new ones drop in, so every shot is a fresh puzzle.
-• Spend your coins on stranger glass and on permits that bend the rules.
+• Spend your coins on stranger glass and on permits that bend the rules. A few rare cards multiply your multiplier: build around them and one shot can pass a million.
 • Every third order is a boss, who tells you his next move before you place a thing.
 • Pick your route on a painted map: fight a beast for a permit, or take the quiet way to the workshop or a stranger on the platform.
 
@@ -21,13 +21,13 @@ WHAT'S INSIDE
 • Runs of fifteen orders through five of nine areas, each with its own danger: turning points, rising tide, falling rocks, hollow logs and more
 • Eleven bosses who get angry at half health, and make friends when you beat them
 • Eight beasts that block the track, from the Ticket Griffin to the Iron Bison
-• An album of everyone you beat, and 16 medals to earn
-• 17 kinds of glass to collect and polish, and 22 permits that bend the rules, four of them rare and worth saving for
+• An album of everyone you beat, and 18 medals to earn
+• 18 kinds of glass to collect and polish, and 23 permits that bend the rules, with six exclusive cards worth saving for
 • Eight lamp parts to win from bosses: the route you choose decides which
 • Six engines, each with its own starting glass
 • 47 original tunes, from hot 1930s swing to slow old radio ballads, mixed afresh for every run
 • Every order shipped counts towards something new, even in a run you lose
-• Six harder Timetables once you beat the Director
+• The climb: six harder levels once you beat the Director, and the real ending at the top
 • A Relaxed ride with lower targets and the same story and ending
 • A daily run that is the same for everyone, and challenge codes for friends
 • A short tutorial that shows you each step
@@ -44,11 +44,11 @@ Leaderboards are optional. Nothing is sent until you choose to add your scores.
 ALT TEXT FOR THE PICTURES (up to 140 characters each)
 1-bend-the-light: A 6 by 6 board in the Frozen Pass. A train's light runs through a splitter and mirrors towards numbered crates, some in ice.
 2-boss: King Pallet, a crate with a crown, has boarded up one row. A line of text says so before the shot.
-3-crates-ship: Lit crates sit on the wagons below the board while new crates drop onto empty squares in the Long Tunnel.
+3-big-score: A shot has just scored in the hundreds of thousands. The number stands in jewelled digits in front of a burst of coloured light.
 4-map: The painted map of the Long Line with its nine areas. The next two, Ember Forge and Frozen Pass, show the lamp part each gives.
-5-shop: The Company Store: six cards with glass, permits and Trade in a piece, each with its price in coins.
+5-shop: The Company Store: six cards, each with its price in coins. Two are gold and marked Exclusive.
 6-train: The train leaves with its cargo under fireworks after an order is beaten.
 7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares and a hand of painted cards.
-8-before-a-run: Choosing a Relaxed or Normal ride, an engine such as The Paintbox, and a lamp part to take along.
+8-the-climb: The climb: a mountain railway with a stop for each harder level, some beaten, some locked, and a lighthouse at the top.
 play-banner: A blue and red steam engine fires a bright beam of light past the game's name.
 icon: The front of a blue and red steam engine firing a bright beam of light.
