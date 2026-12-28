@@ -16,7 +16,7 @@ import { mini, full, cardPics, hasArt } from "./cards.js"; import yardMap from "
 import { demo, hasDemo } from "./demo.js"; import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, DAWN, storyPics } from "./drama.js"; import { climbSheet, climbLine, climbCard, climbPic, climbed } from "./climb.js"; import medalFinal from "./art/medal-final.webp";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
-const EMAIL = "markfourman@proton.me", VERSION = "2.5.0";
+const EMAIL = "markfourman@proton.me", VERSION = "2.5.1";
 // The email starts with a question and ends with what helps to find a fault. The player sees all of it before sending.
 const mailTo = () => `mailto:${EMAIL}?subject=${encodeURIComponent(`Bright Freight ${VERSION}`)}&body=${encodeURIComponent(`${t("feedbackAsk")}\n\n\n\n--\n${VERSION}, ${window.BFNative ? "Android" : "web"}, ${innerWidth}×${innerHeight}, ${lang()}`)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -471,12 +471,12 @@ const quick = () => !!window.BFquick;   // the browser tests skip the scenes the
 // Pictures with one line each, over the whole screen. Next or a tap on the picture goes on; Skip or Back ends it.
 function story(list, done) {
   if (quick()) return done(); let i = -1; const many = list.length > 1; lastShot(false); foeSync(); snd.tune(many ? "pass1" : "title"); snd.music(true); list.slice(0, 2).forEach(p => picture(p[0]));
-  let clock, turned = 0; const end = () => { clearTimeout(clock); closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); done(); }, show = () => {
-    clearTimeout(clock); if (++i >= list.length) return end(); if (list[i + 1] && !set.still) clock = setTimeout(() => { if (dlg.open && dlg.classList.contains("story")) { turned = Date.now(); show(); } }, 3000);   // the pictures turn by themselves; the last one waits
+  const end = () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); done(); }, show = () => {
+    if (++i >= list.length) return end();   // every picture waits for a tap: a player with slow reading or another language lost the captions
     const [src, line, a, b, y = 45] = list[i], e = $("sb").querySelector(".scenepic"); e.innerHTML = ""; const im = new Image(); im.alt = ""; im.style.setProperty("--a", a + "%"); im.style.setProperty("--b", b + "%"); im.style.setProperty("--y", y + "%"); im.onload = () => im.classList.add("on"); im.src = src; e.append(im);
     $("sb").querySelector(".caption").textContent = t(line); if (list[i + 1]) picture(list[i + 1][0]); $("sb").querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k <= i)); if (many && line === "open2") snd.play("dark"); if (line === "open6") snd.play("blow");
   };
-  sheet(t("line"), `<button class="scenepic" data-do="next" tabindex="-1" aria-hidden="true"></button><div class="tale"><div class="dots" aria-hidden="true">${many ? list.map(() => "<i></i>").join("") : ""}</div><p class="caption" aria-live="polite"></p></div>`, { do: k => { if (k !== "skip" && Date.now() - turned < 400) return; snd.play("tap"); k === "skip" ? end() : show(); } }, { cls: "story", locked: true, foot: `<div class="row">${many ? `<button class="btn skip" data-do="skip">${t("tutSkip")}</button>` : ""}<button class="btn go" data-do="next">${t("tutNext")}</button></div>` });
+  sheet(t("line"), `<button class="scenepic" data-do="next" tabindex="-1" aria-hidden="true"></button><div class="tale"><div class="dots" aria-hidden="true">${many ? list.map(() => "<i></i>").join("") : ""}</div><p class="caption" aria-live="polite"></p></div>`, { do: k => { snd.play("tap"); k === "skip" ? end() : show(); } }, { cls: "story", locked: true, foot: `<div class="row">${many ? `<button class="btn skip" data-do="skip">${t("tutSkip")}</button>` : ""}<button class="btn go" data-do="next">${t("tutNext")}</button></div>` });
   show(); if (ui.kbd) $("sf").querySelector(".go").focus();
 }
 const opening = done => story(OPENING, done);
