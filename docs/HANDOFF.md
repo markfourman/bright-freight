@@ -9,17 +9,17 @@ Written December 27, 2026, and brought up to date for 2.5 on December 28, for th
 | What | State on December 28, 2026 |
 |---|---|
 | Website | 2.5.0 (rules 16) is live from `main`: https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed test (Alpha). Testers have 2.0.0. **2.1.0 (version code 9) was sent for review at about 3:10 PM**; the review starts by itself once Google's quick checks pass. Earlier ones took hours, not days. The listing has 2.0's words and pictures |
+| Google Play | Closed test (Alpha), 12 testers opted in. 2.5.0 (version code 10) was put up on December 28, 2026, with new store pictures and words: see the end of `docs/V2.5.md` for what was sent |
 | Leaderboards | On, in Mark's Firebase project. 2.5 changed the rules, so it has new, empty boards |
-| Tests | 345 in `npm test`, 50 browser checks and 18 full runs passed for 2.1. See the note on "pictures: slow" below |
+| Tests | 355 in `npm test`, 54 browser checks and 18 full runs passed for 2.5. See the notes on "pictures: slow" and `LANES` below |
 | Next version code | 11 |
 
 ## What comes next
 
-1. Mark plays and says what to change. Build it, test it, put it up. He was asked: does the big card help or get in the way in boss fights, is 2.0 hard enough, how do action cards feel. He hasn't answered yet.
-2. Around January 9, 2027 (an estimate), the 14 days with 12 testers should be complete. Google then asks how testers were found, what they did and what they said, about 300 characters each. Write the answers from real feedback only. Until then never pause or replace the closed test, or remove a tester group.
-3. When Mark has Gemini credits again: paintings for Paint shop and Gold ticket (drawn in code now), then Signal, Weighbridge, Lantern, the permits and the action cards (cropped from older pictures). Prompts: `art/PROMPTS-V2.md`. `tools/cards.py` turns them into cards.
-4. Small polish, not asked for: the store screenshots still show 2.0's hand, without the big card (`tools/shots.mjs`); square and diamond fireworks look like white blocks as they open.
+1. Mark plays 2.5 and says what to change. Open questions for him: does the score show feel right, do the two rare cards turn up often enough, is the Runaway boiler too strong, is the climb clear?
+2. Around January 10, 2027 (an estimate: 12 testers were opted in from December 27), the 14 days should be complete. Google then asks how testers were found, what they did and what they said, about 300 characters each. Write the answers from real feedback only. Until then never pause or replace the closed test, or remove a tester group.
+3. Pictures still cropped from older ones: Signal, Lantern, most permits and the action cards. Prompts: `art/PROMPTS-V2.md`.
+4. Not done from 2.5's list: the climb's level beside names on the leaderboard. It needs new Firebase rules, which only Mark can paste.
 
 Nobody has reported heat, battery or frame rate from a long session on a real phone. French and Russian have had no fluent reader: Mark decided not to.
 
@@ -66,6 +66,7 @@ All the browser checks (several minutes; it runs three at a time). They need Pla
 node tests/browser-checks.mjs
 ```
 
+- On a small machine (2 cores, 8 GB) run them one at a time, or pages run out of memory and time out: `LANES=1 node tests/browser-checks.mjs`. A few names at a time is safer still.
 - `finger drag`, `send-off`, `the boss never` and `bosses are` measure time. If one fails while the computer is busy, run it again alone.
 - `pictures: slow` sometimes fails with a 6 second timeout while a page opens. 2.0 does it as often as 2.1 (2 and 3 of 6 tries), so it is the test browser. Run it again.
 - Edit `src/`, build, then commit `index.html`, `sw.js` and `pics/` with it.

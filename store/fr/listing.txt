@@ -44,7 +44,7 @@ Les classements sont facultatifs. Rien n'est envoyé tant que vous n'ajoutez pas
 ALT TEXT FOR THE PICTURES (up to 140 characters each)
 1-bend-the-light: Un plateau de 6 sur 6 au Col gelé. La lumière du train traverse un diviseur et des miroirs vers des caisses, dont certaines gelées.
 2-boss: Le Roi Palette, une caisse couronnée, a condamné une rangée. Une ligne de texte l'annonce avant le tir.
-3-big-score: Un tir vient de marquer des centaines de milliers de points, en chiffres de joyaux devant un éclat de lumière colorée.
+3-big-score: Un seul tir vient de marquer presque sept millions, en chiffres de joyaux devant un éclat de lumière colorée.
 4-map: La carte peinte de la Longue Ligne et ses neuf zones. Les deux suivantes, Forge ardente et Col gelé, montrent la pièce à gagner.
 5-shop: Le magasin : six cartes, chacune avec son prix en pièces. Deux sont dorées et marquées Exclusif.
 6-train: Le train part avec son fret sous les feux d'artifice après une commande réussie.
