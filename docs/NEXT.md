@@ -1,4 +1,4 @@
-# Notes for the next update (planned as 2.6; Mark is still collecting, December 28, 2026)
+# Notes for the next update (planned as 3.0, all in one update; Mark is still collecting, December 28, 2026)
 
 Don't build until he says so.
 
@@ -29,3 +29,5 @@ All nine notes above, as suggested (no restart of a round). Mystery load no long
 
 **10:04 PM: Mark said yes to note 12.** Three boards, the climb level, the honest message. When 2.6 is ready he pastes the new `firebase-rules.json`; the game must keep working before he does (hide what Firebase refuses, and still send the best run without the level).
 13. **The lamp parts as eight pieces of one ornate lamp.** Mark's idea, 10:07 PM, looking at "Take one lamp part along" (he has 7 of 8). A run can give 4 (one a leg) plus the one taken along: 5 at most, so the whole lamp is built across runs. Suggested, not answered: the grid becomes the Great Lamp with eight places that light up; the part taken along glows; in a run the train's headlight shows the parts found so far, "3 of 5"; all eight: a short scene, a medal and a golden headlight, looks only. Not suggested: power for a full lamp, or a limit on parts.
+
+**10:10 PM: Mark wants everything in one update, "v2.7 or v3.0 whatever makes sense".** So 3.0, with the Great Lamp in it. Where this file says 2.6, read 3.0. Needs his paintings: the lamp dark and lit, same drawing. Wait for his word to build.
