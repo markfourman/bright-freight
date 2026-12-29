@@ -41,7 +41,7 @@ const mine = () => B.dataset.screen === "game" && run && !tut ? run.s : null, po
 const starLine = g => { if (!R.shiny(g)) return ""; const n = counts(g) && [[R.gainOf(null, R.base(g))], ...R.extrasOf(mine(), true).map(([k, v]) => [v, k === "polish" ? null : t(k)])]; return `<span class="star">★ ${n ? t("sumLine", n.map(([v, w], i) => i === 0 ? v : w ? `${v} ${w}` : t("sumPolish", v)).join(" + "), num(R.gainOf(mine(), g))) : t("starMore", polishOf()).slice(2)}</span>`; };
 const desc = id => R.shiny(id) ? `${kw(t(R.base(id) + "_d"))} ${starLine(id)}` : kw(t(id + "_d"));
 // The few words on a small card. The numbers are the real ones.
-const brief = g => counts(g) ? t(R.base(g) + "_s").replace(/\d+/, R.gainOf(mine(), g)) : t(R.base(g) + "_s"), briefHtml = g => `${kw(brief(g))}${R.shiny(g) ? counts(g) ? "\u00a0★" : ` <span class="star">${t("starMore", polishOf()).replace(/^(★ \+\d+)(.*)$/, "$1<span class=\"w\">$2</span>")}</span>` : ""}`;
+const brief = g => counts(g) ? t(R.base(g) + "_s").replace(/\d+/, R.gainOf(mine(), g)) : t(R.base(g) + "_s"), briefHtml = g => `${R.shiny(g) && counts(g) ? "★\u00a0" : ""}${kw(brief(g))}${R.shiny(g) && !counts(g) ? ` <span class="star">${t("starMore", polishOf()).replace(/^(★ \+\d+)(.*)$/, "$1<span class=\"w\">$2</span>")}</span>` : ""}`;
 function paintPics(root) {
   paintLamps(root);
   for (const c of root.querySelectorAll("canvas[data-pic]")) {
@@ -483,7 +483,8 @@ function finishShot() { tallyOff(); $("skip").hidden = true; ui.busy = false; ui
   paint(); if (kept.length) view.keepGlow(kept); if (fought) strike(turned); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); praise(); }
 // Medals won by the last shot or run, once everything else has been shown.
 // A page has its heading to itself first: whether the run was won or lost matters more than a medal.
-function praise() { const m = ui.won; ui.won = null; if (!m?.length) return; if (dlg.open && !quick()) setTimeout(() => cheer(m), 2400); else cheer(m); }
+function praise() { const m = ui.won; ui.won = null; if (!m?.length) return; if (dlg.open && !quick()) setTimeout(() => { if (dlg.open) cheer(m); else ui.won = [...m, ...(ui.won || [])]; }, 2400);   // gone already: it waits for the next page
+  else cheer(m); }
 function cheer(m) { toast(t("medalNew", t("md_" + m[0]) + (m.length > 1 ? ` (+${m.length - 1})` : ""))); snd.play("medal"); buzz([20, 30, 60]); }
 function award(w, e) { const m = medalsFor(w, e).sort((a, b) => (b === "final") - (a === "final")); if (!m.length) return; w.medals.push(...m); (run.medals ||= []).push(...m); ui.won = [...(ui.won || []), ...m]; }
 // The album remembers everyone who was met.
