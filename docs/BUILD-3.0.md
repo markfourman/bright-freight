@@ -14,7 +14,7 @@ Commit after each step, with the tests green.
 4. **Clearer play:** squares light up for the picked card; the shot record on the health bar; Undo that explains itself, and holding it; the Workshop with "Your deck"; boss and area dangers together; the Cross-dock link.
 5. **Feel:** slow motion only within 5% of the target or for huge shots, two or three times a run (count it); jewel digits coloured by place; "Jackpot!".
 6. **The Great Lamp**, then **the train**, then **the ending**, then **the endless ride's look**.
-7. **Leaderboards:** best runs with climb level, best shot today, Daily run. New `firebase-rules.json` (level, daily shots, orders to 15 and beyond for endless, if it gets a board). Mark pastes it. Before he does, the game must work and still send best runs.
+7. **Leaderboards:** best runs with climb level, best shot today, Daily run. The new `firebase-rules.json` is **already written and tested** (December 29); Mark pastes it while you build, so send exactly what it accepts (below) and don't change it without telling him, or he has to paste again. The game must also work if it isn't pasted yet: hide what Firebase refuses, and send the best run without the level.
 8. All tests, 18 full runs, store pictures and texts, `docs/V3.0.md`, `docs/HANDOFF.md`, `CLAUDE.md`. Then the website and the closed test (`docs/PLAY-STORE.md`, "Putting an update in by script").
 
 ## Pictures
@@ -37,9 +37,23 @@ The engine on the board (`headlight` from above) stays drawn in code, but should
 
 Spares worth remembering: seven more area backgrounds (`b-area-*`), a brass ticket, a whistle and a signal lantern.
 
+## What the new Firebase rules accept
+
+All under `boards/v17/`. `n` name, `s` score, `t` server time, all whole numbers. Nothing else is accepted. 2.5.1 keeps working with these rules.
+
+| Path | Fields |
+|---|---|
+| `best/<player>` | `n s o t`, and `l` if wanted: `o` orders 0 to 15, `l` climb level 0 to 6 |
+| `daily/<day % 7>/<player>` | `n s o r t`, and `l` if wanted: `r` = day * 1,000,000,000 + `s` |
+| `shot/<day % 7>/<player>` | `n s r t`, and `l` if wanted: today's best shot, `r` as above |
+| `far/<player>` | `n s o r t`: the endless ride, if it gets a board. `o` orders 1 to 9,999, `r` = `o` * 1,000,000,000 + `s` |
+| `proof/<board>/<player>` | `d m s p t`; the board is `best`, `far`, `0` to `6`, or `shot0` to `shot6`. `m` up to 30,000 characters |
+
+Order `best` by `s` and the others by `r`. "Take me off" must clear all of them.
+
 ## Decisions for the builder
 
-- **Endless ride:** opens after the level 6 win. Targets keep growing until a loss; areas and bosses come round again. Show how far the player got, keep a best. It must stay off the "best runs" board, or it would bury every normal run. A board of its own is optional.
+- **Endless ride:** opens after the level 6 win. Targets keep growing until a loss; areas and bosses come round again. Show how far the player got, keep a best. It must stay off the "best runs" board, or it would bury every normal run. A board of its own (`far`) is optional; the rules already allow it.
 - **Distance:** the last item on `TRACK` (2,650 km) should open at about the time a good player finishes the climb. Mark finished with 1,570 km after 18 runs and 8 wins.
 - **"Take it off"** must not be the tap that turns a mirror. Suggested: a small button beside the hint line after tapping an old piece.
 - **Hand limit** when a twin comes to a full hand.
