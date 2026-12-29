@@ -4,3 +4,4 @@ Don't build until he says so.
 
 1. **Workshop shows too much.** Show only glass that can still be polished, with a "Your deck" button for the full list. Bug: an action card can be picked there and "Polish it" lights up but does nothing (`workSheet` in `src/main.js` only skips `R.shiny`; it must skip `isAction` too). Check what happens when nothing is left to polish.
 2. **Zoom and slow motion come too often.** His words: "the zoom and slo mo frequency is a bit too high, to increase the threshhold for when it occurs". Whatever is chosen must still not give the result away.
+   Agreed December 28: no slow motion just for being the last shot (silence and heartbeat stay); close calls only within about 5%, above or below; huge shots keep it with a higher bar. His words: "Reward good placement or good luck or unfortunate luck". Count how often it happens with the computer players, before and after; aim for two or three times a run.
