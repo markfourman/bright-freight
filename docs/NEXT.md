@@ -1,4 +1,4 @@
-# Notes for the next update (Mark is still collecting, December 28, 2026)
+# Notes for the next update (planned as 2.6; Mark is still collecting, December 28, 2026)
 
 Don't build until he says so.
 
@@ -16,3 +16,7 @@ Don't build until he says so.
    Mark confirmed he had used Mystery load ("that's my bad"). Leaving Express and Flare out of its choices: suggested, he hasn't answered.
 8. **Shot record.** His idea: tap the health bar to see each shot's damage, "and maybe the glass and tiles involved". Suggested: one row a shot with cargo × multiplier = total; tap a row for what each piece added, with a reason where one added nothing. This order only. `simulate` already gives the events, and a replay can rebuild older shots. Only fired shots, never a forecast (1.5 rule).
 9. **Key words in colour on cards and permits.** His idea, like Slay the Spire and Hearthstone, but "stay approachable": no invented words. Suggested: few colours, always the same meaning, matching the score show: multiplier, cargo/points, coins, and limits or warnings ("adds no multiplier"). Bold as well as colour (colour-blind players, contrast check), same in French and Russian.
+
+## Agreed by Mark, December 28, 9:36 PM: "I agree to all fixes so far"
+
+All nine notes above, as suggested (no restart of a round). Mystery load no longer offers glass whose only job is multiplier, with a short line at the top of the chooser saying why (his idea). Twins and the shorter Mystery list change the rules: RULES_VERSION 17, new boards, balance check. Still: don't build until he says so.
