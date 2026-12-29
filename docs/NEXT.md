@@ -21,3 +21,5 @@ Don't build until he says so.
 
 All nine notes above, as suggested (no restart of a round). Mystery load no longer offers glass whose only job is multiplier, with a short line at the top of the chooser saying why (his idea). Twins and the shorter Mystery list change the rules: RULES_VERSION 17, new boards, balance check. Still: don't build until he says so.
 10. **"+3" on a polished Express, which gives +7.** Seen at 9:38 PM when he asked whether polished glass may replace the same piece unpolished (it may: `covers`). Suggested, not answered: tiles show the real number (+7, Flare +12).
+    He asked again that Mystery glass must not say "+3" when it gives +0 (note 7).
+11. **Break glass?** His idea, for a piece stuck in the wrong place. Any different glass may already go on top of old glass (`covers`), but he didn't know that. Not decided. Suggested: say "Tap a square, even one with old glass" when a card is picked, by lighting up the squares it can go on; and a way to clear one old piece from the board without a card, for free but with the piece back in the deck. A rule change, so if wanted it belongs in 2.6.
