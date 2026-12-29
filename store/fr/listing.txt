@@ -4,7 +4,7 @@ Bright Freight: Beam Roguelite
 SHORT DESCRIPTION (79 of 80)
 Un roguelite de lumière : déviez le phare d'un train, rallumez la Longue Ligne.
 
-FULL DESCRIPTION (2662 of 4,000)
+FULL DESCRIPTION (2849 of 4,000)
 La Grande Lampe s'est éteinte, et toute la Longue Ligne avec elle. Un seul train a encore son phare. Le vôtre.
 
 Posez du verre sur le plateau. Tournez-le. Tirez. La lumière file dans les miroirs, les lentilles et les prismes, et chaque caisse touchée rapporte. Atteignez l'objectif en trois tirs, et votre train repart sous les feux d'artifice.
@@ -20,14 +20,15 @@ AU PROGRAMME
 • Des parties de quinze commandes à travers cinq zones sur neuf, chacune avec son danger : aiguillages, marée, chutes de pierres, troncs creux et plus
 • Onze boss qui se fâchent à mi-vie, et deviennent amis une fois battus
 • Huit bêtes qui bloquent la voie
-• Un album de tous ceux que vous battez, et 18 médailles à gagner
+• Un album de tous ceux que vous battez, et 20 médailles à gagner
 • Des cartes peintes, dont six cartes d’action qui agissent tout de suite : charger une caisse, ajouter du charbon, retourner le train
 • 18 sortes de verre à réunir et à polir, et 23 permis qui changent les règles, avec six cartes exclusives pour qui sait économiser
-• Huit pièces de lampe à gagner contre les boss : votre route décide lesquelles
+• La Grande Lampe : gagnez ses huit pièces contre les boss, emportez-en une à chaque partie et voyez-la s'allumer peu à peu
 • Six locomotives, chacune avec ses verres de départ
 • 47 airs originaux, du swing endiablé des années 1930 aux ballades de vieille radio, mélangés autrement à chaque partie
 • Chaque commande livrée débloque peu à peu du nouveau, même dans une partie perdue
 • L’ascension : six niveaux plus durs après avoir battu le Directeur, et la vraie fin au sommet
+• Un Trajet sans fin au-delà de la dernière gare, aux objectifs toujours plus hauts
 • Un trajet Détente : des objectifs plus bas, la même histoire et la même fin
 • Une partie du jour identique pour tous, et des codes de défi pour vos amis
 • Un court tutoriel qui montre chaque geste
@@ -39,7 +40,7 @@ CONFORTABLE
 • Français, anglais et russe
 • Sans pub, sans achat et sans compte
 
-Les classements sont facultatifs. Rien n'est envoyé tant que vous n'ajoutez pas vos scores.
+Les classements (meilleures parties, meilleur tir du jour, Partie du jour) sont facultatifs. Rien n'est envoyé tant que vous n'ajoutez pas vos scores.
 
 ALT TEXT FOR THE PICTURES (up to 140 characters each)
 1-bend-the-light: Un plateau de 6 sur 6 au Col gelé. La lumière du train traverse un diviseur et des miroirs vers des caisses, dont certaines gelées.
@@ -47,7 +48,7 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 3-big-score: Un seul tir vient de marquer presque sept millions, en chiffres de joyaux devant un éclat de lumière colorée.
 4-map: La carte peinte de la Longue Ligne et ses neuf zones. Les deux suivantes, Forge ardente et Col gelé, montrent la pièce à gagner.
 5-shop: Le magasin : six cartes, chacune avec son prix en pièces. Deux sont dorées et marquées Exclusif.
-6-train: Le train part avec son fret sous les feux d'artifice après une commande réussie.
+6-train: Un train à vapeur bleu et rouge part avec son fret sur des wagons peints, sous les feux d'artifice.
 7-angry-boss: Cerbère, une locomotive à trois têtes aux yeux brillants, au-dessus d'un plateau aux cases brûlantes.
-8-the-climb: L’ascension : un chemin de fer de montagne, un arrêt par niveau, certains gagnés, d'autres fermés, et un phare au sommet.
+8-great-lamp: La Grande Lampe, ronde et en laiton, avec huit ornements. Six sont allumés, et l'un est choisi pour la partie.
 play-banner: Une locomotive bleue et rouge lance un puissant rayon de lumière près du nom du jeu.

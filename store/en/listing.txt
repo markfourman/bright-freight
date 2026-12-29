@@ -4,7 +4,7 @@ Bright Freight: Beam Roguelite
 SHORT DESCRIPTION (78 of 80)
 A light puzzle roguelite. Bend a train's headlight and win back the Long Line.
 
-FULL DESCRIPTION (2462 of 4,000)
+FULL DESCRIPTION (2640 of 4,000)
 The Great Lamp has gone dark, and the whole Long Line with it. One train still has its headlight. Yours.
 
 Place glass on the board. Turn it. Fire. The light bends through mirrors, lenses and prisms, and every crate it touches pays. Beat the target in three shots and your train rolls out under the fireworks.
@@ -21,13 +21,14 @@ WHAT'S INSIDE
 • Runs of fifteen orders through five of nine areas, each with its own danger: turning points, rising tide, falling rocks, hollow logs and more
 • Eleven bosses who get angry at half health, and make friends when you beat them
 • Eight beasts that block the track, from the Ticket Griffin to the Iron Bison
-• An album of everyone you beat, and 18 medals to earn
+• An album of everyone you beat, and 20 medals to earn
 • 18 kinds of glass to collect and polish, and 23 permits that bend the rules, with six exclusive cards worth saving for
-• Eight lamp parts to win from bosses: the route you choose decides which
+• The Great Lamp: win its eight parts from the bosses, take one along on each run, and see it light up piece by piece
 • Six engines, each with its own starting glass
 • 47 original tunes, from hot 1930s swing to slow old radio ballads, mixed afresh for every run
 • Every order shipped counts towards something new, even in a run you lose
 • The climb: six harder levels once you beat the Director, and the real ending at the top
+• An Endless ride past the last station, with targets that keep growing
 • A Relaxed ride with lower targets and the same story and ending
 • A daily run that is the same for everyone, and challenge codes for friends
 • A short tutorial that shows you each step
@@ -39,7 +40,7 @@ MADE TO BE COMFORTABLE
 • English, French and Russian
 • No ads, no purchases and no account
 
-Leaderboards are optional. Nothing is sent until you choose to add your scores.
+Leaderboards for the best runs, the best shot of the day and the Daily run are optional. Nothing is sent until you choose to add your scores.
 
 ALT TEXT FOR THE PICTURES (up to 140 characters each)
 1-bend-the-light: A 6 by 6 board in the Frozen Pass. A train's light runs through a splitter and mirrors towards numbered crates, some in ice.
@@ -47,8 +48,8 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 3-big-score: One shot has just scored almost seven million, in jewelled digits in front of a burst of coloured light.
 4-map: The painted map of the Long Line with its nine areas. The next two, Ember Forge and Frozen Pass, show the lamp part each gives.
 5-shop: The Company Store: six cards, each with its price in coins. Two are gold and marked Exclusive.
-6-train: The train leaves with its cargo under fireworks after an order is beaten.
+6-train: A blue and red steam train leaves with its cargo on painted wagons, under fireworks.
 7-angry-boss: Triple-Engine Cerberus, a three-headed engine with glowing eyes, over a board with hot squares and a hand of painted cards.
-8-the-climb: The climb: a mountain railway with a stop for each harder level, some beaten, some locked, and a lighthouse at the top.
+8-great-lamp: The Great Lamp, a round brass lamp with eight ornaments. Six of them are lit, and one is picked for the next run.
 play-banner: A blue and red steam engine fires a bright beam of light past the game's name.
 icon: The front of a blue and red steam engine firing a bright beam of light.

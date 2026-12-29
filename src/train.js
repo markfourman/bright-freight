@@ -1,10 +1,12 @@
-// The train, after the one on the cover: teal boiler, red cab roof and cowcatcher, brass bands, a goggled driver with a lantern.
+// The train, after the one on the cover: blue boiler, red cab roof and cowcatcher, brass bands, a goggled driver with a lantern.
 // It is built from separate parts, each with its own size and place. To swap one for a painted picture, import the picture and put it in PAINTED under
 // the part's name: it is drawn in the same box, and everything else stays as it is. The pictures should have a see-through background.
 import { rr, INK } from "./draw.js"; import { pic } from "./pics.js";
+import engineArt from "./art/v3/train-engine.webp"; import wagonArt from "./art/v3/train-wagon.webp"; import cabooseArt from "./art/v3/train-caboose.webp"; import trackArt from "./art/v3/train-track.webp";
+export const trainPics = [engineArt, wagonArt, cabooseArt, trackArt];
 export const PAINTED = {};   // for example { boiler: boilerPic }
 const TAU = Math.PI * 2;
-const TEAL = ["#8fe0da", "#3f9da4", "#1f6470", "#143f4c"], RED = ["#f0906a", "#c4502f", "#8a3021", "#571d18"], BRASS = ["#fff0b8", "#eab64a", "#a96c22", "#6b3f14"], STEEL = ["#a9b4c4", "#5b6678", "#333b4a", "#1c212c"], WOOD = ["#d9a062", "#a9713a", "#7c4c26", "#4f2e18"];
+const TEAL = ["#9bd0ee", "#3f86b4", "#235b80", "#163a55"], RED = ["#f0906a", "#c4502f", "#8a3021", "#571d18"], BRASS = ["#fff0b8", "#eab64a", "#a96c22", "#6b3f14"], STEEL = ["#a9b4c4", "#5b6678", "#333b4a", "#1c212c"], WOOD = ["#d9a062", "#a9713a", "#7c4c26", "#4f2e18"];
 const down = (x, y0, y1, c, at = [0.05, 0.36, 0.78, 1]) => { const g = x.createLinearGradient(0, y0, 0, y1); c.forEach((q, i) => g.addColorStop(at[i], q)); return g; };
 // A tube lit from above, with a little light coming back from the ground.
 const tube = (x, y0, y1, c) => { const g = x.createLinearGradient(0, y0, 0, y1); [[0, c[1]], [0.16, c[0]], [0.3, c[1]], [0.66, c[2]], [0.88, c[3]], [1, c[2]]].forEach(([p, q]) => g.addColorStop(p, q)); return g; };
@@ -98,9 +100,9 @@ export function wagonTop(x, X, Y, S, up) {
 export function wagon(x, spin, dip = 0) { size(x); for (const X of [-134, -104, -62, -32]) wheel(x, X, 12, spin * R / 12); x.save(); x.translate(0, dip); part(x, "coupling"); part(x, "wagon"); x.restore(); }
 
 // The headlight's beam, with dust in it. t: seconds. on: 0 to 1.
-export function beam(x, t, on = 1, len = 520, still = false) {
-  x.save(); x.globalCompositeOperation = "lighter"; const X = -18, Y = -164, ray = (up, low, a) => { const g = x.createLinearGradient(X, 0, X + len, 0); g.addColorStop(0, `rgba(255,240,180,${a * on})`); g.addColorStop(0.35, `rgba(255,222,140,${a * 0.5 * on})`); g.addColorStop(1, "rgba(255,210,120,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(X, Y - 14); x.lineTo(X + len, Y + up); x.lineTo(X + len, Y + low); x.lineTo(X, Y + 14); x.closePath(); x.fill(); };
-  for (let i = 0; i < 9; i++) ray(-128 + i * 16, 178 - i * 11, 0.075 + i * 0.012); { const g = x.createRadialGradient(X, Y, 0, X, Y, 62); g.addColorStop(0, `rgba(255,250,220,${0.95 * on})`); g.addColorStop(0.3, `rgba(255,226,140,${0.5 * on})`); g.addColorStop(1, "rgba(255,200,100,0)"); x.fillStyle = g; x.fillRect(X - 62, Y - 62, 124, 124); const l = x.createRadialGradient(-6, -50, 0, -6, -50, 26); l.addColorStop(0, `rgba(255,246,200,${0.7 * on})`); l.addColorStop(1, "rgba(255,200,100,0)"); x.fillStyle = l; x.fillRect(-32, -76, 52, 52); }
+export function beam(x, t, on = 1, len = 520, still = false, at = null) {
+  x.save(); x.globalCompositeOperation = "lighter"; const [X, Y] = at || [-18, -164], ray = (up, low, a) => { const g = x.createLinearGradient(X, 0, X + len, 0); g.addColorStop(0, `rgba(255,240,180,${a * on})`); g.addColorStop(0.35, `rgba(255,222,140,${a * 0.5 * on})`); g.addColorStop(1, "rgba(255,210,120,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(X, Y - 14); x.lineTo(X + len, Y + up); x.lineTo(X + len, Y + low); x.lineTo(X, Y + 14); x.closePath(); x.fill(); };
+  for (let i = 0; i < 9; i++) ray(-128 + i * 16, 178 - i * 11, 0.075 + i * 0.012); { const g = x.createRadialGradient(X, Y, 0, X, Y, 62); g.addColorStop(0, `rgba(255,250,220,${0.95 * on})`); g.addColorStop(0.3, `rgba(255,226,140,${0.5 * on})`); g.addColorStop(1, "rgba(255,200,100,0)"); x.fillStyle = g; x.fillRect(X - 62, Y - 62, 124, 124); if (!at) { const l = x.createRadialGradient(-6, -50, 0, -6, -50, 26); l.addColorStop(0, `rgba(255,246,200,${0.7 * on})`); l.addColorStop(1, "rgba(255,200,100,0)"); x.fillStyle = l; x.fillRect(-32, -76, 52, 52); } }
   // where it falls on the rails
   x.save(); x.translate(len * 0.5, 0); x.scale(1, 0.09); const p = x.createRadialGradient(0, 0, 0, 0, 0, len * 0.44); p.addColorStop(0, `rgba(255,226,140,${0.5 * on})`); p.addColorStop(1, "rgba(255,226,140,0)"); x.fillStyle = p; x.beginPath(); x.arc(0, 0, len * 0.44, 0, TAU); x.fill(); x.restore();
   for (let i = 0; i < 22; i++) { const f = ((i * 0.618 + (still ? 0 : t * (0.05 + i % 5 * 0.012))) % 1), h = ((i * 0.7548 + 0.13) % 1 - 0.36) * 250 * f; x.fillStyle = `rgba(255,244,200,${0.55 * on * (1 - f)})`; x.beginPath(); x.arc(X + 20 + f * len * 0.9, Y + h + 30 * f, 1.4 + i % 3 * 0.5, 0, TAU); x.fill(); } x.restore();
@@ -119,8 +121,35 @@ const top = (x, short) => {   // 100 to a square, facing right, nose at 0,0. The
   bar(-76, -26, 46, 52, 6, STEEL, 6); bar(-37, -28, 9, 56, 3, BRASS, 5); dot(x, -57, 0, 16, INK); dot(x, -57, 0, 13, "#eab64a"); dot(x, -57, 0, 9.5, "#4b5566"); dot(x, -57, 0, 6.5, "#07090e");
   poly(x, [-30, -35, -14, -29, 1, 0, -14, 29, -30, 35]); shape(x, tube(x, -35, 35, RED), 7); x.strokeStyle = "#571d18"; x.lineWidth = 3; for (const k of [-22, -11, 11, 22]) { x.beginPath(); x.moveTo(-28, k * 1.15); x.lineTo(-12, k * 0.75); x.stroke(); } dot(x, -20, 0, 17.5, INK); dot(x, -20, 0, 15, "#eab64a");
 };
-export function locoTop(x, X, Y, S, d, on = 1, short = false) {
+export function locoTop(x, X, Y, S, d, on = 1, short = false, gold = false) {
   const m = x.getTransform(), k = Math.max(0.2, Math.round(Math.hypot(m.a, m.b) * S / 100 * 16) / 16), key = `t${k}${short}`; if (!made.has(key)) for (const q of made.keys()) if (q[0] === "t" && !q.startsWith("t" + k)) made.delete(q);
   const c = cut(key, 350, 100, k, q => { q.translate(342, 50); top(q, short); }), u = S / 100; x.save(); x.translate(X, Y); x.rotate(d * Math.PI / 2); if (Math.abs(d) === 2) x.scale(1, -1); x.scale(u, u); x.drawImage(c, -342, -50, 350, 100);
-  const l = x.createRadialGradient(-20, 0, 1, -20, 0, 13); l.addColorStop(0, "#fffdf0"); l.addColorStop(0.55, `rgba(255,226,140,${0.55 + 0.45 * on})`); l.addColorStop(1, "#d9902f"); dot(x, -20, 0, 12, l); x.restore();
+  const l = x.createRadialGradient(-20, 0, 1, -20, 0, 13); l.addColorStop(0, "#fffdf0"); l.addColorStop(0.55, `rgba(255,226,140,${0.55 + 0.45 * on})`); l.addColorStop(1, "#d9902f"); dot(x, -20, 0, 12, l); if (gold) { x.lineWidth = 4.5; x.strokeStyle = "#ffcf3f"; x.beginPath(); x.arc(-20, 0, 17, 0, TAU); x.stroke(); for (let k = 0; k < 8; k++) { const q = k * TAU / 8 - Math.PI / 2; dot(x, -20 + Math.cos(q) * 17, Math.sin(q) * 17, 3.6, INK); dot(x, -20 + Math.cos(q) * 17, Math.sin(q) * 17, 2.7, GEMS[k]); } } x.restore();
 }
+
+/* ---------- The painted train of the send-off ---------- */
+// Sizes in the same units as above, with the rail at y = 0. LONG: the engine with its tender. CAR: a wagon or the caboose, and the gap to the next one. DECK: how high a wagon's floor is.
+export const LONG = 360, CAR = 232, DECK = 47;
+export const painted = () => trainPics.map(pic).every(Boolean);
+const E = LONG / 720, C = 228 / 560, SINK = 3;   // SINK: the wheels stand a little into the rail
+const wheelAt = (x, im, k, X, cx, cy, r, spin) => { x.save(); x.translate(X + cx * k, SINK - (im.height - cy) * k); x.rotate(spin); x.beginPath(); x.arc(0, 0, r * k, 0, TAU); x.clip(); x.drawImage(im, (-cx) * k, (-cy) * k, im.width * k, im.height * k); x.restore(); };
+const GEMS = ["#ff4d6a", "#4a7bff", "#38d66b", "#f4fbff", "#b45cff", "#ffd23c", "#ff9a2e", "#4fe3e0"];
+// The engine, its nose at x = 0. bob: how much the body rocks. parts: how many lamp parts are on the train, shown as gems round its headlight. gold: the Great Lamp is whole. shine: how brightly the fireworks light it.
+export function engineP(x, spin, wave, bob, { parts = 0, gold = false, shine = 0, still = false } = {}) {
+  const im = pic(engineArt), X = -LONG, H = im.height * E, Y = SINK - H; x.drawImage(im, X, Y + bob, LONG, H); for (const [cx, cy, r] of [[525, 305, 23], [627, 305, 23]]) wheelAt(x, im, E, X, cx, cy, r, spin * 1.9);
+  // the driver at his window, waving his lantern
+  x.save(); x.translate(X, Y + bob); x.scale(E, E); x.save(); rr(x, 161, 92, 36, 53, 6); x.clip(); x.fillStyle = "#ffd98a"; x.fillRect(158, 90, 44, 58); x.translate(150, 84); x.scale(1.06, 1.06); PARTS.driver.draw(x); x.restore();
+  const a = still ? -0.2 : Math.sin(wave * 9) * 0.3 - 0.1; x.save(); x.translate(166, 136); x.rotate(a); x.scale(1.15, 1.15); x.translate(-PARTS.arm.px, -PARTS.arm.py); PARTS.arm.draw(x); x.translate(4, 10); x.rotate(-a * 0.6); PARTS.lantern.draw(x); x.restore(); x.restore();
+  // the headlight, with a gem for each lamp part on board
+  const [hx, hy] = lampAt(bob); if (gold) { x.save(); x.globalCompositeOperation = "lighter"; const g = x.createRadialGradient(hx, hy, 0, hx, hy, 46); g.addColorStop(0, "rgba(255,214,90,.95)"); g.addColorStop(0.4, "rgba(255,180,40,.45)"); g.addColorStop(1, "rgba(255,160,20,0)"); x.fillStyle = g; x.fillRect(hx - 46, hy - 46, 92, 92); x.restore(); dot(x, hx - 7, hy, 13, INK); dot(x, hx - 7, hy, 11, "#ffcf3f"); dot(x, hx - 7, hy, 7.5, "#fff8d8"); }
+  for (let i = 0; i < Math.min(8, parts); i++) { const q = -Math.PI * 0.98 + i * Math.PI * 0.98 / 7, gx = hx - 8 + Math.cos(q) * 22, gy = hy + 1 + Math.sin(q) * 21; dot(x, gx, gy, 5, INK); dot(x, gx, gy, 3.8, "#eab64a"); dot(x, gx, gy, 2.7, GEMS[i]); dot(x, gx - 0.8, gy - 0.9, 0.9, "#fff"); }
+  if (shine > 0.01) { x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = Math.min(0.5, shine); x.drawImage(im, X, Y + bob, LONG, H); x.restore(); }
+}
+export const lampAt = (bob = 0) => [(617 - 720) * E, SINK - (331 - 57) * E + bob];
+// A wagon or the caboose, its front end at x = 0. dip: how far cargo that has just landed presses it down.
+export function carP(x, kind, spin, dip, shine = 0) {
+  const im = pic(kind === "caboose" ? cabooseArt : wagonArt), w = im.width * C, h = im.height * C; x.drawImage(im, -w, SINK - h, w, h); if (kind !== "caboose") { if (dip) x.drawImage(im, 0, 0, im.width, 54, -w, SINK - h + dip, w, 54 * C); for (const cx of [91, 183, 376, 468]) wheelAt(x, im, C, -w, cx, 98, 25, spin * 2.1); }
+  if (shine > 0.01) { x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = Math.min(0.5, shine); x.drawImage(im, -w, SINK - h, w, h); x.restore(); }
+}
+// The track, from the left edge to the right one. U: pixels to a unit. y: the top of the rail.
+export function trackP(x, W, y, U) { const im = pic(trackArt), w = 470 * U, h = im.height / im.width * w; for (let a = 0; a < W; a += w - 0.5) x.drawImage(im, a, y - 1, w, h); return h; }

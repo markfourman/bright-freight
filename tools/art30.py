@@ -16,15 +16,17 @@ def noline(im):   # takes away the thin ground line some paintings have under th
         ys = np.where(al[low - 30:low + 1, x])[0]
         if len(ys) and len(ys) <= 7 and ys[-1] >= 22: a[low - 30 + ys[0] - 2:low + 2, x, 3] = 0
     return Image.fromarray(a, "RGBA")
+def clean(im):   # the train has no purple of its own, so whatever is still purple is background seen through railings and spokes
+    a = np.asarray(im).astype(float).copy(); m = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]; lum = a[..., :3].max(-1); hole = (m > 26) & (np.abs(a[..., 0] - a[..., 2]) < 90) & (a[..., 2] > a[..., 1] * 1.35); a[..., 3] = np.where(hole, 0, a[..., 3]); return Image.fromarray(a.astype("uint8"), "RGBA")
 crop = lambda im: im.crop(im.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox())
 def save(im, n, w): im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); im.save(OUT + n + ".webp", quality=86, method=6); print(n, im.size, os.path.getsize(OUT + n + ".webp") // 1024, "KB")
 
 # The two lamps share one frame, so a part lights up by drawing its circle from the lit one over the dark one.
 lit, dark = key(read("lamp-lit")), key(read("lamp-dark"))
 for im, n in ((lit, "lamp-lit"), (dark, "lamp-dark")): save(im, n, 640)
-save(crop(key(read("train-engine"))), "train-engine", 720)
-save(crop(noline(key(read("train-wagon")))), "train-wagon", 560)
-save(crop(noline(key(read("train-caboose")))), "train-caboose", 560)
+save(crop(clean(key(read("train-engine")))), "train-engine", 720)
+save(crop(noline(clean(key(read("train-wagon"))))), "train-wagon", 560)
+save(crop(noline(clean(key(read("train-caboose"))))), "train-caboose", 560)
 t = crop(key(read("train-track"))); a = np.asarray(t.convert("RGB")).astype(float)   # cut where left and right match best, so it repeats
 _, l, r = min((abs(a[:, l:l + 12] - a[:, r:r + 12]).mean(), l, r) for l in range(0, 130, 2) for r in range(t.width - 220, t.width - 12, 2)); save(t.crop((l, 0, r, t.height)), "train-track", 720)
 for n in ("medal-lamp", "medal-endless"): save(crop(key(read(n))), n, 260)
