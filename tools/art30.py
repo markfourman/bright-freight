@@ -1,0 +1,31 @@
+# Makes the pictures of 3.0 from the paintings in art/v3/: python3 tools/art30.py [folder]. They go to src/art/v3/ unless a folder is given.
+# The magenta behind a cut-out becomes see-through. See docs/BUILD-3.0.md for how each one is used.
+import os, sys
+import numpy as np
+from PIL import Image, ImageFilter
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); IN = R + "/art/v3/"; OUT = (sys.argv[1] if len(sys.argv) > 1 else R + "/src/art/v3").rstrip("/") + "/"; os.makedirs(OUT, exist_ok=True)
+read = lambda n: Image.open(IN + n + ".webp").convert("RGB")
+def key(im):
+    a = np.asarray(im).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]; m = np.clip((np.minimum(r, b) - g) / 255, 0, 1); al = 1 - np.clip((m - .12) / .55, 0, 1)
+    seed = np.asarray(Image.fromarray(((m > .6) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(7))) > 0; al = np.where(seed, al, 1)   # a gem is never background
+    edge = (al < .995) & (al > .02); col = (a - (1 - al[..., None]) * np.array([255, 0, 255])) / np.maximum(al, .02)[..., None]; o = a.copy(); o[edge] = np.clip(col[edge], 0, 255); near = np.asarray(Image.fromarray(((al < .5) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(9))) > 0; lim = o[..., 1] * 1.25 + 20; e = (m > .05) & near   # only beside the background, or purple gems turn blue
+    o[..., 2] = np.where(e, np.minimum(o[..., 2], lim), o[..., 2]); o[..., 0] = np.where(e, np.minimum(o[..., 0], lim * 1.6), o[..., 0]); return Image.fromarray(np.dstack([np.clip(o, 0, 255), al * 255]).astype("uint8"), "RGBA")
+def noline(im):   # takes away the thin ground line some paintings have under the wheels
+    a = np.asarray(im).copy(); al = a[..., 3] > 90; h = al.shape[0]; rows = np.where(al.any(1))[0]; low = rows[-1]
+    for x in range(al.shape[1]):
+        ys = np.where(al[low - 30:low + 1, x])[0]
+        if len(ys) and len(ys) <= 7 and ys[-1] >= 22: a[low - 30 + ys[0] - 2:low + 2, x, 3] = 0
+    return Image.fromarray(a, "RGBA")
+crop = lambda im: im.crop(im.getchannel("A").point(lambda v: 255 if v > 60 else 0).getbbox())
+def save(im, n, w): im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS); im.save(OUT + n + ".webp", quality=86, method=6); print(n, im.size, os.path.getsize(OUT + n + ".webp") // 1024, "KB")
+
+# The two lamps share one frame, so a part lights up by drawing its circle from the lit one over the dark one.
+lit, dark = key(read("lamp-lit")), key(read("lamp-dark"))
+for im, n in ((lit, "lamp-lit"), (dark, "lamp-dark")): save(im, n, 640)
+save(crop(key(read("train-engine"))), "train-engine", 720)
+save(crop(noline(key(read("train-wagon")))), "train-wagon", 560)
+save(crop(noline(key(read("train-caboose")))), "train-caboose", 560)
+t = crop(key(read("train-track"))); a = np.asarray(t.convert("RGB")).astype(float)   # cut where left and right match best, so it repeats
+_, l, r = min((abs(a[:, l:l + 12] - a[:, r:r + 12]).mean(), l, r) for l in range(0, 130, 2) for r in range(t.width - 220, t.width - 12, 2)); save(t.crop((l, 0, r, t.height)), "train-track", 720)
+for n in ("medal-lamp", "medal-endless"): save(crop(key(read(n))), n, 260)
+for n in ("ending-lamp-room", "ending-line-wakes", "area-endless"): im = read(n).convert("RGB"); save(im, n, 768)

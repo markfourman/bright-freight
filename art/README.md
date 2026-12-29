@@ -40,3 +40,7 @@ For Gemini. Upright, 9:16, at the largest size offered. Attach `area-night-yard`
 ## Version 2.5
 
 `v2.5/` holds Mark's picks from December 28, 2026, and `v2.5/spare/` the rest. `tools/art25.py` makes the game's copies: `python3 tools/art25.py`. The two sets of numbers go into the exact places of `digits.webp`, so all three fit the same style rules.
+
+## Version 3.0
+
+`v3/` holds the picks from Mark's three Gemini zips of December 29, 2026 (a: pictures-3.0, b: railway-lighthouse-artwork-pack, c: roguelike-3.0-artwork-all-versions), and `v3/spare/` the rest. `tools/art30.py` makes the game's copies. `docs/BUILD-3.0.md` says what each is for.
