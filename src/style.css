@@ -483,3 +483,4 @@ b.k.k.k.k,#desc b.k.k,#tell b.k.k,#step b.k.k{font:inherit;font-weight:900;displ
 @media (orientation:portrait) and (max-height:700px){.good small .star{display:inline}.shop #desc{line-height:1.12}}
 .ahead .rule[hidden]{display:none}
 @media (orientation:landscape) and (max-height:430px){.work #sb .pool{grid-area:1/1/3/2}.work #sb>.btn{grid-area:1/2/2/3;min-height:2.3rem}.work #sb #desc{grid-area:2/2/3/3;align-self:start}}
+.areabox .view.mini{background-position:50% 12%}.gain .lampline{width:100%;flex-direction:row;padding:.2rem .7rem}.gain .lampline.lampline canvas{width:3.4rem;height:3.4rem}@media (orientation:portrait) and (max-height:900px){.freed .shine{height:6.2rem}.freed .gain .shine canvas{width:5.2rem;height:5.2rem}}@media (orientation:landscape) and (max-height:560px){.gain .lampline.lampline canvas{width:2.6rem;height:2.6rem}}

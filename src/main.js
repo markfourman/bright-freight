@@ -510,7 +510,7 @@ function story(list, done) {
 }
 const opening = done => story(OPENING, done);
 // The real ending, with everything it needs from here.
-function ending(run, done) { if (quick()) return done(); lastShot(false); foeSync(); snd.tune("pass1"); snd.music(true); const kit = { sheet, snd, face, still: set.still, medal: pic("medal", "final"), shown: e => { paintPics(e); fit(e); foeSync(); }, close: () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); } }; finale(kit, world(), myStats(), run, done); }
+function ending(run, done) { if (quick()) return done(); lastShot(false); foeSync(); snd.tune("pass1"); snd.music(true); const kit = { sheet, snd, face, hasFriend, still: set.still, medal: pic("medal", "final"), shown: e => { paintPics(e); fit(e); foeSync(); }, close: () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); } }; finale(kit, world(), myStats(), run, done); }
 // The Great Lamp is whole: shown once, when the last part is won, or on the first start of 3.0 for those who had all eight already.
 function lampWhole(done) {
   store.set("told", { ...record("told"), lamp: 1 }); const w = world(), top = atTop(w), new_ = medalsFor(w, {}).filter(k => k === "lamp"); if (new_.length) { w.medals.push(...new_); saveWorld(w); } snd.play("flood"); buzz([30, 40, 60]);
