@@ -15,7 +15,7 @@ export function pagesOf(w) {
 }
 // kit: what main.js lends. run: the run that has just been won, if there is one.
 export function finale(kit, w, stats, run, done) {
-  [lampRoom, lineWakes, ...lampPics].forEach(pic); const pages = pagesOf(w), have = RING.filter(p => w.powers.includes(p)), $ = id => document.getElementById(id); let i = 0, t0 = performance.now(), raf = 0, over = false;
+  [lampRoom, lineWakes, ...lampPics].forEach(pic); R.BOSSES.forEach(b => (w.beat[b] || 0) > 0 && kit.warm(b)); const pages = pagesOf(w), have = RING.filter(p => w.powers.includes(p)), $ = id => document.getElementById(id); let i = 0, t0 = performance.now(), raf = 0, over = false;
   const box = () => $("sb").querySelector(".scenepic"), end = () => { over = true; cancelAnimationFrame(raf); kit.close(); done(); };
   const draw = now => {
     raf = 0; const c = box()?.querySelector("canvas.big"); if (over || !c?.isConnected) return; const q = pages[i], r = c.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), W = r.width, H = r.height, f = kit.still ? 1 : Math.min(1, (now - t0) / 1000 / (q.lens ? 1.5 : q.at === "line" ? 3.2 : 0.8)); if (!W) return; if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); }
@@ -30,7 +30,7 @@ export function finale(kit, w, stats, run, done) {
   };
   const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); }; onPic(src => { if (!over && [lampRoom, lineWakes, ...lampPics].includes(src)) paint(); }); const sized = () => over ? removeEventListener("resize", sized) : paint(); addEventListener("resize", sized);
   const show = () => {
-    const q = pages[i], e = box(); t0 = performance.now(); e.style.setProperty("--dawn", `url("${lineWakes}")`); $("sf").querySelector(".skip").hidden = i === pages.length - 1; if (q.at === "friends") e.innerHTML = `<div class="friends">${R.BOSSES.filter(b => (w.beat[b] || 0) > 0 && kit.hasFriend(b)).map(b => `<div>${kit.face(b, 'data-mood="friend"')}<b>${t(b + "_n")}</b></div>`).join("")}</div>`;
+    const q = pages[i], e = box(); t0 = performance.now(); e.style.setProperty("--dawn", `url("${lineWakes}")`); $("sf").querySelector(".skip").hidden = i === pages.length - 1; if (q.at === "friends") e.innerHTML = `<div class="friends">${R.BOSSES.filter(b => (w.beat[b] || 0) > 0 && kit.befriends(b)).map(b => `<div>${kit.face(b, 'data-mood="friend"')}<b>${t(b + "_n")}</b></div>`).join("")}</div>`;
     else if (q.at === "record") e.innerHTML = `<div class="record">${kit.medal}<h3>${t("md_final")}</h3><div class="stats">${[...(run ? [["runTotal", run.s.total], ["bestShot", run.s.best]] : [["runTotal", stats.best], ["bestShot", stats.shot]]), ["finRuns", stats.runs], ["wins", stats.wins]].map(([k, v]) => `<div><span>${t(k)}</span><b>${num(v || 0)}</b></div>`).join("")}<div><span>${t("finKm")}</span><b>${t("km", num(w.km))}</b></div><div><span>${t("bigLamp")}</span><b>${have.length}/${R.POWERS.length}</b></div></div></div>`;
     else if (!e.querySelector("canvas.big")) e.innerHTML = '<canvas class="big"></canvas>';
     const c = $("sb").querySelector(".caption"); c.innerHTML = `<span>${q.text}</span>${q.more ? `<small>${q.more}</small>` : ""}`; $("sb").querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k <= i)); $("sf").querySelector(".go").textContent = t(i === pages.length - 1 ? "home2" : "tutNext"); kit.shown(e); if (q.at === "room" || q.at === "line") paint();

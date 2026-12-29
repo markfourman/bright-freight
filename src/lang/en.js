@@ -136,4 +136,6 @@ export default {
   home2: "Onward", newRide: "New",
   // 3.0
   logTip: "Tap the target bar to see what each piece did.", onTrainN: "{a} of {b} on this train", pairOf: "A pair",
+  // 3.0
+  logOld: "Shots fired before the last update are not listed.",
 };

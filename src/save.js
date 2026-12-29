@@ -1,5 +1,5 @@
 // Saving. Works even where storage is blocked or full (then it lasts until the page closes).
-import { TARGETS, EASY, POWERS, AREAS, AREA_IDS, LEVELS, BOSSES, BEASTS, GLASS, ACTIONS, PERMITS, SIZE, resize, openAt, engineList, simulate, targetOf } from "./rules.js";
+import { loneCross, TRACK, EVENTS, TARGETS, EASY, POWERS, AREAS, AREA_IDS, LEVELS, BOSSES, BEASTS, GLASS, ACTIONS, PERMITS, SIZE, resize, openAt, engineList, simulate, targetOf } from "./rules.js";
 const FOES = [...BOSSES, ...BEASTS]; export const MEDALS = ["ship", "boss", "beast", "once", "bright", "chain", "rainbow", "paper", "light", "daily", "dawn", "steam", "late", "blind", "million", "line", "zoo", "final", "lamp", "endless"];
 const mem = {}, stuck = new Set();   // stuck: the phone refused the last save of these, so memory is newer
 // The Android app keeps a second copy of every save, because its web view can take a minute to write its own to disk. bf.n counts the saves, so the newer copy wins.
@@ -26,19 +26,23 @@ const OLD_LAST = { 0: 3900, 1: 2100 };
 // Rush orders of version 11 became beasts.
 const wild = s => s.phase === "fork" ? { fork: s.fork.map(q => q.id === "rush" ? { ...q, id: "beast", who: AREAS[s.area]?.beasts?.[0] || BEASTS[0] } : q) } : {};
 const longer = s => s.v > 10 ? wild(s) : { order: s.order === 9 ? 14 : s.order, open: 0, engine: "old", level: 0, told: [], more: 0, way: null, covered: 0, own: undefined, fair: undefined, tg: [...(s.easy ? EASY : TARGETS).slice(0, 14), OLD_LAST[s.easy ? 1 : 0]] };
+// 2.5 let a polished half and a plain one be partners. Now both are of one kind, so a half still waiting in the hand becomes what its partner on the board is, and stays free.
+const twinned = s => { const hand = [...s.hand]; for (const up of [false, true]) { const own = up ? "cross+" : "cross", other = up ? "cross" : "cross+"; if (loneCross(s.board.cells, up) >= 0 && loneCross(s.board.cells, !up) < 0 && !hand.includes(own) && hand.includes(other)) hand[hand.indexOf(other)] = own; } return hand; };
 // A run saved by the last version goes on under today's rules. Its moves no longer replay, so it starts again from where it stood (base) and stays off the leaderboards.
 export function carryOver(r, version) {
   if (!(r?.s?.v >= 5 && r.s.v < version) || !goodRun(r, r.s.v) || r.done) return null;
-  if (r.s.v >= 16) { const s = { ...r.s, v: version, turn: [] }; return { ...r, moves: [], base: s, s }; }   // 2.5 had the same board and targets, so everything stays: the boiler's heat, cards already played, cargo on the wagons
+  if (r.s.v >= 16) { const s = { ...r.s, v: version, turn: [], hand: twinned(r.s) }; return { ...r, moves: [], base: s, s }; }   // 2.5 had the same board and targets, so everything stays: the boiler's heat, cards already played, cargo on the wagons
   const s = resize({ ...r.s, did: 0, boil: 0, plus: 0, steam: 0, v: version, turn: [], cargo: [], moved: null, ...longer(r.s), ...fits(r.s), board: { ...r.s.board, cells: r.s.board.cells.map(c => c?.glass ? { ...c, old: 1 } : c) } }); return { ...r, moves: [], base: s, s };
 }
 export function goodRun(r, version) {
   const s = r?.s, list = (...a) => a.every(Array.isArray), whole = (...a) => a.every(n => Number.isInteger(n) && n >= 0);
   return !!s && s.v === version && typeof r.seed === "string" && ["play", "won", "missed", "shop", "map", "fork", "work", "event", "lost", "champion"].includes(s.phase) && list(r.moves, s.deck, s.permits, s.route, version < 11 ? s.own : s.told, s.powers, s.beaten, s.spent, s.held, s.hand, s.pile, s.seen, s.turn, version < 10 ? [] : s.cargo, s.board?.cells) && s.board.cells.length === (version < 15 ? 25 : SIZE * SIZE) && !!s.board.dock && (s.order >= 0 || (s.order === -1 && s.phase === "map")) && whole(s.score, s.total, s.best, s.coins, s.shot, s.swaps, s.placed, s.fires) && s.order < (s.endless ? 10000 : version < 11 ? 10 : 15) && typeof s.boss === "string" && typeof s.area === "string" && (r.start === undefined || typeof r.start === "string") && (s.phase !== "shop" || list(s.shop?.items)) && (!["fork", "work", "event"].includes(s.phase) || list(s.fork)) && (version < 16 || whole(s.steam)) && (version < 11 || (Number.isInteger(s.open) && Number.isInteger(s.level) && sound(s)));
 }
+// What a shop, a fork and a reserved item hold must be things the rules know.
+const ware = it => !!it && typeof it === "object" && !!(it.kind === "permit" ? PERMITS[it.id] : typeof it.id === "string" && (ACTIONS[it.id] || GLASS[it.id.replace("+", "")])), way = q => !!q && typeof q === "object" && (q.id === "beast" ? BEASTS.includes(q.who) && q.k > 0 : q.id === "event" ? !!EVENTS[q.who] : q.id === "work");
 // The board makes sense to the rules: every piece is known, and a shot can be worked out.
 function sound(s) {
-  try { return Number.isInteger(s.order) && !!AREAS[s.area] && FOES.includes(s.boss) && (s.phase !== "fork" || s.fork.length === 2) && [...s.deck, ...s.hand, ...s.pile, ...s.held].every(g => g === "any" || ACTIONS[g] || GLASS[String(g).replace("+", "")]) && s.board.cells.every(c => !c || !c.glass || (GLASS[c.glass] && Number.isInteger(c.rot) && c.rot < Math.max(1, GLASS[c.glass].rot))) && s.permits.every(p => PERMITS[p]) && (s.phase !== "play" || ((s.board.cells.length === 25 || Number.isFinite(simulate(s).score)) && targetOf(s) > 0)); } catch { return false; }
+  try { return Number.isInteger(s.order) && !!AREAS[s.area] && FOES.includes(s.boss) && s.open >= 0 && s.open <= TRACK.length && (!["fork", "work", "event"].includes(s.phase) || (s.fork.length === (s.phase === "fork" ? 2 : 1) && s.fork.every(q => way(q) || q?.id === "rush"))) && (s.phase !== "shop" || s.shop.items.every(ware)) && (!s.kept || ware(s.kept)) && [...s.deck, ...s.hand, ...s.pile, ...s.held].every(g => g === "any" || ACTIONS[g] || GLASS[String(g).replace("+", "")]) && s.board.cells.every(c => !c || !c.glass || (GLASS[c.glass] && Number.isInteger(c.rot) && c.rot < Math.max(1, GLASS[c.glass].rot))) && s.permits.every(p => PERMITS[p]) && (s.phase !== "play" || ((s.board.cells.length === 25 || Number.isFinite(simulate(s).score)) && targetOf(s) > 0)); } catch { return false; }
 }
 const some = (all, v) => all.filter(x => Array.isArray(v) && v.includes(x)), obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const whole = (v, top, or) => Number.isInteger(v) && v >= 0 && v <= top ? v : or;

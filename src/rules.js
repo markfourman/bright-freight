@@ -437,7 +437,7 @@ const tens = n => Math.round(n / 10) * 10;
 export const FAR_UP = 1.1, FAR_STEP = 0.01;
 const farther = n => { let v = TARGETS[LAST]; for (let k = 1; k <= n && v < TOP; k++) v *= FAR_UP + FAR_STEP * k; return Math.min(v, TOP - 9); };
 export const targetAt = (s, order) => s.endless && order > LAST ? Math.floor(farther(order - LAST) / 10) * 10 : tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1));   // tg: a run from an older version keeps its own
-export const targetOf = s => s.goal || (s.bonus ? targetAt(s, s.order - 1) : tens(targetAt(s, s.order) * (s.way?.k || 1)));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
+export const targetOf = s => s.goal || (s.bonus ? targetAt(s, s.order - 1) : Math.min(TOP, tens(targetAt(s, s.order) * (s.way?.k || 1))));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
 export const swapsOf = s => SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => PLACE_MAX + (s.powers.includes("arm") ? 1 : 0) + (s.permits.includes("crew") && !s.plan?.mute?.includes("crew") ? 1 : 0) + (s.plus || 0);
 
 function startOrder(s) {

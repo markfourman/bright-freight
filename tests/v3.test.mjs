@@ -47,3 +47,9 @@ test("a run from 2.5 goes on exactly where it was", () => {
   eq([n.s.v, n.s.steam, n.s.boil, n.s.plus, n.s.did, n.s.cargo, n.s.turn, n.moves], [17, 5, 6, 2, 2, ["r20", "w10"], [], []]); eq({ ...n.s, v: 16, turn: s.turn }, s, "nothing else changes"); ok(n.base, "and it stays off the leaderboards"); ok(goodRun(n, 17)); ok(R.act(n.s, ["f"])); eq(carryOver({ ...old, done: true }, 17), null);
 });
 test("what the player owns comes through from 2.5", () => { const w = { powers: [...R.POWERS], lit: [...R.AREA_IDS], met: {}, seen: [], beat: { director: 8 }, medals: ["final", "steam", "million"], glow: null, km: 1570, open: 12, level: 6, lv: 6, pick: "ram", engine: "echo" }; const n = goodWorld(w, { runs: 18, wins: 8 }); eq([n.powers, n.km, n.level, n.lv, n.medals.sort(), n.pick, n.engine, n.lit.length], [R.POWERS, 1570, 6, 6, ["final", "million", "steam"], "ram", "echo", 9]); });
+test("a half still waiting from 2.5 stays a free twin, and damaged shops, forks and reserved items are refused", () => {
+  const s = { ...at({ order: 1 }), v: 16, hand: ["mirror", "cross"], placed: 1 }; s.board.cells = s.board.cells.map(() => null); s.board.cells[0] = { glass: "cross", up: 1, rot: 0, n: 0 };
+  const n = carryOver({ seed: "7K3QPM", start: "", mode: "free", moves: [], s, done: false }, R.RULES_VERSION).s; eq(n.hand, ["mirror", "cross+"]); eq(R.costOf(n, "cross+"), 0, "still free");
+  const shop = R.newRun("7K3QPM"), fine = { seed: "7K3QPM", start: "", mode: "free", moves: [], s: { ...shop, kept: { i: 0, kind: "glass", id: "prism+", cost: 5 } } }; ok(goodRun(fine, R.RULES_VERSION));
+  for (const more of [{ kept: { kind: "glass", id: 7 } }, { open: 99 }, { phase: "event", fork: [null] }, { phase: "event", fork: [{ id: "event", who: "nobody" }] }, { phase: "shop", shop: { items: [4] } }]) ok(!goodRun({ ...fine, s: { ...fine.s, ...more } }, R.RULES_VERSION), JSON.stringify(more));
+});

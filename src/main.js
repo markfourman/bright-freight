@@ -8,7 +8,7 @@ import { keepNow, store, record, goodSettings, goodRun, carryOver, MEDALS } from
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, farther, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
-import { paintBoss, hasFriend, warm, bossPics } from "./boss.js"; import { warmPlace, placePics, placeSrc } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
+import { paintBoss, hasFriend, befriends, warm, bossPics } from "./boss.js"; import { warmPlace, placePics, placeSrc } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
 import { world, saveWorld, mapHtml, placesHtml, tellHtml, drawMap, mapPic, travel, lookAt, edges } from "./world.js"; import { medalsFor } from "./medals.js";
 import shopPic from "./art/scenes/shop.webp"; import lostPic from "./art/scenes/lost.webp"; import stationPic from "./art/scenes/station.webp";
 import icoWatch from "./art/icons/watch.webp"; import icoPrism from "./art/icons/prism.webp"; import icoLantern from "./art/icons/lantern.webp"; import icoTools from "./art/icons/tools.webp";
@@ -41,7 +41,7 @@ const mine = () => B.dataset.screen === "game" && run && !tut ? run.s : null, po
 const starLine = g => { if (!R.shiny(g)) return ""; const n = counts(g) && [[R.gainOf(null, R.base(g))], ...R.extrasOf(mine(), true).map(([k, v]) => [v, k === "polish" ? null : t(k)])]; return `<span class="star">★ ${n ? t("sumLine", n.map(([v, w], i) => i === 0 ? v : w ? `${v} ${w}` : t("sumPolish", v)).join(" + "), num(R.gainOf(mine(), g))) : t("starMore", polishOf()).slice(2)}</span>`; };
 const desc = id => R.shiny(id) ? `${kw(t(R.base(id) + "_d"))} ${starLine(id)}` : kw(t(id + "_d"));
 // The few words on a small card. The numbers are the real ones.
-const brief = g => counts(g) ? t(R.base(g) + "_s").replace(/\d+/, R.gainOf(mine(), g)) : t(R.base(g) + "_s"), briefHtml = g => `${kw(brief(g))}${R.shiny(g) ? counts(g) ? " ★" : `<span class="star">${t("starMore", polishOf()).replace(/^(★ \+\d+)(.*)$/, "$1<span class=\"w\">$2</span>")}</span>` : ""}`;
+const brief = g => counts(g) ? t(R.base(g) + "_s").replace(/\d+/, R.gainOf(mine(), g)) : t(R.base(g) + "_s"), briefHtml = g => `${kw(brief(g))}${R.shiny(g) ? counts(g) ? "\u00a0★" : `<span class="star">${t("starMore", polishOf()).replace(/^(★ \+\d+)(.*)$/, "$1<span class=\"w\">$2</span>")}</span>` : ""}`;
 function paintPics(root) {
   paintLamps(root);
   for (const c of root.querySelectorAll("canvas[data-pic]")) {
@@ -481,7 +481,7 @@ function finishShot() { tallyOff(); $("skip").hidden = true; ui.busy = false; ui
   if (over) { ui.tip = `<b>${t("overNew")}</b>`; store.set("told", { ...record("told"), over: 1 }); }
   paint(); if (kept.length) view.keepGlow(kept); if (fought) strike(turned); if (run.s.phase !== "play") after(); else if (ui.kbd) focusHand(); if (run.s.usedOvertime === run.s.order + 1 && run.s.extra && run.s.shot === R.shotsAllowed(run.s) - 1) toast(t("overtime") + "!"); praise(); }
 // Medals won by the last shot or run, once everything else has been shown.
-function praise() { const m = ui.won; ui.won = null; if (!m?.length) return; toast(t("medalNew", t("md_" + m[0]) + (m.length > 1 ? ` +${m.length - 1}` : ""))); snd.play("medal"); buzz([20, 30, 60]); }
+function praise() { const m = ui.won; ui.won = null; if (!m?.length) return; toast(t("medalNew", t("md_" + m[0]) + (m.length > 1 ? ` (+${m.length - 1})` : ""))); snd.play("medal"); buzz([20, 30, 60]); }
 function award(w, e) { const m = medalsFor(w, e).sort((a, b) => (b === "final") - (a === "final")); if (!m.length) return; w.medals.push(...m); (run.medals ||= []).push(...m); ui.won = [...(ui.won || []), ...m]; }
 // The album remembers everyone who was met.
 function meet(id) { const w = world(); if (!w.seen.includes(id)) { w.seen.push(id); saveWorld(w); } }
@@ -518,7 +518,7 @@ function story(list, done) {
 }
 const opening = done => story(OPENING, done);
 // The real ending, with everything it needs from here.
-function ending(run, done) { if (quick()) return done(); lastShot(false); foeSync(); snd.tune("pass1"); snd.music(true); const kit = { sheet, snd, face, hasFriend, still: set.still, medal: pic("medal", "final"), shown: e => { paintPics(e); fit(e); foeSync(); }, close: () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); } }; finale(kit, world(), myStats(), run, done); }
+function ending(run, done) { if (quick()) return done(); lastShot(false); foeSync(); snd.tune("pass1"); snd.music(true); const kit = { sheet, snd, face, befriends, warm, still: set.still, medal: pic("medal", "final"), shown: e => { paintPics(e); fit(e); foeSync(); }, close: () => { closeSheet(); if (B.dataset.screen === "game" && !ui.busy) paint(); else band(); } }; finale(kit, world(), myStats(), run, done); }
 // The Great Lamp is whole: shown once, when the last part is won, or on the first start of 3.0 for those who had all eight already.
 function lampWhole(done) {
   store.set("told", { ...record("told"), lamp: 1 }); const w = world(), top = atTop(w), new_ = medalsFor(w, {}).filter(k => k === "lamp"); if (new_.length) { w.medals.push(...new_); saveWorld(w); } snd.play("flood"); buzz([30, 40, 60]);
@@ -592,7 +592,7 @@ const payLine = r => { const more = (r.way || 0) + (r.twice || 0), shots = r.sho
 const purse = s => `<span class="purse" role="img" aria-label="${t("coins")}: ${s.coins}">${coin}${s.coins}</span>`;
 function deckSheet() { const s = run.s; sheet(`${t("yourDeck")} (${s.deck.length})`, `<p>${t("deckHelp")}</p><h3>${t("toDraw")} (${s.pile.length})</h3>${s.pile.length ? tiles(s.pile) : `<p class="note">${t("none")}</p>`}<h3>${t("whole")} (${s.deck.length})</h3>${tiles(s.deck)}`); }
 let logAt = 0;
-function logSheet(at) { if (!record("told").log) store.set("told", { ...record("told"), log: 1 }); const list = shotsOf(run); logAt = at ?? list.length - 1; sheet(t("shotLog"), logHtml(list, logAt, pic), { shot: k => { snd.play("tap"); const top = $("sb").scrollTop; logSheet(+k === logAt ? -1 : +k); $("sb").scrollTop = top; } }, { cls: "log" }); }
+function logSheet(at) { if (!record("told").log) store.set("told", { ...record("told"), log: 1 }); const list = shotsOf(run); logAt = at ?? list.length - 1; sheet(t("shotLog"), logHtml(list, logAt, pic, run.s.shot), { shot: k => { snd.play("tap"); const top = $("sb").scrollTop; logSheet(+k === logAt ? -1 : +k); $("sb").scrollTop = top; } }, { cls: "log" }); }
 // Four areas on the way give a part each, and one can ride along. The endless ride can find them all.
 const partsOn = () => t("onTrainN", run.s.powers.length, run.s.endless ? R.POWERS.length : Math.max(run.s.powers.length, 4 + (R.readStart(run.start || "")?.part ? 1 : 0)));
 function partSheet() { sheet(t("lampParts"), `<div class="lampbox"><h3>${t("onTrain")}</h3><p class="about">${partsOn()}.</p><div class="lit">${lampHtml(run.s.powers, null, null, false)}</div></div>` + run.s.powers.map(p => `<div class="item">${pic("permit", p)}<div style="grid-column:2/4"><b>${t(p)}</b><span>${desc(p)}</span></div></div>`).join("")); }

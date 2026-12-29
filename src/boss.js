@@ -34,11 +34,12 @@ const CAST = {
 };
 export const BOSSES = Object.keys(CAST);
 export const hasFriend = id => !!CAST[id].kind && !!pic(CAST[id].kind.src);   // without its picture, a beaten boss spins off instead
+export const befriends = id => !!CAST[id].kind;   // true even while that picture is still on its way
 export const warm = id => { const b = CAST[id]; for (const v of [b, b.mad, b.kind]) if (v) pic(v.src); };   // loads a boss before its fight
 export const bossPics = Object.values(CAST).flatMap(b => [b, b.mad, b.kind]).filter(Boolean).map(v => v.src);
 // since: seconds a boss has been friendly. The grey scene floods with colour, out from his face.
 export function paintBoss(c, id, t, o = {}) {
-  const b = CAST[id]; if (o.mood !== "friend" || !hasFriend(id)) return scene(c, b, t, { ...o, id });
+  const b = CAST[id]; if (o.mood !== "friend" || !hasFriend(id)) return scene(c, b, t, { ...o, id, mood: o.mood === "friend" ? "idle" : o.mood });   // the friendly picture is late: the calm one stands in
   const k = o.still ? 1 : min(1, max(0, o.since || 0) / 0.9), x = c.getContext("2d"), W = c.width, H = c.height, X = W / 2, Y = H * 0.45, r = k * k * Math.hypot(W, H) * 0.62; if (k < 1) scene(c, b, t, { ...o, id, mood: "ko" }); if (!k) return;
   x.save(); if (k < 1) { x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.arc(X, Y, r, 0, TAU); x.clip(); } scene(c, b, t, { ...o, rage: false }); x.restore();
   if (k < 1) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "lighter"; for (const [w, a] of [[0.16, 0.16], [0.08, 0.3], [0.025, 0.7]]) { x.strokeStyle = `rgba(255,222,140,${a * (1 - k * 0.6)})`; x.lineWidth = H * w; x.beginPath(); x.arc(X, Y, r, 0, TAU); x.stroke(); } x.globalCompositeOperation = "source-over"; }
