@@ -1,4 +1,5 @@
 // Pieces, crates, walls, icons. Draws shapes only: knows nothing about whose turn it is.
+import { gainOf } from "./rules.js";
 export const RGB = { w: [255, 198, 104], r: [255, 82, 92], g: [74, 232, 128], b: [70, 176, 255], p: [198, 112, 255], c: [79, 227, 240] };
 export const rgba = (c, a = 1) => { const [r, g, b] = RGB[c] || c; return `rgba(${r},${g},${b},${a})`; };
 const TAU = Math.PI * 2;
@@ -19,7 +20,7 @@ export function sign(x, c, X, Y, r, fill = true) {
 /* ---------- Glass ---------- */
 const TINT = { mirror: [196, 224, 240], splitter: [150, 220, 236], red: RGB.r, green: RGB.g, blue: RGB.b, prism: [236, 236, 255], express: [255, 190, 80], double: [255, 160, 90], back: [230, 150, 255], cross: RGB.p, safety: [150, 235, 170], convoy: [120, 200, 255], any: [255, 200, 90], flare: [255, 130, 70], signal: [240, 96, 96], weigh: [200, 190, 160], dye: [240, 170, 210], lantern: [255, 208, 110], header: [255, 196, 96] };
 export const tintOf = id => TINT[id.replace("+", "")];
-export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0, up = false } = {}) {   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
+export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair = 0, dir = 0, three = false, crack = 0, up = false, gain = null, plain = false } = {}) {   // gain: the real number of a piece that shows one. plain: made with Mystery load, so it gives none   // dir: the way the light travels as it enters, 0 right, 1 down, 2 left, 3 up
   if (id.endsWith("+")) { id = id.slice(0, -1); up = true; }   // polished: a gold rim and a star
   const r = S * 0.4, col = TINT[id], u = S / 100;
   x.save(); x.translate(X, Y); x.lineCap = "round"; x.lineJoin = "round";
@@ -53,7 +54,7 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
     ["r", "g", "b"].forEach((c, k) => { const a = (dir + 3 + (k + rot) % 3) * Math.PI / 2; x.fillStyle = rgba(c, 1); x.strokeStyle = INK; x.lineWidth = 6 * u; sign(x, c, Math.cos(a) * 27 * u, Math.sin(a) * 27 * u, 8 * u, false); sign(x, c, Math.cos(a) * 27 * u, Math.sin(a) * 27 * u, 8 * u); });
   } else if (id === "express") {
     turned(() => line(8, ink, [[-22, -16], [-6, 0], [-22, 16], null, [0, -16], [16, 0], [0, 16]]));
-    num(x, "+3", 17 * u, -20 * u, 20 * u, "#ffd27a");
+    if (!plain) num(x, "+" + (gain ?? gainOf(null, id, { up })), 16 * u, -20 * u, 20 * u, "#ffd27a");
   } else if (id === "double") {
     x.lineWidth = 5 * u; x.strokeStyle = INK; x.fillStyle = "#ffcf95";
     for (const [bx, by] of [[-19, 2], [-11, -22]]) { rr(x, bx * u, by * u, 26 * u, 22 * u, 4 * u); x.stroke(); x.fill(); }
@@ -76,9 +77,9 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
     x.lineWidth = 6 * u; x.strokeStyle = INK; for (const k of [-1, 0, 1]) { rr(x, (k * 20 - 8) * u, -10 * u, 16 * u, 18 * u, 3 * u); x.stroke(); x.fill(); }
     x.fillStyle = ink; for (const k of [-1, 0, 1]) { x.beginPath(); x.arc(k * 20 * u, 15 * u, 4.5 * u, 0, TAU); x.lineWidth = 5 * u; x.stroke(); x.fill(); }
   } else if (id === "flare") {
-    flame(x, -3 * u, 3 * u, 23 * u); num(x, label || "+8", 17 * u, -21 * u, 20 * u, "#ffd27a");
+    flame(x, -3 * u, 3 * u, 23 * u); if (!plain) num(x, "+" + (gain ?? gainOf(null, id, { up })), 15 * u, -21 * u, 20 * u, "#ffd27a");
   } else if (id === "signal") {   // a railway semaphore: a post with an arm and a lamp
-    line(6, "#e8dcc2", [[-13, 28], [-13, -24]]); x.save(); x.translate(-13 * u, -16 * u); x.rotate(-0.32); x.lineWidth = 7 * u; x.strokeStyle = INK; rr(x, -4 * u, -7 * u, 40 * u, 14 * u, 3 * u); x.stroke(); x.fillStyle = "#e23b33"; x.fill(); x.fillStyle = "#fff6e0"; x.fillRect(24 * u, -7 * u, 5 * u, 14 * u); x.restore(); num(x, label || "+1", 11 * u, 17 * u, 24 * u, "#ffd27a");
+    line(6, "#e8dcc2", [[-13, 28], [-13, -24]]); x.save(); x.translate(-13 * u, -16 * u); x.rotate(-0.32); x.lineWidth = 7 * u; x.strokeStyle = INK; rr(x, -4 * u, -7 * u, 40 * u, 14 * u, 3 * u); x.stroke(); x.fillStyle = "#e23b33"; x.fill(); x.fillStyle = "#fff6e0"; x.fillRect(24 * u, -7 * u, 5 * u, 14 * u); x.restore(); num(x, "+" + (gain ?? gainOf(null, id, { up })), 11 * u, 17 * u, 24 * u, "#ffd27a");
   } else if (id === "weigh") {   // scales
     line(5, ink, [[0, -26], [0, 22], null, [-15, 24], [15, 24], null, [-24, -17], [24, -17]]); for (const k of [-1, 1]) { x.lineWidth = 3 * u; x.strokeStyle = ink; x.beginPath(); x.moveTo(k * 24 * u, -17 * u); x.lineTo((k * 24 - 10) * u, 4 * u); x.moveTo(k * 24 * u, -17 * u); x.lineTo((k * 24 + 10) * u, 4 * u); inked(3); x.stroke(); x.beginPath(); x.arc(k * 24 * u, 4 * u, 12 * u, 0, Math.PI); x.closePath(); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffcf6e"; x.fill(); }
   } else if (id === "dye") {   // a paint pot with three drips
@@ -93,6 +94,7 @@ export function glass(x, id, X, Y, S, { rot = 0, label = "", signs = true, pair 
   } else if (id === "any") {
     num(x, "?", 0, 2 * u, 50 * u, "#ffc95c");
   }
+  if (plain) { rr(x, -37 * u, 13 * u, 34 * u, 23 * u, 7 * u); x.lineWidth = 5 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#59606e"; x.fill(); num(x, "+0", -20 * u, 25.500 * u, 20 * u, "#f3ecdd", "transparent"); }
   if (up) { x.save(); x.translate(-29 * u, -29 * u); x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? 6 : 13) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath(); x.lineWidth = 6 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = "#ffe27a"; x.fill(); x.restore(); }
   // Fragile. 1: this piece will break if you fire now. 2: the light has hit it.
   if (crack === 2) { const z = [[-34, -30], [-16, -12], [-22, 6], [0, 2], [12, 18], [8, 34], null, [0, 2], [16, -12], [12, -26], [30, -34], null, [-22, 6], [-36, 16], null, [12, 18], [34, 14]]; line(3.5, "#ffffff", z); }

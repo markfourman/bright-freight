@@ -29,3 +29,15 @@ t = crop(key(read("train-track"))); a = np.asarray(t.convert("RGB")).astype(floa
 _, l, r = min((abs(a[:, l:l + 12] - a[:, r:r + 12]).mean(), l, r) for l in range(0, 130, 2) for r in range(t.width - 220, t.width - 12, 2)); save(t.crop((l, 0, r, t.height)), "train-track", 720)
 for n in ("medal-lamp", "medal-endless"): save(crop(key(read(n))), n, 260)
 for n in ("ending-lamp-room", "ending-line-wakes", "area-endless"): im = read(n).convert("RGB"); save(im, n, 768)
+
+# Jewel digits in four rows, one colour a row: red, gold, green, blue. The game colours a score by place, so a number never looks as if some digits had failed.
+d = Image.open(R + "/src/art/digits-jewel.webp").convert("RGBA"); a = np.asarray(d).astype(float) / 255; rgb, al = a[..., :3], a[..., 3]; V, spec = rgb.max(-1), rgb.min(-1); k = np.zeros_like(V); white = np.zeros_like(V)
+on = np.where((al > .5).sum(0) > 0)[0]; cuts = [0] + [int((p + q) / 2) for p, q in zip(on, on[1:]) if q - p > 2] + [d.width]   # one digit at a time, as each was painted in its own colour
+for p, q in zip(cuts, cuts[1:]):
+    m = al[:, p:q] > .5; v = V[:, p:q]; s = spec[:, p:q]
+    if m.sum() < 50: continue
+    body = v[m & (v > .3)]; mid = np.median(body); k[:, p:q] = np.where(v < mid, v / mid * .5, .5 + (v - mid) / max(1e-3, 1 - mid) * .5); base = np.median(s[m]); white[:, p:q] = np.clip((s - max(base + .22, .5)) / .32, 0, 1)
+ramp = lambda c: np.dstack([np.interp(k, [0, .22, .5, .8, 1], [q[j] for q in c]) for j in range(3)]); rows = []
+for c in (((.05, .01, .03), (.38, .02, .06), (.80, .09, .10), (.97, .26, .20), (1., .50, .40)), ((.06, .03, .01), (.45, .22, .02), (.88, .55, .06), (1., .76, .20), (1., .90, .50)), ((.01, .05, .03), (.02, .27, .13), (.08, .60, .26), (.24, .82, .42), (.55, .98, .66)), ((.01, .03, .08), (.03, .13, .42), (.12, .36, .86), (.30, .60, .99), (.60, .84, 1.))):
+    g = ramp(c); rows.append(np.dstack([g + (1 - g) * white[..., None], al]))
+o = Image.fromarray((np.clip(np.vstack(rows), 0, 1) * 255).astype("uint8"), "RGBA"); o.save(OUT + "digits-jewels.webp", quality=86, method=6); print("digits-jewels", o.size, os.path.getsize(OUT + "digits-jewels.webp") // 1024, "KB")

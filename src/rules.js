@@ -157,6 +157,11 @@ export const NIGHT_WALLS = 2;          // night shift: walls it adds to each ord
 export const BACK_CHAIN = 5, BACK_LANES = 1;   // backhaul
 export const FTL_CHAIN = 12, FRAGILE_CHAIN = 3;
 export const FLARE_CHAIN = 8, SIGNAL_STEP = 3, GHOST_CHAIN = 3, THIN_CHAIN = 10, SPECTRUM = 5, DYE_CHAIN = 2, THIN_DECK = 16, RETURN_CHAIN = 3, TROPHY_CHAIN = 5, ROUND_CHAIN = 4, TICKET_COINS = 3, TICKET_MAX = 15, GLAZE_CHAIN = 4, HEAVY_CARGO = 10;
+export const EXPRESS_CHAIN = 3, CROSS_CHAIN = 2;
+// What the player's permits and the polish add to one piece of glass, each time light hits it: [why, how much]. up: polished. plain: made with Mystery load, so nothing counts.
+export const extrasOf = (s, up) => { const on = p => !!s?.permits?.includes(p) && !s.plan?.mute?.includes(p); return [up && ["polish", POLISH], up && on("glazier") && ["glazier", GLAZE_CHAIN], on("fragile") && ["fragile", FRAGILE_CHAIN]].filter(Boolean); };
+// The number on a tile that has one: the real one, with polish and permits. null for the rest.
+export const gainOf = (s, id, { up = shiny(id), plain, stock = 0 } = {}) => { if (plain) return 0; const n = { express: EXPRESS_CHAIN, flare: FLARE_CHAIN, signal: 1 + stock }[base(id)]; return n === undefined ? null : extrasOf(s, up).reduce((a, q) => a + q[1], n); };
 // The two that multiply the multiplier. HEADER: what a Double-header does at each hit. BOIL_FROM and BOIL_STEP: the Runaway boiler, in tenths, so that sums stay exact. TOP: as high as the counters and the leaderboards go.
 export const HEADER = 2, BOIL_FROM = 12, BOIL_STEP = 2, TOP = 999999999;
 export const steamOf = s => BOIL_FROM + BOIL_STEP * (s.steam || 0);   // tenths
@@ -328,7 +333,7 @@ export function simulate(s) {
         outs.push([b.d, c]);
       } else if (cell?.glass) {
         const g = cell.glass;
-        let add = g === "express" ? 3 : g === "cross" ? 2 : g === "dye" ? DYE_CHAIN : g === "flare" ? FLARE_CHAIN : g === "signal" ? 1 + cell.stock : g === "weigh" ? 1 + loads : g === "header" ? 0 : 1, pay = 0, to = null, paint = b.p; if (cell.up) add += POLISH + (has("glazier") ? GLAZE_CHAIN : 0);
+        let add = g === "express" ? EXPRESS_CHAIN : g === "cross" ? CROSS_CHAIN : g === "dye" ? DYE_CHAIN : g === "flare" ? FLARE_CHAIN : g === "signal" ? 1 + cell.stock : g === "weigh" ? 1 + loads : g === "header" ? 0 : 1, pay = 0, to = null, paint = b.p; if (cell.up) add += POLISH + (has("glazier") ? GLAZE_CHAIN : 0);
         if (g === "convoy") add += DX.reduce((n, dx, k) => n + (inside(b.x + dx, b.y + DY[k]) && cells[at(b.x + dx, b.y + DY[k])]?.glass ? 1 : 0), 0);
         if (g === "back" && has("backhaul")) add += BACK_CHAIN;
         if (has("bulk")) add += count[g] - 1;
