@@ -121,10 +121,10 @@ const top = (x, short) => {   // 100 to a square, facing right, nose at 0,0. The
   bar(-76, -26, 46, 52, 6, STEEL, 6); bar(-37, -28, 9, 56, 3, BRASS, 5); dot(x, -57, 0, 16, INK); dot(x, -57, 0, 13, "#eab64a"); dot(x, -57, 0, 9.5, "#4b5566"); dot(x, -57, 0, 6.5, "#07090e");
   poly(x, [-30, -35, -14, -29, 1, 0, -14, 29, -30, 35]); shape(x, tube(x, -35, 35, RED), 7); x.strokeStyle = "#571d18"; x.lineWidth = 3; for (const k of [-22, -11, 11, 22]) { x.beginPath(); x.moveTo(-28, k * 1.15); x.lineTo(-12, k * 0.75); x.stroke(); } dot(x, -20, 0, 17.5, INK); dot(x, -20, 0, 15, "#eab64a");
 };
-export function locoTop(x, X, Y, S, d, on = 1, short = false, gold = false) {
+export function locoTop(x, X, Y, S, d, on = 1, short = false, gold = false, parts = 0) {
   const m = x.getTransform(), k = Math.max(0.2, Math.round(Math.hypot(m.a, m.b) * S / 100 * 16) / 16), key = `t${k}${short}`; if (!made.has(key)) for (const q of made.keys()) if (q[0] === "t" && !q.startsWith("t" + k)) made.delete(q);
   const c = cut(key, 350, 100, k, q => { q.translate(342, 50); top(q, short); }), u = S / 100; x.save(); x.translate(X, Y); x.rotate(d * Math.PI / 2); if (Math.abs(d) === 2) x.scale(1, -1); x.scale(u, u); x.drawImage(c, -342, -50, 350, 100);
-  const l = x.createRadialGradient(-20, 0, 1, -20, 0, 13); l.addColorStop(0, "#fffdf0"); l.addColorStop(0.55, `rgba(255,226,140,${0.55 + 0.45 * on})`); l.addColorStop(1, "#d9902f"); dot(x, -20, 0, 12, l); if (gold) { x.lineWidth = 4.5; x.strokeStyle = "#ffcf3f"; x.beginPath(); x.arc(-20, 0, 17, 0, TAU); x.stroke(); for (let k = 0; k < 8; k++) { const q = k * TAU / 8 - Math.PI / 2; dot(x, -20 + Math.cos(q) * 17, Math.sin(q) * 17, 3.6, INK); dot(x, -20 + Math.cos(q) * 17, Math.sin(q) * 17, 2.7, GEMS[k]); } } x.restore();
+  const l = x.createRadialGradient(-20, 0, 1, -20, 0, 13); l.addColorStop(0, "#fffdf0"); l.addColorStop(0.55, `rgba(255,226,140,${0.55 + 0.45 * on})`); l.addColorStop(1, "#d9902f"); dot(x, -20, 0, 12, l); if (gold) { x.lineWidth = 4.5; x.strokeStyle = "#ffcf3f"; x.beginPath(); x.arc(-20, 0, 17, 0, TAU); x.stroke(); } if (parts) { for (let k = 0; k < Math.min(8, parts); k++) { const q = k * TAU / 8 - Math.PI / 2; dot(x, -20 + Math.cos(q) * 17, Math.sin(q) * 17, 3.6, INK); dot(x, -20 + Math.cos(q) * 17, Math.sin(q) * 17, 2.7, GEMS[k]); } } x.restore();
 }
 
 /* ---------- The painted train of the send-off ---------- */
@@ -133,13 +133,16 @@ export const LONG = 360, CAR = 232, DECK = 47;
 export const painted = () => trainPics.map(pic).every(Boolean);
 const E = LONG / 720, C = 228 / 560, SINK = 3;   // SINK: the wheels stand a little into the rail
 const wheelAt = (x, im, k, X, cx, cy, r, spin) => { x.save(); x.translate(X + cx * k, SINK - (im.height - cy) * k); x.rotate(spin); x.beginPath(); x.arc(0, 0, r * k, 0, TAU); x.clip(); x.drawImage(im, (-cx) * k, (-cy) * k, im.width * k, im.height * k); x.restore(); };
+const FLAGS = { old: ["#c4402f", "#fff1d2"], paint: ["#8b4fd0", "#ffd23c"], echo: ["#1f8f95", "#fff1d2"], convoy: ["#d98a1f", "#2b1710"], beacon: ["#ffd23c", "#c4402f"], rocket: ["#e2542a", "#ffe27a"] };
 const GEMS = ["#ff4d6a", "#4a7bff", "#38d66b", "#f4fbff", "#b45cff", "#ffd23c", "#ff9a2e", "#4fe3e0"];
 // The engine, its nose at x = 0. bob: how much the body rocks. parts: how many lamp parts are on the train, shown as gems round its headlight. gold: the Great Lamp is whole. shine: how brightly the fireworks light it.
-export function engineP(x, spin, wave, bob, { parts = 0, gold = false, shine = 0, still = false } = {}) {
+export function engineP(x, spin, wave, bob, { parts = 0, gold = false, shine = 0, still = false, engine = "old" } = {}) {
   const im = pic(engineArt), X = -LONG, H = im.height * E, Y = SINK - H; x.drawImage(im, X, Y + bob, LONG, H); for (const [cx, cy, r] of [[525, 305, 23], [627, 305, 23]]) wheelAt(x, im, E, X, cx, cy, r, spin * 1.9);
   // the driver at his window, waving his lantern
   x.save(); x.translate(X, Y + bob); x.scale(E, E); x.save(); rr(x, 161, 92, 36, 53, 6); x.clip(); x.fillStyle = "#ffd98a"; x.fillRect(158, 90, 44, 58); x.translate(150, 84); x.scale(1.06, 1.06); PARTS.driver.draw(x); x.restore();
   const a = still ? -0.2 : Math.sin(wave * 9) * 0.3 - 0.1; x.save(); x.translate(166, 136); x.rotate(a); x.scale(1.15, 1.15); x.translate(-PARTS.arm.px, -PARTS.arm.py); PARTS.arm.draw(x); x.translate(4, 10); x.rotate(-a * 0.6); PARTS.lantern.draw(x); x.restore(); x.restore();
+  // each engine flies its own pennant behind the cab
+  { const [a, b] = FLAGS[engine] || FLAGS.old, w = still ? 0 : Math.sin(wave * 11) * 5, px = X + 14, py = Y + bob + 62; x.lineCap = "round"; for (const [lw, c] of [[6, INK], [3, "#eab64a"]]) { x.lineWidth = lw; x.strokeStyle = c; x.beginPath(); x.moveTo(px, py); x.lineTo(px, py - 58); x.stroke(); } x.beginPath(); x.moveTo(px - 1, py - 57); x.quadraticCurveTo(px - 20, py - 60 + w, px - 42, py - 45 - w); x.quadraticCurveTo(px - 20, py - 34 + w, px - 1, py - 32); x.closePath(); shape(x, a, 4.5); dot(x, px - 13, py - 45 + w * 0.3, 5, b); }
   // the headlight, with a gem for each lamp part on board
   const [hx, hy] = lampAt(bob); if (gold) { x.save(); x.globalCompositeOperation = "lighter"; const g = x.createRadialGradient(hx, hy, 0, hx, hy, 46); g.addColorStop(0, "rgba(255,214,90,.95)"); g.addColorStop(0.4, "rgba(255,180,40,.45)"); g.addColorStop(1, "rgba(255,160,20,0)"); x.fillStyle = g; x.fillRect(hx - 46, hy - 46, 92, 92); x.restore(); dot(x, hx - 7, hy, 13, INK); dot(x, hx - 7, hy, 11, "#ffcf3f"); dot(x, hx - 7, hy, 7.5, "#fff8d8"); }
   for (let i = 0; i < Math.min(8, parts); i++) { const q = -Math.PI * 0.98 + i * Math.PI * 0.98 / 7, gx = hx - 8 + Math.cos(q) * 22, gy = hy + 1 + Math.sin(q) * 21; dot(x, gx, gy, 5, INK); dot(x, gx, gy, 3.8, "#eab64a"); dot(x, gx, gy, 2.7, GEMS[i]); dot(x, gx - 0.8, gy - 0.9, 0.9, "#fff"); }

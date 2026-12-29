@@ -1,5 +1,7 @@
 # Notes for the next update (planned as 3.0, all in one update; Mark is still collecting, December 28, 2026)
 
+**All of this went into 3.0 on December 29, 2026: see `docs/V3.0.md`.** Kept for its reasons and Mark's words.
+
 Don't build until he says so.
 
 1. **Workshop shows too much.** Show only glass that can still be polished, with a "Your deck" button for the full list. Bug: an action card can be picked there and "Polish it" lights up but does nothing (`workSheet` in `src/main.js` only skips `R.shiny`; it must skip `isAction` too). Check what happens when nothing is left to polish.

@@ -1,5 +1,7 @@
 # Building 3.0
 
+**Done on December 29, 2026: see `docs/V3.0.md`.**
+
 Written December 29, 2026, for the builder of 3.0. Mark agreed to all of it. `docs/NEXT.md` has every note with his words, screenshots' times and causes found; read it whole. This file gives the order, the pictures and the decisions still to make. Where the two differ, this file is newer.
 
 **State today:** 2.5.1 (version code 11, rules 16) is on the website and was sent to the closed test on December 28. 3.0 needs version code 12, `RULES_VERSION` 17, new leaderboards.

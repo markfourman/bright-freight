@@ -1,13 +1,23 @@
 # Bright Freight: notes for later sessions
 
-**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** **1.3 (version code 4, same rules) is on the website since December 26, 2026**, and Google approved it the same day: `docs/V1.3.md`. **1.4 (version code 5, rules 13)** went on the website and was sent to the closed test on December 27, 2026: `docs/V1.4.md`. **1.5 (version code 6, rules 14)** followed the same day: `docs/V1.5.md`. **2.0 (version code 8, rules 15)** came after it: a 6 by 6 board, cards with paintings, action cards. Read `docs/V2.0.md` before changing rules or cards. **2.1 (version code 9, same rules)** shows the picked card large: `docs/V2.1.md`. **2.5 (version code 10, rules 16)** adds cards that multiply the multiplier, the climb and its ending, and a new score show: `docs/V2.5.md`. **2.5.1 (version code 11, same rules)** makes story pictures wait for a tap: `docs/V2.5.1.md`. **Next is 3.0: read `docs/BUILD-3.0.md` and `docs/NEXT.md`.** New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
+**Version 1.2 (rules 12) is on the website and with Google Play's testers since December 26, 2026.** **1.3 (version code 4, same rules) is on the website since December 26, 2026**, and Google approved it the same day: `docs/V1.3.md`. **1.4 (version code 5, rules 13)** went on the website and was sent to the closed test on December 27, 2026: `docs/V1.4.md`. **1.5 (version code 6, rules 14)** followed the same day: `docs/V1.5.md`. **2.0 (version code 8, rules 15)** came after it: a 6 by 6 board, cards with paintings, action cards. Read `docs/V2.0.md` before changing rules or cards. **2.1 (version code 9, same rules)** shows the picked card large: `docs/V2.1.md`. **2.5 (version code 10, rules 16)** adds cards that multiply the multiplier, the climb and its ending, and a new score show: `docs/V2.5.md`. **2.5.1 (version code 11, same rules)** makes story pictures wait for a tap: `docs/V2.5.1.md`. **3.0 (version code 12, rules 17)** is the big one: twins, Take it off, the Great Lamp, a painted train, the long ending, the endless ride and new boards. Read `docs/V3.0.md` before changing any of it. New here? Start with `docs/HANDOFF.md`. Nobody but Mark had played by then, so he said old saves don't have to be kept for 1.2.
 
 `PRD.md` is the plan. Where this file differs, this file is newer. The name is final: **Bright Freight** (Mark looked at it again on December 26, 2026, and kept it). The full title is **Bright Freight: Beam Roguelite** from 1.3 on (1.1 and 1.2 said "Roguelike", 1.0 "Light Puzzle"). Things carry over between runs, so it is a roguelite. It is used in the store, the page title and `manifest.webmanifest`; on the phone the app is just "Bright Freight".
 
 ## Rules that must hold
 
+- **3.0 (rules 17), where it differs from the lines below:**
+  - Cross-dock halves join only their own kind (`up` or not), so there can be two lone halves: use `waitAll`, and `loneCross(cells, up)`. Mystery load offers `wildPool`, not `glassPool`. Glass made with it (`cell.plain`) shows "+0" and can't be polished.
+  - Take it off (`["l", square]`, `canLift`) must never be the same tap that turns a piece: its button (`#lift`) stands beside the hint line.
+  - `s.endless` rides have no last order. Never use `order` as an index without `zoneOf`, never assume `order < ORDERS`, and say "Order 16", not "16 of 15" (`orderText`). They never touch `stats.best`, `bestEntry` or the "best runs" board; they have `stats.far` and `farEntry`.
+  - Distance comes from `R.kmOf(s)`, never from `KM`.
+  - Slow motion is decided in `src/feel.js` and is for close calls (5% either side) and huge shots only. It must stay about two or three times a run, and never tell the result.
+  - A number on a tile or card is the real one: `gainOf`. Texts with key words go through `desc`, `brief` or `kw`, never plain `t(id + "_d")`, except in labels for screen readers. After changing such a text, check the patterns in `src/words.js` in all three languages.
+  - The Great Lamp is looks only, never power. `lampWhole` is shown once (`told.lamp`).
+  - `run.sent` says what a run put on the boards. The page after a run must only claim what is in it.
+  - A run from 2.5 (rules 16) is carried over whole. Keep that branch of `carryOver` if the board and the targets stay the same.
 - **During the testing phase, when Mark says an update should go up, send it at once,** even if it restarts a Google review (his words, December 27, 2026: "in testing phase i just want rapid updating"). The app file can go in by script (`docs/PLAY-STORE.md`).
-- **2.5 (rules 16):** exclusive cards are glass or permits with `rare: 1`; ask `isRare`. `header` doubles the multiplier so far (`mul` on its events) and the `boiler` multiplies every shot by `steamOf` tenths: keep such sums in whole tenths. Nothing may pass `TOP`, or Firebase refuses the score. The board shows one big number and never the sum as well; the sum is below it (`calc`). Slow motion and zoom come near the target, on every last shot and for huge shots, so they never give the result away. "Less motion" stops the camera, shakes and swaying digits. The new number pictures must keep the measures of `digits.webp` (`tools/art25.py` does).
+- **2.5 (rules 16):** exclusive cards are glass or permits with `rare: 1`; ask `isRare`. `header` doubles the multiplier so far (`mul` on its events) and the `boiler` multiplies every shot by `steamOf` tenths: keep such sums in whole tenths. Nothing may pass `TOP`, or Firebase refuses the score. The board shows one big number and never the sum as well; the sum is below it (`calc`). Slow motion: see 3.0. "Less motion" stops the camera, shakes and swaying digits. The new number pictures must keep the measures of `digits.webp` (`tools/art25.py` does).
 - **The climb** (`src/climb.js`) is how the Timetable is shown. Nothing of it before the first win. A win at the highest open level opens the next and picks it; level 6 has its own ending (`DAWN`) and the medal `final`. Relaxed never counts.
 - **2.0 (rules 15):** the board is `SIZE` (6) squares wide. Action cards (`ACTIONS`, move `["a", card, square]`) happen at once and cost no placement; ask `isAction` before treating a card as glass. A shot with nothing placed or played counts for half (`lazy`). Painted cards are for the hand, shop and lists; the board keeps plain tiles.
 - **2.1:** glass in the hand must look like the tile on the board, large. The painting and the explanation belong on the big card (`plate`), which never covers the board, hand or hint line. A new piece needs an example in `src/examples.js`, and an action card must visibly show what it changed (`flyCard`, `boost`).
@@ -47,7 +57,7 @@
 - A boss arrives on a card that rises over the board, then flies to his place while the board deals itself in. Nothing may flash or black out: Mark called the old entrance "like theres a glitch". The check "a boss appears smoothly" films it and counts changes of light.
 - `run.freed` and `run.gain` are saved with the run until the player has seen them. `world().glow` is an area the map has not yet been seen to light up.
 - Before an order's last shot the band falls silent and a heart beats (`lastShot`). `snd.hush(false)` must follow whenever the game leaves that moment.
-- A shot that ends within 12% of the target, above or below, slows before its last crate, and so does every last shot of an order. It must be both sides, or the slowing gives the result away.
+- (3.0) A shot that ends within 5% of the target, above or below, slows before its last crate. It must be both sides, or the slowing gives the result away.
 - The browser tests set `window.BFquick`, which skips all scenes. The "story and scenes" check and the full runs play them.
 - `RULES_VERSION` goes up whenever a rule or the saved state changes. Old codes are then refused. An unfinished run is carried over if `carryOver` in `save.js` can do it, and stays off the leaderboards. `verify.mjs` only checks today's version; for older boards, use the commit that had those rules.
 - Relaxed rides (`s.easy`, targets in `EASY`) never reach the leaderboards, a daily run or a challenge code (tested). Their best is `stats.easy`. Relaxed is suggested after three losses in a row (`slump`).
@@ -63,7 +73,7 @@
 - Each fight control has its own corner: menu and coins at the top; Undo, Swap, Fire (with the shot dots) and Deck at the bottom. The boss's trick is on its speech tag (`#tag`), which must stay off the board.
 - The shop is six cards: five for sale and "Trade in a piece". Each has a few words (`<id>_s` in the language files) and the full text below. Wide screens also show the deck beside it without scrolling; phones reach it with "Your deck". The trade-in must stay on show. Every icon needs a name or a label (tested).
 - Players see "multiplier"; the code and the PRD call it `chain`. Descriptions must say what the player gets, with the number.
-- The album (`album` and `who` in `main.js`) shows every boss and beast, dark until beaten, and 18 medals. `medalsFor` in `src/medals.js` decides them and has no pictures in it, so the tests can load it. Medals and the album are kept in `bf.world` (`beat`, `medals`) and never change the rules.
+- The album (`album` and `who` in `main.js`) shows every boss and beast, dark until beaten, and 20 medals. `medalsFor` in `src/medals.js` decides them and has no pictures in it, so the tests can load it. Medals and the album are kept in `bf.world` (`beat`, `medals`) and never change the rules.
 - Buttons are solid blocks (the "blocks" part of `style.css`): a glossy face, a dark lip below, and they sink when pressed. Gold is for the one main thing on a screen, green for going on, red for closing. White letters have an ink outline, and the contrast check measures against that. A new kind of button should reuse these. Mark's words: "Comparing to clash Royale, the buttons need to be 3d". Take the idea, never its art, names or fonts.
 - Taps rest for a moment when a window opens or closes (`settleTaps` and `early` in `main.js`), so a double tap never presses anything on the next screen. Keys don't. Browser tests without `BFquick` must wait for `BF.ready`, or about 0.7 seconds, before tapping in a new window.
 - What a beast does to permits and cards shows on them: a web over a muted permit (`permit` in `main.js`), a flame on a burnt card. Burnt cards stay in the hand as `.card.held`.
@@ -98,6 +108,9 @@
 | `src/cards.js`, `src/art/cards/`, `tools/cards.py` | Painted cards: drawing them, their pictures, and the script that made the pictures |
 | `src/examples.js`, `src/demo.js` | The small example on each big card: its board, and drawing it |
 | `src/bot.js` | Computer player used for balance and tests |
+| `src/lamp.js`, `src/finale.js` | The Great Lamp: drawing it and its buttons; the real ending |
+| `src/shotlog.js`, `src/words.js`, `src/feel.js` | The record of an order's shots; coloured key words; when a shot is special |
+| `tools/art30.py`, `art/v3/`, `src/art/v3/` | Makes the pictures of 3.0 from Mark's paintings, and the jewel digits in four colours |
 | `src/main.js` | Screens, controls, saving, shop, settings, album |
 | `src/medals.js` | What earns each medal |
 | `src/climb.js` | The climb: the screen of the Timetable's levels, and its card on the page after a win |
@@ -135,7 +148,7 @@ GitHub Pages serves the `main` branch. Keep `google1537ea32cf792bf5.html`: it pr
 
 - `npm test`: rules, words, flashing, sheet music (no note on a strong beat clashes with its chord). Seconds.
 - `node tests/browser-checks.mjs [name]`: saving, offline, controls, settings, leaderboard with a stand-in server, send-off time.
-- `node tests/browser-runs.mjs <folder> <part> <parts>`: 18 full runs with screenshots, through every area, boss, engine and event. First `node tests/browser-runs.mjs <folder> pick`, which chooses runs the computer player wins, and again after any change to the rules or targets. Then 18 parts, four at a time.
+- `node tests/browser-runs.mjs <folder> <part> <parts>`: 18 full runs with screenshots, through every area, boss, engine and event. First `node tests/browser-runs.mjs <folder> pick`, which chooses runs the computer player wins, and again after any change to the rules or targets. Then 18 parts, four at a time (two on a machine with 2 cores).
 - `tests/stand.mjs`: `at({ boss, area, order })` builds a run standing at the start of any order or fight.
 - `node tests/speed.mjs`: frame rate on this computer, not a phone.
 
@@ -156,7 +169,8 @@ Changed because of the auto-player's results or Mark's later message:
 
 ## Leaderboards (on)
 
-- Each version of the rules has its own boards: `boards/v<RULES_VERSION>/best`, `daily` and `proof`. The Firebase rules accept any version number, so raising `RULES_VERSION` needs no new paste.
+- Four boards from 3.0 on: best runs (with the climb level), best shot today, the Daily run, and the endless ride. The last three things need the rules Mark pasted for 3.0 (`Online.more`); everything must also work without them. `tests/boards.test.mjs` checks what is sent against the real rules file.
+- Each version of the rules has its own boards: `boards/v<RULES_VERSION>/best`, `daily`, `shot`, `far` and `proof`. The Firebase rules accept any version number, so raising `RULES_VERSION` needs no new paste.
 - `bf.bestEntry` is the best run under today's rules and is only ever compared with itself; `stats.best` is the player's own record under any rules (tested).
 - `bf.sent` holds the best score sent under each version (tested), so a lower best after a rules change is still sent. "Take me off" uses it to clear every version's board.
 - There is no First edition board. It was removed before release, with its code and Firebase paths.

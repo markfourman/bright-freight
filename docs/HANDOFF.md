@@ -1,25 +1,25 @@
 # Handoff: start here
 
-Written December 27, 2026, and brought up to date for 2.5 on December 28, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
+Written December 27, 2026, and brought up to date for 3.0 on December 29, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
 
 **If you have the zip:** it is this project without its history, the full-size art and the store screenshots. Everything is on GitHub, which is public: https://github.com/markfourman/bright-freight, on `main` and on branch `claude/kind-brown-6069v6`. Work from GitHub if you can.
 
 ## Where things stand
 
-| What | State on December 28, 2026 |
+| What | State on December 29, 2026 |
 |---|---|
-| Website | 2.5.0 (rules 16) is live from `main`: https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed test (Alpha), 12 testers opted in. 2.5.0 (version code 10) was put up on December 28, 2026, with new store pictures and words: see the end of `docs/V2.5.md` for what was sent |
-| Leaderboards | On, in Mark's Firebase project. 2.5 changed the rules, so it has new, empty boards |
-| Tests | 355 in `npm test`, 54 browser checks and 18 full runs passed for 2.5. See the notes on "pictures: slow" and `LANES` below |
-| Next version code | 11 |
+| Website | 3.0.0 (rules 17): https://markfourman.github.io/bright-freight/ |
+| Google Play | Closed test (Alpha), 12 testers opted in. 3.0.0 (version code 12): see the end of `docs/V3.0.md` for what was sent |
+| Leaderboards | On, in Mark's Firebase project. 3.0 has new, empty boards, and needs the new `firebase-rules.json` for the climb level, best shot today and the endless ride. It works without them |
+| Tests | See the end of `docs/V3.0.md` |
+| Next version code | 13 |
 
 ## What comes next
 
-1. Mark plays 2.5 and says what to change. Open questions for him: does the score show feel right, do the two rare cards turn up often enough, is the Runaway boiler too strong, is the climb clear?
+1. Mark plays 3.0 and says what to change. Open questions for him: is slow motion rare enough now, is the endless ride long enough, does "Take it off" feel right, is the new ending the right length?
 2. Around January 10, 2027 (an estimate: 12 testers were opted in from December 27), the 14 days should be complete. Google then asks how testers were found, what they did and what they said, about 300 characters each. Write the answers from real feedback only. Until then never pause or replace the closed test, or remove a tester group.
 3. Pictures still cropped from older ones: Signal, Lantern, most permits and the action cards. Prompts: `art/PROMPTS-V2.md`.
-4. Not done from 2.5's list: the climb's level beside names on the leaderboard. It needs new Firebase rules, which only Mark can paste.
+4. Spare pictures in `art/v3/spare/`: seven area backgrounds, a brass ticket, a whistle, a signal lantern.
 
 Nobody has reported heat, battery or frame rate from a long session on a real phone. French and Russian have had no fluent reader: Mark decided not to.
 
@@ -35,7 +35,7 @@ Nobody has reported heat, battery or frame rate from a long session on a real ph
 1. Raise the version in `package.json`, `package-lock.json`, `src/main.js` and `android/app/build.gradle`, with `versionCode` one higher. Write `docs/VX.md` with release notes in three languages.
 2. `npm run build`, `npm test`, the browser checks, and the 18 full runs after anything big. Commit `index.html`, `sw.js` and `pics/` too.
 3. Push the branch, then `git push origin HEAD:main`. The website changes in about a minute. Compare it with `index.html`.
-4. Build and sign the app: `docs/ANDROID.md`. **This needs the upload key and its password file, which only Mark has.** The next chat must have both files attached by him. Never print the password, commit either file, or put them in a zip. The certificate's SHA-256 starts `D3:AB:2D:74`.
+4. Build and sign the app: `docs/ANDROID.md`. **This needs the upload key and its password file.** They are in Mark's Drive, in `Github/Keys - private/bright-freight` (on his computer `~/My Drive/...`; the letter G: only points there). Ask for read access to that one folder, or have him attach both files. Never print the password, commit either file, or put them in a zip. The certificate's SHA-256 starts `D3:AB:2D:74`.
 5. Send Mark the `.aab`, and put a copy in his Downloads folder if his computer is linked.
 6. Play Console, in the Claude desktop app's built-in browser, where he is signed in: Closed testing, Alpha, Create new release, fill in the release notes. The file can go in by script, with his yes: see "Putting an update in by script" in `docs/PLAY-STORE.md`. Otherwise he uploads it himself, since Windows' file window can't be clicked for him. Then Next, Save, Go to overview, Submit for review, Send changes for review.
 7. Only one chat at a time should use the Play Console. Don't touch his other app there unless asked. `store/README.md` has what was learned about uploading store pictures.
