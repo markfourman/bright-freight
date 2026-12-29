@@ -225,8 +225,8 @@ test("guests, and Runaway Ray's bonus fight", () => {
 });
 test("the start of a run is a short text that cannot be made up", () => {
   assert.equal(R.startText(), "0-s0"); assert.equal(R.startText({ open: 13, part: "fog", engine: "convoy", level: 3 }), "dfc3"); assert.equal(R.startText({ easy: 1 }), "0-se"); assert.deepEqual(R.readStart(""), R.readStart("0-s0"));
-  for (let open = 0; open <= R.TRACK.length; open++) for (const part of [null, ...R.POWERS]) for (const engine of R.engineList(open)) for (const level of [0, 6]) assert.deepEqual(R.readStart(R.startText({ open, part, engine, level })), { open, part, engine, level, easy: false });
-  for (const bad of ["0", "0-s", "0-s00", "k-s0", "0zs0", "0-z0", "0-p0", "3-p0", "c-c0", "0-s7", "0-sx", "rk:rk", "*:"]) { assert.equal(R.readStart(bad), null, bad); assert.equal(R.newRun("AAAAAA", bad), null); }
+  for (let open = 0; open <= R.TRACK.length; open++) for (const part of [null, ...R.POWERS]) for (const engine of R.engineList(open)) for (const level of [0, 6]) assert.deepEqual(R.readStart(R.startText({ open, part, engine, level })), { open, part, engine, level, easy: false, endless: false });
+  for (const bad of ["0", "0-s", "0-s00", "k-s0", "0zs0", "0-z0", "0-p0", "3-p0", "c-c0", "0-s7", "0-sy", "rk:rk", "*:"]) { assert.equal(R.readStart(bad), null, bad); assert.equal(R.newRun("AAAAAA", bad), null); }
   const a = playRun("STARTS".replace(/[ILOU]/g, "A"), { start: "dte2", skill: 0.5 }); assert.deepEqual(R.replay(a.state.seed, a.moves, "dte2"), a.state);
 });
 test("a boss's plan is the same for everyone, and only bosses have one", () => { const a = R.newRun("PLAN01"); assert.equal(a.plan, null); for (const id of R.BOSSES) assert.deepEqual(fight(id).plan, fight(id).plan); });

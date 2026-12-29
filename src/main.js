@@ -16,7 +16,7 @@ import { mini, full, cardPics, hasArt } from "./cards.js"; import yardMap from "
 import { demo, hasDemo } from "./demo.js"; import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, DAWN, storyPics } from "./drama.js"; import { climbSheet, climbLine, climbCard, climbPic, climbed } from "./climb.js"; import medalFinal from "./art/medal-final.webp";
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
-const EMAIL = "markfourman@proton.me", VERSION = "2.5.1";
+const EMAIL = "markfourman@proton.me", VERSION = "3.0.0";
 // The email starts with a question and ends with what helps to find a fault. The player sees all of it before sending.
 const mailTo = () => `mailto:${EMAIL}?subject=${encodeURIComponent(`Bright Freight ${VERSION}`)}&body=${encodeURIComponent(`${t("feedbackAsk")}\n\n\n\n--\n${VERSION}, ${window.BFNative ? "Android" : "web"}, ${innerWidth}×${innerHeight}, ${lang()}`)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -301,7 +301,7 @@ function point() {
 
 /* ---------- Playing ---------- */
 const allSet = s => s.hand.length > 0 && !s.hand.some((_, k) => R.canPick(s, k));   // three pieces placed, and no free half of a Cross-dock waiting
-const alone = i => i === R.loneCross(run.s.board.cells);
+const alone = i => !R.matesOf(run.s.board.cells).has(i);
 const letGo = () => { ui.slide = null; press = null; finger = false; unghost(); };   // forgets a drag that another finger or a key has interrupted
 // Before an order's last shot the band falls silent and a heart beats, until the light is fired.
 function lastShot(on) { snd.hush(on); B.classList.toggle("tense", on); }

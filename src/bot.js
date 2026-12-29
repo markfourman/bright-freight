@@ -1,20 +1,20 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, BACK_LANES, GLASS, ACTIONS, isAction, PERMITS, PERMIT_MAX, isRare, base, shiny, glassPool, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SIZE, BACK_LANES, GLASS, ACTIONS, isAction, PERMITS, PERMIT_MAX, isRare, base, shiny, wildPool, canLift, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // What a shot is worth. One that would bounce off the Stone Giant still counts a little, so that a player can build up to it.
 const value = s => { const q = simulate(s); return q.bounced ? q.raw / 1e6 : q.score; };
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep, cards) {
   const out = [], { cells } = s.board, tried = new Set();
-  const test = move => { if (keep < 1 && rand() > keep) return; out.push({ move, score: value(s) }); };
+  const test = (move, q = s) => { if (keep < 1 && rand() > keep) return; out.push({ move, score: value(q) }); };
   s.hand.forEach((h, k) => {
     if (tried.has(h) || !canPick(s, k)) return; tried.add(h); const cost = costOf(s, h);
-    const kinds = h === "any" ? glassPool(s.open).filter(g => !(g === "mirror" && s.plan?.nomirror)) : [h];
+    const kinds = h === "any" ? wildPool(s.open).filter(g => !(g === "mirror" && s.plan?.nomirror)) : [h];
     s.hand.splice(k, 1); s.placed += cost;
     for (const g of kinds) for (let i = 0; i < SIZE * SIZE; i++) {
       if (!canPlace(s, i, g)) continue; const under = cells[i]; if (under) s.covered = (s.covered || 0) + 1;   // may be old glass, which the new piece replaces
       for (let r = 0; r < (s.plan?.cols?.includes(i % SIZE) ? 1 : GLASS[base(g)].rot); r++) {
-        cells[i] = { glass: base(g), rot: r, n: 99, stock: 0, up: shiny(g) ? 1 : 0 };
+        cells[i] = { glass: base(g), rot: r, n: 99, stock: 0, up: shiny(g) ? 1 : 0, ...(h === "any" ? { plain: 1 } : {}) };
         test(h === "any" ? [["p", k, i, g], ...Array(r).fill(["t", i])] : [["p", k, i], ...Array(r).fill(["t", i])]);
       }
       cells[i] = under; if (under) s.covered--;
@@ -23,6 +23,8 @@ function options(s, rand, keep, cards) {
   });
   // Action cards that change what this shot is worth.
   if (cards) s.hand.forEach((h, k) => { const A = ACTIONS[h]; if (!A || tried.has(h)) return; tried.add(h); for (const m of A.on ? cells.map((_, i) => ["a", k, i]) : ["coal", "lever"].includes(h) ? [["a", k]] : []) { if (keep < 1 && rand() > keep * 2) continue; const n = act(s, m); if (n) out.push({ move: [m], score: value(n) }); } });
+  // Taking an old piece off the board, which is free.
+  if (cards) cells.forEach((c, i) => { if (!canLift(s, i)) return; const n = act(s, ["l", i]); if (n) test([["l", i]], n); });
   cells.forEach((c, i) => {
     if (!canTurn(s, i)) return;
     const n = GLASS[c.glass].rot, was = c.rot;
@@ -45,12 +47,12 @@ export const WORTH = { coal: 5, crane: 4, repair: 3, relief: 4, whistle: 3, leve
 // Players as the balance tests see them. skill: see playRun. taste: how often they buy what is worth most, and not just something.
 export const PLAYERS = { newcomer: { skill: 0.03, taste: 0 }, beginner: { skill: 0.06, taste: 0.25 }, casual: { skill: 0.12, taste: 0.5 }, careful: { skill: 0.5, taste: 0.75 }, sharp: { skill: 1, taste: 1 } };
 // skill: share of the options the player notices at each step (1 = all of them)
-export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random", gift = null, once = false, fork = "random", polish = "random", taste = 0 } = {}) {
+export function playRun(seed, { skill = 1, shop = "random", ban = null, start = "", route = "random", gift = null, once = false, fork = "random", polish = "random", taste = 0, far = 400 } = {}) {   // far: where a computer player gives up on the endless ride
   let took = [];   // the way chosen at the last fork, for the report
   const rand = rng(seed + "/bot/" + skill), moves = [], log = { orders: [], permits: new Set(), glass: {} };
   let s = newRun(seed, start);
   const go = m => { const n = act(s, m); if (!n) throw new Error("illegal " + JSON.stringify(m)); s = n; moves.push(m); };
-  while (s.phase !== "lost" && s.phase !== "champion") {
+  while (s.phase !== "lost" && s.phase !== "champion" && s.order < far) {
     if (s.phase === "play") {
       const fired = s.fires;
       while (s.fires === fired) {
