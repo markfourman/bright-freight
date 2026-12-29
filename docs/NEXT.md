@@ -20,3 +20,4 @@ Don't build until he says so.
 ## Agreed by Mark, December 28, 9:36 PM: "I agree to all fixes so far"
 
 All nine notes above, as suggested (no restart of a round). Mystery load no longer offers glass whose only job is multiplier, with a short line at the top of the chooser saying why (his idea). Twins and the shorter Mystery list change the rules: RULES_VERSION 17, new boards, balance check. Still: don't build until he says so.
+10. **"+3" on a polished Express, which gives +7.** Seen at 9:38 PM when he asked whether polished glass may replace the same piece unpolished (it may: `covers`). Suggested, not answered: tiles show the real number (+7, Flare +12).
