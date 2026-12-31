@@ -31,7 +31,7 @@ const twinned = s => { const hand = [...s.hand]; for (const up of [false, true])
 // A run saved by the last version goes on under today's rules. Its moves no longer replay, so it starts again from where it stood (base) and stays off the leaderboards.
 export function carryOver(r, version) {
   if (!(r?.s?.v >= 5 && r.s.v < version) || !goodRun(r, r.s.v) || r.done) return null;
-  if (r.s.v >= 16) { const s = { ...r.s, v: version, turn: [], hand: twinned(r.s) }; return { ...r, moves: [], base: s, s }; }   // 2.5 had the same board and targets, so everything stays: the boiler's heat, cards already played, cargo on the wagons
+  if (r.s.v >= 16) { const s = { ...r.s, v: version, turn: [], hand: r.s.v === 16 ? twinned(r.s) : r.s.hand, ...(r.s.endless && r.s.v < 18 ? { mild: 1 } : {}) }; return { ...r, moves: [], base: s, s }; }   // 2.5 and 3.0 had the same board and targets, so everything stays: the boiler's heat, cards already played, cargo on the wagons. An endless ride keeps 3.0's lower targets
   const s = resize({ ...r.s, did: 0, boil: 0, plus: 0, steam: 0, v: version, turn: [], cargo: [], moved: null, ...longer(r.s), ...fits(r.s), board: { ...r.s.board, cells: r.s.board.cells.map(c => c?.glass ? { ...c, old: 1 } : c) } }); return { ...r, moves: [], base: s, s };
 }
 export function goodRun(r, version) {

@@ -36,7 +36,7 @@ test("harder rides cover more ground", () => { eq([0, 1, 6].map(level => R.kmOf(
 test("the endless ride goes round and round, harder each time, and only a loss ends it", () => {
   const start = R.startText({ open: R.TRACK.length, endless: 1, part: "ram" }); eq(start, "jrsx"); eq(R.readStart(start).endless, true); let far = 0;
   for (let k = 0; k < 14; k++) { const { state: s, moves } = playRun("ENDLS" + k % 10, { ...PLAYERS.sharp, start, skill: 0.6 + k / 40 }); eq(s.phase, "lost"); far = Math.max(far, s.order); eq(R.replay("ENDLS" + k % 10, moves, start), s); s.route.forEach((a, i) => ok(R.LEGS[i % 5].includes(a))); ok(s.level === 0 && !s.easy); }
-  ok(far > 15, "someone gets past the Director: " + far); const T = o => R.targetAt({ endless: 1, level: 0 }, o); for (let o = 0; o < 15; o++) eq(T(o), R.TARGETS[o]); for (let o = 15; o < 60; o++) ok(T(o) >= T(o - 1) && T(o) <= R.TOP && T(o) % 10 === 0, o + ": " + T(o)); ok(T(20) > 2 * T(14)); ok(T(9000) <= R.TOP);
+  ok(far > 15, "someone gets past the Director: " + far); const T = o => R.targetAt({ endless: 1, level: 0 }, o); for (let o = 0; o < 15; o++) ok(T(o) >= R.TARGETS[o] * 1.13 && T(o) <= R.TARGETS[o] * 1.17 + 5); for (let o = 15; o < 60; o++) ok(T(o) >= T(o - 1) && T(o) <= R.TOP && T(o) % 10 === 0, o + ": " + T(o)); ok(T(20) > 2 * T(14)); ok(T(9000) <= R.TOP);
   let s = { ...R.newRun("AAAAAA", start), order: 14, area: "tower", phase: "map", route: ["warehouse", "yard", "forge", "quarry", "tower"] }; eq(R.nextAreas(s), R.LEGS[0]); s = R.act(s, ["g", "timber"]); eq([s.order, s.area, s.phase], [15, "timber", "play"]);
   s = { ...s, phase: "shop", shop: { items: [] } }; s = R.act(s, ["n"]); eq(s.phase, "fork"); ok(R.BEASTS.includes(s.fork[0].who), "a beast even where the first lap has none"); eq(R.nextAreas({ order: 14, phase: "map" }), [], "other rides end at the Clock Tower");
 });
@@ -52,4 +52,12 @@ test("a half still waiting from 2.5 stays a free twin, and damaged shops, forks 
   const n = carryOver({ seed: "7K3QPM", start: "", mode: "free", moves: [], s, done: false }, R.RULES_VERSION).s; eq(n.hand, ["mirror", "cross+"]); eq(R.costOf(n, "cross+"), 0, "still free");
   const shop = R.newRun("7K3QPM"), fine = { seed: "7K3QPM", start: "", mode: "free", moves: [], s: { ...shop, kept: { i: 0, kind: "glass", id: "prism+", cost: 5 } } }; ok(goodRun(fine, R.RULES_VERSION));
   for (const more of [{ kept: { kind: "glass", id: 7 } }, { open: 99 }, { phase: "event", fork: [null] }, { phase: "event", fork: [{ id: "event", who: "nobody" }] }, { phase: "shop", shop: { items: [4] } }]) ok(!goodRun({ ...fine, s: { ...fine.s, ...more } }, R.RULES_VERSION), JSON.stringify(more));
+});
+
+test("3.2: endless targets are a little higher, ordinary ones are not, and a ride begun in 3.0 keeps its own", () => {
+  const far = [15, 20, 25, 30], of = s => far.map(n => R.targetAt(s, n - 1)); eq(of({ endless: 1 }), [11500, 22610, 61060, 222260]); eq(of({ endless: 1, mild: 1 }), [10000, 18410, 42110, 118530]);
+  eq(R.TARGETS.map((_, i) => R.targetAt({}, i)), R.TARGETS); ok(R.TARGETS.every((n, i) => R.targetAt({ endless: 1 }, i) >= n * 1.1));
+  const s = { ...R.newRun("BBBBBB", "0-sx"), v: 17, hand: ["cross", "red", "cross+", "green", "blue"], swaps: 1 }, n = carryOver({ seed: "BBBBBB", mode: "free", start: "0-sx", moves: [["f"]], s, done: false }, 18);
+  eq({ ...n.s, v: 17, mild: undefined, turn: s.turn }, { ...s, mild: undefined }, "a run from 3.0 stays whole"); eq(n.s.mild, 1); ok(goodRun(n, 18));
+  const m = { ...s, endless: undefined }; delete m.endless; eq(carryOver({ seed: "BBBBBB", mode: "free", start: "0-s0", moves: [["f"]], s: m, done: false }, 18).s.mild, undefined);
 });

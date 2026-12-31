@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 17;
+export const RULES_VERSION = 18;
 export const SIZE = 6;
 export const ORDERS = 15;                // five areas of three
 export const HAND = 5;
@@ -434,9 +434,11 @@ function meetBoss(s) {
 export const bossOf = s => (s.bonus ? "ray" : s.way?.who || (isBoss(s.order) ? s.boss : null)), isBeast = id => BEASTS.includes(id);
 const tens = n => Math.round(n / 10) * 10;
 // The endless ride: past the Director each target is a little further above the last one, so that every ride ends some day. TOP is as high as they can go.
-export const FAR_UP = 1.1, FAR_STEP = 0.01;
-const farther = n => { let v = TARGETS[LAST]; for (let k = 1; k <= n && v < TOP; k++) v *= FAR_UP + FAR_STEP * k; return Math.min(v, TOP - 9); };
-export const targetAt = (s, order) => s.endless && order > LAST ? Math.floor(farther(order - LAST) / 10) * 10 : tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1));   // tg: a run from an older version keeps its own
+// FAR_MORE: every endless target is this much above the ordinary ride's (3.2: Mark found 3.0's "a bit too easy").
+export const FAR_UP = 1.1, FAR_STEP = 0.015, FAR_MORE = 1.15;
+// mild: a ride that was begun in 3.0 keeps the targets it had.
+const farther = (n, mild) => { let v = TARGETS[LAST] * (mild ? 1 : FAR_MORE); for (let k = 1; k <= n && v < TOP; k++) v *= FAR_UP + (mild ? 0.01 : FAR_STEP) * k; return Math.min(v, TOP - 9); };
+export const targetAt = (s, order) => s.endless && order > LAST ? Math.floor(farther(order - LAST, s.mild) / 10) * 10 : tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1) * (s.endless && !s.mild ? FAR_MORE : 1));   // tg: a run from an older version keeps its own
 export const targetOf = s => s.goal || (s.bonus ? targetAt(s, s.order - 1) : Math.min(TOP, tens(targetAt(s, s.order) * (s.way?.k || 1))));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
 export const swapsOf = s => SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => PLACE_MAX + (s.powers.includes("arm") ? 1 : 0) + (s.permits.includes("crew") && !s.plan?.mute?.includes("crew") ? 1 : 0) + (s.plus || 0);
 
