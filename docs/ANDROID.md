@@ -1,6 +1,6 @@
 # The Android app
 
-Version 3.0.0 (version code 12) followed 2.5.1 on December 29, 2026. Where things stand: `docs/HANDOFF.md`. Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) was sent and was in review on December 26, 2026. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
+Version 3.2.0 (version code 13) followed 3.0.0 on December 31, 2026. Where things stand: `docs/HANDOFF.md`. Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) was sent and was in review on December 26, 2026. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
 
 ## In short
 
@@ -13,7 +13,7 @@ Version 3.0.0 (version code 12) followed 2.5.1 on December 29, 2026. Where thing
 | Question | Answer |
 |---|---|
 | App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
-| Version | 1.0.0, version code 1. Latest: 3.0.0, version code 12. The next is version code 13 |
+| Version | 1.0.0, version code 1. Latest: 3.2.0, version code 13. The next is version code 14 |
 | Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
 | Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
 | Permissions | Internet and vibration only |
@@ -23,7 +23,7 @@ Version 3.0.0 (version code 12) followed 2.5.1 on December 29, 2026. Where thing
 
 Everything is in `android/`, and the code is one file, `MainActivity.java`.
 
-- **The page.** `copyGame` in `android/app/build.gradle` copies `index.html`, `privacy.html`, the font licence and all of `pics/` into the app on every build. The page opens at `https://appassets.androidplatform.net/index.html`, an address that exists only inside the app (Android Developers, n.d.-b). **Saves belong to that address, so it must never change.** `sw.js` and `online.json` are left out: the app needs no offline cache, and reads `online.json` from the website so leaderboards can be switched off without an update.
+- **The page.** `copyGame` in `android/app/build.gradle` copies `index.html`, `privacy.html`, the font licence and all of `pics/` and `voice/` into the app on every build. The page opens at `https://appassets.androidplatform.net/index.html`, an address that exists only inside the app (Android Developers, n.d.-b). **Saves belong to that address, so it must never change.** `sw.js` and `online.json` are left out: the app needs no offline cache, and reads `online.json` from the website so leaderboards can be switched off without an update.
 - **The bridge.** The page finds the app as `window.BFNative`: `vibrate`, `safe`, `big`, `edges`, `save` and `load`. The app calls `BFsafe` and `BFback` in the page.
 - **Back.** `BFback()` closes what is open, or goes from an order to the title. When it answers false, Android does what it always does: the app goes to the background.
 - **Screen edges.** Apps for Android 16 draw behind the bars and the camera (Android Developers, n.d.-a). The app measures them and the page keeps its buttons clear, through `--st`, `--sr`, `--sb` and `--sl` in `style.css`.
