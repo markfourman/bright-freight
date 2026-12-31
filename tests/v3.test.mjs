@@ -1,6 +1,6 @@
 // The rules that came with 3.0: twins, "Take it off", distance on harder rides, the endless ride, and runs carried over from 2.5.
 import test from "node:test"; import assert from "node:assert/strict";
-import * as R from "../src/rules.js"; import { playRun, PLAYERS } from "../src/bot.js"; import { carryOver, goodRun, goodWorld } from "../src/save.js"; import { at } from "./stand.mjs";
+import * as R from "../src/rules.js"; import { playRun, PLAYERS } from "../src/bot.js"; import { carryOver, goodRun, goodWorld, pastEngines, MEDALS } from "../src/save.js"; import { medalsFor } from "../src/medals.js"; import { at } from "./stand.mjs";
 const eq = assert.deepEqual, ok = assert.ok, g = (glass, n = 0, more = {}) => ({ glass, rot: 0, n, ...more });
 const blank = (cells, more = {}) => { const s = { ...R.newRun("7K3QPM"), goal: 1e9, plan: null, hand: ["mirror", "red"], pile: [], placed: 0, board: { cells: Array(36).fill(null), dock: { side: 0, i: 2 } }, ...more }; for (const k in cells) s.board.cells[k] = cells[k]; return s; };
 const count = (l, q) => l.filter(x => x === q).length, place = (s, card, i) => { const n = R.act(s, ["p", s.hand.indexOf(card), i]); ok(n, "place " + card); return n; };
@@ -60,4 +60,35 @@ test("3.2: endless targets are a little higher, ordinary ones are not, and a rid
   const s = { ...R.newRun("BBBBBB", "0-sx"), v: 17, hand: ["cross", "red", "cross+", "green", "blue"], swaps: 1 }, n = carryOver({ seed: "BBBBBB", mode: "free", start: "0-sx", moves: [["f"]], s, done: false }, 18);
   eq({ ...n.s, v: 17, mild: undefined, turn: s.turn }, { ...s, mild: undefined }, "a run from 3.0 stays whole"); eq(n.s.mild, 1); ok(goodRun(n, 18));
   const m = { ...s, endless: undefined }; delete m.endless; eq(carryOver({ seed: "BBBBBB", mode: "free", start: "0-s0", moves: [["f"]], s: m, done: false }, 18).s.mild, undefined);
+});
+
+/* ---------- Special orders (3.2) ---------- */
+const sp = (id, seed = "SPCLSP") => R.newRun(seed, R.specialStart(id)), CR = s => s.board.cells.filter(c => c?.crate);
+test("special orders: the start text, and the same seed and moves give the same score", () => {
+  eq(R.SPECIAL_IDS.length, 10); eq(new Set(R.SPECIAL_IDS.map(k => R.SPECIALS[k].letter)).size, 10); for (const k of R.SPECIAL_IDS) ok(!/[0-6ex]/.test(R.SPECIALS[k].letter)); eq(R.readStart("j-sz"), null);
+  for (const id of R.SPECIAL_IDS) { const start = R.specialStart(id), N = R.SPECIALS[id].orders.length; eq(R.readStart(start).special, id); eq(R.SPECIALS[id].tg.length, N); let won = 0;
+    for (let k = 0; k < 6; k++) { const { state: s, moves } = playRun("SPX" + k, { ...PLAYERS.sharp, start }); eq(R.replay("SPX" + k, moves, start), s); eq(R.ordersIn(s), N); ok(s.powers.length === 0 || R.SPECIALS[id].orders.some(R.isBoss)); ok(goodRun({ s, seed: "x", moves, start }, R.RULES_VERSION)); if (s.phase === "champion") { won++; eq(s.step, N - 1); } } }
+  ok(!goodRun({ s: { ...sp("dark"), step: 9 }, seed: "x", moves: [] }, R.RULES_VERSION)); ok(!goodRun({ s: { ...sp("dark"), special: "nonsense" }, seed: "x", moves: [] }, R.RULES_VERSION));
+});
+test("special orders: each rule does what its sentence says", () => {
+  const every = (id, f) => { for (let k = 0; k < 8; k++) { const start = R.specialStart(id), { moves } = playRun("RUL" + k, { ...PLAYERS.careful, start }); let s = R.newRun("RUL" + k, start); f(s); for (const m of moves) { const was = s; s = R.act(s, m); f(s, was, m); } } };
+  every("dark", s => { ok(R.isDark(s)); if (s.phase === "play") eq(s.seen, []); });
+  { const s = sp("dark"), b = { ...s, board: { ...s.board, dock: { side: 0, i: 1 }, cells: Array(36).fill(null) } }; b.board.cells[7] = { glass: "red", rot: 0, n: 0 }; b.board.cells[9] = { crate: "r", v: 10 }; eq(R.simulate(b).cargo, 40); eq(R.simulate({ ...b, special: undefined }).cargo, 20); }
+  every("bend", s => ok(![...s.deck, ...s.hand, ...s.pile, ...(s.shop ? [s.shop.trade, ...s.shop.items.map(q => q.id)] : [])].some(g => R.base(g) === "mirror")));
+  every("rush", s => { if (s.phase === "play") eq(R.bossOf(s), R.SPECIALS.rush.who[s.step]); }); eq([...R.SPECIALS.rush.who].sort(), [...R.BOSSES].sort());
+  every("single", (s, was, m) => { eq(R.shotsAllowed(s), 1); ok(s.powers.includes("arm") || s.permits.includes("crew") || R.placeMax(s) === 5 + s.plus); if (m?.[0] === "f") ok(s.phase !== "play"); }); { const s = { ...sp("single"), did: 1 }; eq(R.simulate(s).chain, 3 * R.simulate({ ...s, special: undefined }).chain); }
+  every("glass", (s, was, m) => { if (m?.[0] === "f" && s.phase === "play") ok(!s.board.cells.some(c => c?.glass)); if (!s.permits.includes("crew") && !s.powers.includes("arm")) eq(R.placeMax(s), 5 + s.plus); });
+  every("red", s => { ok(CR(s).every(c => c.crate === "r")); ok(![...s.deck, ...s.hand].some(g => R.base(g) === "red")); if (s.phase === "play") for (const e of R.simulate(s).events) if (e.k === "crate" && e.c !== "r" && !s.powers.includes("heat")) eq(e.v, 0); });
+  every("pocket", s => { eq(s.coins, 0); ok(s.phase !== "shop"); }); { const s = sp("pocket"); eq(s.permits.length, 3); ok(s.permits.some(p => R.PERMITS[p].rare)); }
+  { let n = 0; for (let k = 0; k < 40; k++) { const s = sp("heavy", "HV" + k); n += CR(s).length; ok(CR(s).every(c => c.v >= 30 && c.v % 30 === 0)); } eq(n, 160); }
+  every("wheel", (s, was, m) => { if (s.phase === "play") { eq(s.swaps, 0); if (!m || m[0] === "f" || m[0] === "n") ok(s.hand.length + s.held.length + (s.plan?.burnt?.length || 0) === 5); } if (s.shop) ok(s.shop.items.every(q => q.kind === "permit") && !s.shop.trade); });
+  every("hunt", (s, was, m) => { if (s.phase === "play") eq(!!R.isBeast(R.bossOf(s)), s.step % 2 === 1); if (m?.[0] === "f" && R.isBeast(R.bossOf(was)) && s.phase === "won" && was.permits.length < R.PERMIT_MAX) ok(R.PERMITS[s.permits.at(-1)].rare); });
+});
+test("special orders: boards differ even where an order is used twice, and nothing else changed", () => {
+  const s = sp("rush"), boards = []; let q = s; for (let k = 0; k < 4; k++) { boards.push(JSON.stringify(q.board)); q = R.act({ ...q, score: 1e9 }, ["f"]); q = R.act(R.act(q, ["o"]), ["n"]); } eq(new Set(boards).size, 4);
+  eq(medalsFor({ medals: [], beat: {}, lit: [] }, { sim: R.simulate(s), pre: s, post: { ...s, phase: "champion" } }), ["s_rush"]); eq(medalsFor({ medals: [], beat: {}, lit: [] }, { sim: { ...R.simulate(s), score: 1e7 }, pre: s, post: s }), []);
+});
+test("3.2: engine badges and special bests survive damage, and only a known old win is filled in", () => {
+  const w = goodWorld({ eng: { echo: 6, old: 0, nonsense: 3, paint: 9, convoy: "x" }, spec: { dark: { n: 99, s: -1, w: 2 }, rush: null, bend: { n: 3, s: 500, w: 0 }, what: {} }, medals: ["s_dark", "s_no"] }, {}); eq(w.eng, { echo: 6, old: 0 }); eq(w.spec, { dark: { n: 0, s: 0, w: 2 }, bend: { n: 3, s: 500, w: 0 } }); eq(w.medals, ["s_dark"]); for (const bad of [null, 7, "x", []]) { eq(goodWorld({ eng: bad, spec: bad }, {}).eng, {}); }
+  eq(pastEngines({ start: "jre6", orders: 15 }), { echo: 6 }); eq(pastEngines({ start: "jre6", orders: 14 }), {}); eq(pastEngines({ start: "jrex", orders: 15 }), {}); eq(pastEngines(null), {}); eq(pastEngines({ start: 5 }), {}); eq(MEDALS.length, 30);
 });

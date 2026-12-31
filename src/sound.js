@@ -2,7 +2,7 @@
 import { TUNES, playBar, pickTune } from "./music.js";
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 export class Sound {
-  constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7 }; this.id = "title"; this.how = pickTune("title"); this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
+  constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7, voice: 0.8 }; this.id = "title"; this.how = pickTune("title"); this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
   start() { // only after a tap, as browsers require
     if (this.ctx) { if (this.ctx.state !== "running" && !document.hidden) this.ctx.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -18,7 +18,9 @@ export class Sound {
   }
   // The dust on an old record: a faint hiss with a few clicks, only while music can be heard.
   crackle() { const c = this.ctx, n = c.sampleRate * 7, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), s = c.createBufferSource(), g = c.createGain(); for (let i = 0; i < n; i++) d[i] = (Math.random() - 0.5) * 0.012; for (let k = 0; k < 60; k++) { const at = Math.floor(Math.random() * (n - 90)), v = (0.06 + Math.random() ** 4 * 0.3) * (Math.random() < 0.5 ? -1 : 1); for (let i = 0; i < 80; i++) d[at + i] += v * Math.exp(-i / 14); } s.buffer = b; s.loop = true; g.gain.value = 0.2; s.connect(g); g.connect(this.mus); s.start(); }
-  setVolume(v) { Object.assign(this.vol, v); if (this.ctx) { this.mus.gain.setTargetAtTime(this.vol.music ** 1.5 * (this.hushed ? 0.03 : 0.5), this.ctx.currentTime, this.hushed ? 0.25 : 0.05); this.sfx.gain.setTargetAtTime(this.vol.sound ** 1.5 * 0.9, this.ctx.currentTime, 0.02); } }
+  setVolume(v) { Object.assign(this.vol, v); if (this.ctx) { this.mus.gain.setTargetAtTime(this.vol.music ** 1.5 * (this.hushed ? 0.03 : this.low ? 0.16 : 0.5), this.ctx.currentTime, this.hushed ? 0.25 : 0.05); this.sfx.gain.setTargetAtTime(this.vol.sound ** 1.5 * 0.9, this.ctx.currentTime, 0.02); } }
+  // The band plays softly while a boss speaks. at: when he begins.
+  duck(on, at = 0) { clearTimeout(this.soon); const go = () => { this.low = on; this.setVolume({}); }; const wait = this.ctx ? (at - this.ctx.currentTime) * 1000 - 120 : 0; if (on && wait > 0) this.soon = setTimeout(go, wait); else go(); }
   // Before the last shot the band drops away, and only a heartbeat is left. If effects are off, the band plays on.
   hush(on) { on = on && this.vol.sound > 0; if (this.hushed === on) return; this.hushed = on; this.thump = 0; this.setVolume(this.vol); }
   heart(at) { for (const [d, v] of [[0, 1], [0.24, 0.7]]) { const o = this.tone(this.sfx, 118, at + d, 0.2, 0.62 * v, "sine", 0.006); o.frequency.exponentialRampToValueAtTime(46, at + d + 0.13); this.hiss(this.sfx, at + d, 0.05, 0.07 * v, 260, 0.8); } }

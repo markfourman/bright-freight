@@ -14,6 +14,7 @@ for (const f of readdirSync(dir)) if (!pics.some(p => p.path.endsWith("/" + f)))
 const js = made.find(f => f.path.endsWith(".js")).text.replace(/<\/script/g, "<\\/script");
 const html = read("src/index.template.html").toString().replace("/*CSS*/", () => css).replace("/*COVER*/", () => "data:image/webp;base64," + b64("src/art/title.webp")).replace("/*LOGO*/", () => "data:image/webp;base64," + b64("src/art/logo.webp")).replace("/*JS*/", () => js);
 writeFileSync(new URL("../index.html", import.meta.url), html);
+const vox = (h => { for (const f of readdirSync(new URL("../voice/", import.meta.url)).sort()) h.update(f).update(read("voice/" + f)); return h.digest("hex").slice(0, 8); })(createHash("sha256"));
 const id = createHash("sha256").update(html).update(read("privacy.html")).digest("hex").slice(0, 10);
-writeFileSync(new URL("../sw.js", import.meta.url), read("src/sw.js").toString().replace("VERSION", id).replace("/*PICS*/", pics.map(p => `"pics/${p.path.split("/").pop()}"`).join(", ")));
+writeFileSync(new URL("../sw.js", import.meta.url), read("src/sw.js").toString().replace("VERSION", id).replace("VOICES", vox).replace("/*PICS*/", pics.map(p => `"pics/${p.path.split("/").pop()}"`).join(", ")));
 console.log("index.html", (html.length / 1024).toFixed(0) + " KB", id);

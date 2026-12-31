@@ -3,6 +3,7 @@ import * as R from "./rules.js";
 export const FAR = 20;   // orders in one endless ride, for its medal
 export function medalsFor(w, e) {
   const { sim, pre, post, over } = e, got = [], win = k => { if (!w.medals.includes(k) && !got.includes(k)) got.push(k); }, beat = k => w.beat[k] > 0;
+  const special = (post || over?.s)?.special; if (special) { if (post?.phase === "champion") win("s_" + special); return got; }   // a special order only earns its own
   if (sim) {
     const id = R.bossOf(pre), done = ["won", "champion"].includes(post.phase); if (sim.score >= 1000) win("bright"); if (sim.score >= 10000) win("blind"); if (sim.score >= 1000000) win("million"); if (sim.chain >= 40) win("chain");
     if (["r", "g", "b"].every(c => sim.events.some(q => q.k === "crate" && q.match && pre.board.cells[q.i]?.crate === c && (q.c === "w" ? "r" : q.c) === c))) win("rainbow");

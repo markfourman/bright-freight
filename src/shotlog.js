@@ -2,8 +2,8 @@
 import * as R from "./rules.js"; import { t, num, lang } from "./text.js"; import { kw } from "./words.js";
 // The runs through this order, from the moves themselves: the state just before each shot, and what the shot did.
 export function shotsOf(run) {
-  let s = run.base || R.newRun(run.seed, run.start), out = [], key = ""; const now = run.s.order + "/" + run.s.bonus;
-  for (const m of run.moves) { if (m[0] === "f" && s?.phase === "play") { const k = s.order + "/" + s.bonus; if (k !== key) { out = []; key = k; } out.push({ pre: s, sim: R.simulate(s) }); } s = R.act(s, m); if (!s) return []; }
+  let s = run.base || R.newRun(run.seed, run.start), out = [], key = ""; const at = s => s.order + "/" + s.bonus + "/" + (s.step ?? ""), now = at(run.s);
+  for (const m of run.moves) { if (m[0] === "f" && s?.phase === "play") { const k = at(s); if (k !== key) { out = []; key = k; } out.push({ pre: s, sim: R.simulate(s) }); } s = R.act(s, m); if (!s) return []; }
   return key === now ? out : [];
 }
 // What each piece of glass gave, and why one gave nothing.

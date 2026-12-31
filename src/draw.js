@@ -230,10 +230,10 @@ export function tile(x, X, Y, S, k) {
   x.strokeStyle = "rgba(255,240,210,.2)"; x.lineWidth = 2.4 * u; x.beginPath(); x.moveTo(X - h + 6 * u, Y - h + 2 * u); x.lineTo(X + h - 6 * u, Y - h + 2 * u); x.stroke();
   x.fillStyle = "rgba(23,16,14,.45)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
 }
-/* ---------- Medals: a gold disc on a ribbon. got: false for one still to win ---------- */
+/* ---------- Medals: a gold disc on a ribbon, purple for the special orders. got: false for one still to win ---------- */
 const FACE = { ship: "ftl", boss: "regular", line: "rails", beast: "beast", zoo: "griffin", dawn: "dawn", steam: "steam", late: "jit", bright: "bright", blind: "blind", chain: "times40", once: "first", rainbow: "spectrum", light: "thin", paper: "paper", daily: "daily", million: "million", final: "dawn" };
 export function medal(x, id, X, Y, S, got = true) {
-  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; for (const [k, c] of [[-1, got ? "#c9372c" : "#5d5560"], [1, got ? "#8f1f22" : "#4a434e"]]) { x.beginPath(); for (const [a, b] of [[4, 8], [30, 2], [36, 47], [23, 38], [13, 49]]) x.lineTo(k * a * u, b * u); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = c; x.fill(); }
+  const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; const own = id.startsWith("s_"); for (const [k, c] of [[-1, got ? own ? "#7a4bb0" : "#c9372c" : "#5d5560"], [1, got ? own ? "#4d2a7a" : "#8f1f22" : "#4a434e"]]) { x.beginPath(); for (const [a, b] of [[4, 8], [30, 2], [36, 47], [23, 38], [13, 49]]) x.lineTo(k * a * u, b * u); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = c; x.fill(); }
   x.beginPath(); for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, q = (i % 2 ? 35 : 39) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q - 8 * u); } x.closePath(); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); const g = x.createLinearGradient(-30 * u, -44 * u, 30 * u, 30 * u); (got ? ["#fff0a8", "#f2b32e", "#a9640f"] : ["#a9a2ac", "#7b7480", "#544d5a"]).forEach((c, i) => g.addColorStop(i / 2, c)); x.fillStyle = g; x.fill();
   x.beginPath(); x.arc(0, -8 * u, 28 * u, 0, TAU); x.fillStyle = got ? "#1d5a66" : "#3d3743"; x.fill(); x.lineWidth = 3.4 * u; x.strokeStyle = INK; x.stroke(); x.restore(); badge(x, FACE[id] || id, X, Y - 8 * u, S * 0.62, "bare");
 }
@@ -248,6 +248,17 @@ export function badge(x, id, X, Y, S, bad = false) {
   const B = (a, b, w, h, fill) => { rr(x, a * u, b * u, w * u, h * u, 4 * u); fill ? x.fill() : x.stroke(); };
   const T = (s, size, px = 0, py = 3) => num(x, s, px * u, py * u, size * u, "#fff3d6", "transparent");
   switch (id) {
+    // the ten special orders
+    case "s_dark": x.beginPath(); x.moveTo(-32 * u, 0); x.quadraticCurveTo(0, -32 * u, 32 * u, 0); x.quadraticCurveTo(0, 32 * u, -32 * u, 0); x.stroke(); A(0, 0, 9, 0, TAU, 1); L([-26, 27], [26, -27]); break;
+    case "s_bend": A(0, 0, 30); L([-13, 13], [13, -13]); L([-21, -21], [21, 21]); break;
+    case "s_rush": T("11", 58); break;
+    case "s_single": A(0, 0, 31); T("1", 50); break;
+    case "s_glass": B(-26, -26, 52, 52); L([-26, -8], [-6, -2], [4, -26], null, [-6, -2], [2, 12], [-10, 26], null, [2, 12], [26, 4]); break;
+    case "s_red": x.fillStyle = rgba("r"); B(-27, -27, 54, 54, 1); B(-27, -27, 54, 54); x.fillStyle = "#fff3d6"; sign(x, "r", 0, 0, 15 * u); break;
+    case "s_pocket": x.beginPath(); x.moveTo(-26 * u, -20 * u); x.lineTo(26 * u, -20 * u); x.lineTo(24 * u, 10 * u); x.quadraticCurveTo(0, 38 * u, -24 * u, 10 * u); x.closePath(); x.stroke(); L([-26, -8], [26, -8]); T("0", 28, 0, 10); break;
+    case "s_heavy": A(0, -19, 10); x.beginPath(); x.moveTo(-17 * u, -9 * u); x.lineTo(17 * u, -9 * u); x.lineTo(28 * u, 27 * u); x.lineTo(-28 * u, 27 * u); x.closePath(); x.fill(); break;
+    case "s_wheel": A(0, 0, 29); A(0, 0, 7, 0, TAU, 1); for (let k = 0; k < 8; k++) L([Math.cos(k * Math.PI / 4) * 10, Math.sin(k * Math.PI / 4) * 10], [Math.cos(k * Math.PI / 4) * 28, Math.sin(k * Math.PI / 4) * 28]); break;
+    case "s_hunt": x.beginPath(); x.ellipse(0, 13 * u, 18 * u, 14 * u, 0, 0, TAU); x.fill(); for (const [a, b] of [[-25, -5], [-10, -20], [10, -20], [25, -5]]) A(a, b, 7.500, 0, TAU, 1); break;
     case "night": x.beginPath(); x.arc(0, 0, 25 * u, 0.9, 5.0); x.quadraticCurveTo(-8 * u, 2 * u, 15 * u, 20 * u); x.fill(); break;
     case "jit": A(0, 2, 25); L([0, -12], [0, 2], [10, 9]); L([-6, -32], [6, -32]); break;
     case "ftl": B(-32, -16, 36, 28, 1); B(8, -6, 22, 18); A(-18, 20, 6, 0, TAU, 1); A(18, 20, 6, 0, TAU, 1); break;

@@ -1,8 +1,10 @@
 // Auto-player. Used to tune the targets and to point out a good square in the first-order lesson.
-import { SIZE, BACK_LANES, GLASS, ACTIONS, isAction, PERMITS, PERMIT_MAX, isRare, base, shiny, wildPool, canLift, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
+import { SPECIALS, SIZE, BACK_LANES, GLASS, ACTIONS, isAction, PERMITS, PERMIT_MAX, isRare, base, shiny, wildPool, canLift, EVENTS, tradeCost, rerollCost, simulate, act, targetOf, newRun, canPlace, canTurn, canPick, costOf, canUse, dockAt, nextAreas, isLastShot, rng, bossOf } from "./rules.js";
 
 // What a shot is worth. One that would bounce off the Stone Giant still counts a little, so that a player can build up to it.
-const value = s => { const q = simulate(s); return q.bounced ? q.raw / 1e6 : q.score; };
+// In a special order that hides the colours, the computer player may not see them either: it takes every crate for a plain one.
+const blind = s => SPECIALS[s.special]?.dark ? { ...s, board: { ...s.board, cells: s.board.cells.map(c => c?.crate ? { ...c, crate: "w" } : c) } } : s;
+const value = s => { const q = simulate(blind(s)); return q.bounced ? q.raw / 1e6 : q.score; };
 // Every single thing the player could do next, with the score the shot would then be worth.
 function options(s, rand, keep, cards) {
   const out = [], { cells } = s.board, tried = new Set();

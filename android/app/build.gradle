@@ -5,7 +5,7 @@ def preview = project.hasProperty("preview")
 
 // The game itself. It is copied from the folder above on every build, so the app and the website always hold the same files.
 def game = tasks.register("copyGame", Sync) {
-    from("../..") { include "index.html", "privacy.html", "LICENSE-FONT.txt", "icon-192.png", "manifest.webmanifest", "pics/**" }
+    from("../..") { include "index.html", "privacy.html", "LICENSE-FONT.txt", "icon-192.png", "manifest.webmanifest", "pics/**", "voice/**" }
     inputs.property("preview", preview)
     if (preview) filesMatching("index.html") { filter { it.replace("https://markfourman.github.io/bright-freight/online.json", "none.json") } }
     into layout.buildDirectory.dir("game")
@@ -22,8 +22,8 @@ android {
         applicationId = "io.github.markfourman.brightfreight"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "3.0.0"
+        versionCode = 13
+        versionName = "3.2.0"
     }
     androidResources { localeFilters += ["en", "fr", "ru"] }
     if (preview) sourceSets { debug { res.srcDirs = ["src/preview/res"] } }
