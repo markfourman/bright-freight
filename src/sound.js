@@ -2,7 +2,7 @@
 import { TUNES, playBar, pickTune } from "./music.js";
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 export class Sound {
-  constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7, voice: 0.8 }; this.id = "title"; this.how = pickTune("title"); this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
+  constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7, voice: 0.7 }; this.id = "title"; this.how = pickTune("title"); this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
   start() { // only after a tap, as browsers require
     if (this.ctx) { if (this.ctx.state !== "running" && !document.hidden) this.ctx.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
