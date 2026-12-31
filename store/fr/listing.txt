@@ -4,7 +4,7 @@ Bright Freight: Beam Roguelite
 SHORT DESCRIPTION (79 of 80)
 Un roguelite de lumière : déviez le phare d'un train, rallumez la Longue Ligne.
 
-FULL DESCRIPTION (2849 of 4,000)
+FULL DESCRIPTION (3030 of 4,000)
 La Grande Lampe s'est éteinte, et toute la Longue Ligne avec elle. Un seul train a encore son phare. Le vôtre.
 
 Posez du verre sur le plateau. Tournez-le. Tirez. La lumière file dans les miroirs, les lentilles et les prismes, et chaque caisse touchée rapporte. Atteignez l'objectif en trois tirs, et votre train repart sous les feux d'artifice.
@@ -18,9 +18,9 @@ COMMENT ON JOUE
 
 AU PROGRAMME
 • Des parties de quinze commandes à travers cinq zones sur neuf, chacune avec son danger : aiguillages, marée, chutes de pierres, troncs creux et plus
-• Onze boss qui se fâchent à mi-vie, et deviennent amis une fois battus
+• Onze boss avec leur propre voix, qui se fâchent à mi-vie et deviennent amis une fois battus
 • Huit bêtes qui bloquent la voie
-• Un album de tous ceux que vous battez, et 20 médailles à gagner
+• Un album de tous ceux que vous battez, et 30 médailles à gagner
 • Des cartes peintes, dont six cartes d’action qui agissent tout de suite : charger une caisse, ajouter du charbon, retourner le train
 • 18 sortes de verre à réunir et à polir, et 23 permis qui changent les règles, avec six cartes exclusives pour qui sait économiser
 • La Grande Lampe : gagnez ses huit pièces contre les boss, emportez-en une à chaque partie et voyez-la s'allumer peu à peu
@@ -28,6 +28,7 @@ AU PROGRAMME
 • 47 airs originaux, du swing endiablé des années 1930 aux ballades de vieille radio, mélangés autrement à chaque partie
 • Chaque commande livrée débloque peu à peu du nouveau, même dans une partie perdue
 • L’ascension : six niveaux plus durs après avoir battu le Directeur, et la vraie fin au sommet
+• Dix commandes spéciales : de courts trajets avec une règle étrange, comme aucun miroir, un seul tir ou tous les boss à la suite, et une médaille pour chacun
 • Un Trajet sans fin au-delà de la dernière gare, aux objectifs toujours plus hauts
 • Un trajet Détente : des objectifs plus bas, la même histoire et la même fin
 • Une partie du jour identique pour tous, et des codes de défi pour vos amis
@@ -49,6 +50,6 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 4-map: La carte peinte de la Longue Ligne et ses neuf zones. Les deux suivantes, Forge ardente et Col gelé, montrent la pièce à gagner.
 5-shop: Le magasin : six cartes, chacune avec son prix en pièces. Deux sont dorées et marquées Exclusif.
 6-train: Un train à vapeur bleu et rouge part avec son fret sur des wagons peints, sous les feux d'artifice.
-7-angry-boss: Cerbère, une locomotive à trois têtes aux yeux brillants, au-dessus d'un plateau aux cases brûlantes.
+7-special-orders: La liste des commandes spéciales, comme Panne de courant et Sans miroirs, avec leur règle et leur médaille.
 8-great-lamp: La Grande Lampe, ronde et en laiton, avec huit ornements. Six sont allumés, et l'un est choisi pour la partie.
 play-banner: Une locomotive bleue et rouge lance un puissant rayon de lumière près du nom du jeu.

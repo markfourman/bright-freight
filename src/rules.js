@@ -143,16 +143,16 @@ export const START_COINS = 3, PURSE = 3;
 // kit: the deck and permits come from the seed. poor: no coins and no shops. thin: half the crates; load: times their value. wheel: a random hand for every shot. hunt: every second order is a beast with an exclusive permit.
 const SIX = [0, 3, 5, 6, 9, 14];
 export const SPECIALS = {
-  dark:   { letter: "k", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, dark: 1, match: 4, deck: ["mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "red", "green", "green", "blue", "blue", "prism"], ban: [] },
-  bend:   { letter: "n", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, deck: ["splitter", "splitter", "splitter", "splitter", "prism", "prism", "back", "back", "cross", "cross", "red", "double", "express"], ban: ["mirror", "mystery"] },
-  rush:   { letter: "b", orders: [2, 2, 5, 5, 5, 8, 8, 11, 11, 14, 14], who: ["pallet", "oak", "swipes", "spike", "pinch", "cerberus", "ymir", "brick", "midnight", "ray", "director"], tg: [180, 350, 600, 850, 1100, 1800, 2400, 3600, 4600, 6500, 9000], coins: 6, deck: ENGINES.old.deck, ban: [] },
-  single: { letter: "o", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, shots: 1, power: 3, place: 5, swaps: 3, deck: ENGINES.old.deck, ban: ["overtime", "jit", "signal", "safety", "returns", "round"] },
-  glass:  { letter: "g", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, frail: 1, place: 5, deck: [...ENGINES.old.deck, "mirror", "splitter", "prism", "convoy"], ban: ["fragile", "returns", "signal", "safety", "thin"] },
-  red:    { letter: "r", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, red: 1, deck: ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "prism", "prism", "prism", "double", "express", "express"], ban: ["red", "dye", "lantern", "mystery", "customs"] },
-  pocket: { letter: "p", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 0, poor: 1, kit: 1, deck: [], ban: ["ticket", "savings", "mystery", "boiler", "trophy"] },
-  heavy:  { letter: "h", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, thin: 0.5, load: 3, deck: ENGINES.old.deck, ban: [] },
-  wheel:  { letter: "w", orders: SIX, tg: [150, 500, 800, 1500, 3000, 5500], coins: 8, wheel: 1, swaps: 0, deck: [], ban: ["mystery", "thin", "ftl", "backhaul", "whistle"] },
-  hunt:   { letter: "t", orders: [0, 4, 6, 10, 12, 13], tg: [150, 500, 800, 1500, 3000, 5500], coins: 6, hunt: 1, deck: ENGINES.old.deck, ban: [] },
+  dark:   { letter: "k", orders: SIX, tg: [200, 800, 1300, 2400, 3700, 4200], coins: 6, dark: 1, match: 4, deck: ["mirror", "mirror", "mirror", "mirror", "splitter", "splitter", "red", "red", "green", "green", "blue", "blue", "prism"], ban: [] },
+  bend:   { letter: "n", orders: SIX, tg: [600, 2400, 4000, 5400, 6700, 7400], coins: 6, deck: ["splitter", "splitter", "splitter", "splitter", "prism", "prism", "back", "back", "cross", "cross", "red", "double", "express"], ban: ["mirror", "mystery"] },
+  rush:   { letter: "b", orders: [2, 2, 5, 5, 5, 8, 8, 11, 11, 14, 14], who: ["pallet", "oak", "swipes", "spike", "pinch", "cerberus", "ymir", "brick", "midnight", "ray", "director"], tg: [180, 800, 1700, 2300, 2600, 4000, 5800, 8200, 10500, 12500, 13500], coins: 6, deck: ENGINES.old.deck, ban: [] },
+  single: { letter: "o", orders: SIX, tg: [200, 600, 850, 1500, 1900, 2000], coins: 6, shots: 1, power: 3, place: 5, swaps: 3, deck: ENGINES.old.deck, ban: ["overtime", "jit", "signal", "safety", "returns", "round"] },
+  glass:  { letter: "g", orders: SIX, tg: [250, 750, 1000, 1700, 2700, 3000], coins: 6, frail: 1, place: 5, deck: [...ENGINES.old.deck, "mirror", "splitter", "prism", "convoy"], ban: ["fragile", "returns", "signal", "safety", "thin"] },
+  red:    { letter: "r", orders: SIX, tg: [80, 600, 1500, 3400, 5000, 6000], coins: 6, red: 1, deck: ["mirror", "mirror", "mirror", "mirror", "mirror", "splitter", "prism", "prism", "prism", "double", "express", "express"], ban: ["red", "dye", "lantern", "mystery", "customs"] },
+  pocket: { letter: "p", orders: SIX, tg: [600, 2000, 2700, 4800, 7000, 8000], coins: 0, poor: 1, kit: 1, deck: [], ban: ["ticket", "savings", "mystery", "boiler", "trophy"] },
+  heavy:  { letter: "h", orders: SIX, tg: [500, 1900, 2600, 5000, 7600, 9200], coins: 6, thin: 0.5, load: 3, deck: ENGINES.old.deck, ban: [] },
+  wheel:  { letter: "w", orders: SIX, tg: [250, 900, 1100, 4000, 6000, 6800], coins: 8, wheel: 1, swaps: 0, deck: [], ban: ["mystery", "thin", "ftl", "backhaul", "whistle"] },
+  hunt:   { letter: "t", orders: [0, 4, 6, 10, 12, 13], tg: [300, 750, 2200, 3200, 4000, 6800], coins: 6, hunt: 1, deck: ENGINES.old.deck, ban: [] },
 };
 export const SPECIAL_IDS = Object.keys(SPECIALS), spOf = s => SPECIALS[s?.special] || NONE; const NONE = {};
 export const isDark = s => !!(s.plan?.dark || spOf(s).dark), ordersIn = s => s.special ? spOf(s).orders.length : ORDERS, stepOf = s => s.special ? s.step : s.order;   // stepOf: how many orders came before this one

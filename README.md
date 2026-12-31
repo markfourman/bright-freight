@@ -23,11 +23,13 @@ Aim a train's headlight through glass, light up the crates and set off fireworks
 - A short, skippable story: the Great Lamp has gone dark, and yours is the last headlight on the Long Line
 - Nine areas, each with its own danger, and eleven bosses who announce every move and get angry at half health
 - Forks in the line: fight one of eight beasts for a permit, or take the quiet way to polish your glass or meet someone on the platform
-- An album that fills with every boss and beast you beat, and 20 medals to earn
+- An album that fills with every boss and beast you beat, and 30 medals to earn
 - The Great Lamp: win its eight parts from the bosses and see it light up piece by piece. One part can ride along from the start of each run
 - Six engines with their own starting glass, 18 kinds of glass and 23 permits
 - Rare cards that multiply the multiplier, for shots that can pass a million
 - The climb: six harder levels for players who have beaten the Director, with the real ending at the top. After that, an Endless ride whose targets keep growing
+- Ten special orders: short rides with one strange rule each, and a medal for each
+- Bosses who speak in English, French and Russian. Voices: Mark F.
 - After a loss: how close you were, and a tip worked out from that run
 - Works in portrait and landscape, left or right handed: tap to place, or drag a piece that floats clear of your thumb
 - Plays with a keyboard or a TV remote's arrows, too
