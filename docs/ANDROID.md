@@ -1,6 +1,6 @@
 # The Android app
 
-Version 3.3.0 (version code 15) and 3.2.1 (version code 14) followed 3.2.0 on December 31, 2026. Where things stand: `docs/HANDOFF.md`. Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) was sent and was in review on December 26, 2026. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
+Version 3.4.0 (version code 16) followed on January 1, 2027. Version 3.3.0 (version code 15) and 3.2.1 (version code 14) followed 3.2.0 on December 31, 2026. Where things stand: `docs/HANDOFF.md`. Version 1.0.0 (version code 1) is in closed testing on Google Play. Version 1.2.0 (version code 3) was sent and was in review on December 26, 2026. 1.1.0 (version code 2) was built but never sent. `docs/PLAY-STORE.md` has every step.
 
 ## In short
 
@@ -13,7 +13,7 @@ Version 3.3.0 (version code 15) and 3.2.1 (version code 14) followed 3.2.0 on De
 | Question | Answer |
 |---|---|
 | App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
-| Version | 1.0.0, version code 1. Latest: 3.3.0, version code 15. The next is version code 16 |
+| Version | 1.0.0, version code 1. Latest: 3.4.0, version code 16. The next is version code 17 |
 | Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
 | Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
 | Permissions | Internet and vibration only |

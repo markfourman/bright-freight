@@ -86,7 +86,7 @@ export class View {
     const hits = sim.events.filter(e => e.k !== "out" && e.k !== "pass" && e.k !== "exit" && e.k !== "in" && e.k !== "fade");
     this.shot = { segs: this.path(sim), hits, k: 0, t: -1.6, end: sim.ticks + 0.4, chain: 1, hitFn, done, fade: 1, fast: 1, lit: new Map(), close: close ? hits.findLastIndex(e => e.k === "crate") : -1, big: close === 2, hold: 0, zoomed: false }; if (close > 1) { pic(burst); pic(burstColour); } this.preview = null; this.marker = null; this.hint = null; this.keep = null; this.broke = false; this.crackN = 0; this.charge = 1;
   }
-  skip() { if (this.shot) this.shot.fast = 6; if (this.haul) this.haul.t = this.haul.len; if (this.send) this.send.rate = 6; }
+  skip() { if (this.shot) this.shot.fast = 6; if (this.haul) this.haul.t = this.haul.len; if (this.send) this.send.rate = 10; }
   sendOff(s, lit, area, done, big) {
     this.pops = []; const now = lit.slice(0, 8).map(i => ({ i, c: s.board.cells[i].crate, v: s.board.cells[i].v })), on = now.length < 8 ? (s.cargo || []).slice(now.length - 8).map(q => ({ on: 1, c: q[0], v: +q.slice(1) })) : [], cars = [...on, ...now].map((q, k) => ({ ...q, k })), packed = s.board.cells.flatMap((c, i) => c?.glass ? [i] : []).slice(0, 12);
     this.send = { t: 0, len: this.opt.still ? 1.5 : 2.2, done, cars, glass: packed.map((i, k) => ({ i, k, ...s.board.cells[i], dir: this.dirs[i] || 0 })), hide: new Set([...lit.slice(0, 8), ...packed]), spin: 0, big };
@@ -256,7 +256,7 @@ export class View {
   // The train, on its own track. The crates are on the first wagon when it appears and the glass that stayed on the second; a low wagon with a red lamp closes the train.
   // It rolls in from the left, passes the middle slowly with the whole engine in sight, and pulls away to the right until the last wagon is gone.
   drawTrain(x, z) {
-    const { W, H, S } = this, still = this.opt.still, t = z.t, glass = z.glass.length > 0, cars = glass ? ["wagon", "wagon", "tail"] : ["wagon", "tail"], long = T.LONG + cars.length * T.CAR, U = Math.min(W / (T.LONG * 1.14), H / 330), ty = Math.min(H * 0.72, this.by + this.bw * 0.74), shine = this.opt.calm ? 0 : this.fx.flash * 1.4;
+    const { W, H, S } = this, still = this.opt.still, t = z.t, glass = z.glass.length > 0, cars = glass ? ["wagon", "wagon", "tail"] : ["wagon", "tail"], long = T.LONG + cars.length * T.CAR, U = Math.min(W / (T.LONG * 1.14), H / 420), ty = Math.min(H * 0.72, this.by + this.bw * 0.74), shine = this.opt.calm ? 0 : this.fx.flash * 1.4;
     { const g = x.createLinearGradient(0, ty - 250 * U, 0, H); g.addColorStop(0, "rgba(6,12,26,0)"); g.addColorStop(0.35, "rgba(6,12,26,.62)"); g.addColorStop(1, "rgba(6,10,22,.78)"); x.globalAlpha = Math.min(1, t * 4); x.fillStyle = g; x.fillRect(0, 0, W, H); }
     const h = T.trackP(x, W, ty, U); { const g = x.createLinearGradient(0, ty + h * 0.55, 0, ty + h * 1.25); g.addColorStop(0, "rgba(8,14,28,0)"); g.addColorStop(1, "rgba(8,12,26,.95)"); x.fillStyle = g; x.fillRect(0, ty + h * 0.55, W, h * 0.75); } x.globalAlpha = 1;
     const stop = W / 2 + T.LONG * U / 2, MID = 0.95, creep = W * 0.16, s1 = 1 - clamp(t / 0.85, 0, 1), go = clamp((t - 1.08) / (z.len - 1.08), 0, 1), nose = still ? stop : stop + creep * (t - MID) - (stop - creep * MID + 30) * s1 * s1 + go ** 2.1 * (W + long * U - stop - creep * (z.len - MID) + 20), spin = nose / (27 * U), out = still ? 0 : go; if (still) x.globalAlpha = Math.min(1, t * 3); z.box = [nose - T.LONG * U, nose, nose - long * U];

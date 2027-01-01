@@ -20,7 +20,7 @@ const TONES = {
 };
 export const CRIES = Object.keys(TONES);
 // How loud each one is made, so that all eight sound equally strong (measured).
-const LEVEL = { griffin: 1, stormbird: 1, undertow: 1, wyrm: 1, bison: 1, golem: 1, creeper: 1, watcher: 1 };
+const LEVEL = { griffin: 1.1, stormbird: 1, undertow: 0.62, wyrm: 0.95, bison: 0.55, golem: 0.9, creeper: 1, watcher: 0.45 };
 // Plays one into out, beginning at the given time, and returns how long it lasts. moment: arrival, hit or freed, as for the bosses' voices. noise: one second of noise.
 export function cry(c, out, noise, id, moment, at) {
   const [len, tones, airs] = TONES[id], hit = moment === "hit", sad = moment === "freed", P = hit ? 1.16 : sad ? 0.86 : 1, L = Math.min(1.2 / len, hit ? 1.08 : sad ? 1.15 : 1), T = t => at + t * L, sink = t => sad ? 1 - 0.42 * (t / len) : 1, vol = LEVEL[id] * (hit ? 1.15 : sad ? 0.85 : 1);

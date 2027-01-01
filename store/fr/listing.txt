@@ -49,7 +49,7 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 3-big-score: Un seul tir vient de marquer presque sept millions, en chiffres de joyaux devant un éclat de lumière colorée.
 4-map: La carte peinte de la Longue Ligne et ses neuf zones. Les deux suivantes, Forge ardente et Col gelé, montrent la pièce à gagner.
 5-shop: Le magasin : six cartes, chacune avec son prix en pièces. Deux sont dorées et marquées Exclusif.
-6-train: Un train à vapeur bleu et rouge part avec son fret sur des wagons peints, sous les feux d'artifice.
+6-train: Un train de marchandises rouge et or part avec son fret sur des wagons peints, sous les feux d'artifice.
 7-special-orders: La liste des commandes spéciales, comme Panne de courant et Sans miroirs, avec leur règle et leur médaille.
 8-great-lamp: La Grande Lampe, ronde et en laiton, avec huit ornements. Six sont allumés, et l'un est choisi pour la partie.
-play-banner: Une locomotive bleue et rouge lance un puissant rayon de lumière près du nom du jeu.
+play-banner: Une locomotive diesel rouge et or lance un rayon aux couleurs de l’arc-en-ciel près du nom du jeu.
