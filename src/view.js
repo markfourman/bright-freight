@@ -116,8 +116,8 @@ export class View {
       const near = q.close >= q.k && q.fast === 1, slow = near && q.t > q.hits[q.close].t - (q.big ? 1.3 : 1.1);
       if (q.hold > 0 && q.fast === 1) q.hold -= dt;           // everything stops for a blink when the multiplier is multiplied
       else if (slow) q.t += dt * (q.big ? 1.15 : 1.7);
-      else if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast;
-      else q.fade -= dt * (q.fast > 1 ? 6 : 1.9);
+      else if (q.t < q.end) q.t += dt * Math.min(24, 8.5 + Math.max(0, q.t) * 0.7) * q.fast * (q.rate || 1);
+      else q.fade -= dt * (q.fast > 1 ? 6 : q.rate ? 4 : 1.9);
       while (q.k < q.hits.length && q.hits[q.k].t + 0.5 <= q.t) {
         const e = q.hits[q.k++], [x, y] = this.cell(e.i); q.lit.set(e.i, this.t);
         // What this hit is worth: gold for the multiplier, white for cargo, as in the sum below the board.

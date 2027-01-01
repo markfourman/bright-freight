@@ -1,8 +1,29 @@
 // All sound is made in code: a small 1930s band (music.js has the tunes) and the effects.
 import { TUNES, playBar, pickTune } from "./music.js";
+// What a quiet moment sounds like in each area, far behind the band: a steady bed of air [pitch of it, loudness, how slowly it swells], and now and then a small sound of the place.
+const AIR = { dock: [320, 0.05, 7, "creak"], warehouse: [320, 0.05, 7, "creak"], yard: [500, 0.05, 9, "rail"], harbour: [620, 0.13, 5, "gull"], forge: [190, 0.13, 3, "clank"], pass: [1100, 0.085, 6, "gust"], quarry: [420, 0.045, 8, "stones"], tunnel: [170, 0.1, 10, "drip"], tower: [260, 0.045, 8, "clock"], timber: [2300, 0.03, 6, "bird"] };
+// The crates ring on another instrument in every run.
+const CHIMES = [["triangle", 2.01, 0.7, 0.26], ["sine", 4, 0.5, 0.3], ["sine", 2.76, 0.85, 0.24], ["triangle", 3, 0.34, 0.3]];
+const any = a => a[Math.floor(Math.random() * a.length)], near = 0.05;
 const midi = n => 440 * 2 ** ((n - 69) / 12);
 export class Sound {
   constructor() { this.ctx = null; this.vol = { music: 0.35, sound: 0.7, voice: 0.7 }; this.id = "title"; this.how = pickTune("title"); this.rage = false; this.heat = 0; this.playing = false; this.bar = 0; this.queue = []; }
+  get chime() { return CHIMES[(this.how.salt || 0) % CHIMES.length]; }
+  // The air of an area, or silence.
+  place(id) { id = AIR[id] ? id : null; if (this.where === id) return; this.where = id; this.bed?.(); this.bed = null; this.sound1 = 0; }
+  air() {
+    const c = this.ctx, A = AIR[this.where], at = c.currentTime; if (!A || this.vol.sound <= 0) return;
+    if (!this.bed) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), w = c.createOscillator(), d = c.createGain(); s.buffer = this.noise; s.loop = true; f.type = "bandpass"; f.frequency.value = A[0]; f.Q.value = 0.6; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(A[1] * 0.6, at + 2); w.frequency.value = 1 / A[2]; d.gain.value = A[1] * 0.35; w.connect(d); d.connect(g.gain); s.connect(f); f.connect(g); g.connect(this.far); s.start(); w.start(); this.bed = () => { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.3); s.stop(t + 1.5); w.stop(t + 1.5); }; this.sound1 = at + 3 + Math.random() * 5; }
+    if (at < this.sound1) return; this.sound1 = at + 6 + Math.random() * 11; this.small(A[3], at + 0.02);
+  }
+  small(what, at) {
+    const o = this.far, T = (f, d, l, v, to, ty = "sine", a = 0.01) => { const q = this.tone(o, f, at + d, l, v, ty, a, 0.5); if (to) q.frequency.exponentialRampToValueAtTime(to, at + d + l * 0.9); return q; }, r = Math.random();
+    if (what === "creak") T(150 + r * 60, 0, 0.5, 0.08, 230 + r * 60, "sawtooth", 0.1); else if (what === "rail") for (const d of [0, 0.16, 0.62, 0.78]) { this.hiss(o, at + d, 0.06, 0.2, 900, 1); T(190, d, 0.08, 0.14); }
+    else if (what === "gull") for (let i = 0, n = 2 + (r > 0.5); i < n; i++) { T(1150, i * 0.34, 0.1, 0.07, 1650); T(1650, 0.1 + i * 0.34, 0.2, 0.07, 1000); } else if (what === "clank") for (const [f, v] of [[610, 0.1], [1490, 0.07], [2630, 0.04]]) T(f * (0.9 + r * 0.2), 0, 0.7, v);
+    else if (what === "gust") { const f = this.hiss(o, at, 2.4, 0.22, 700, 2); f.frequency.linearRampToValueAtTime(1500 + r * 500, at + 1); f.frequency.linearRampToValueAtTime(600, at + 2.3); } else if (what === "stones") for (let i = 0; i < 5; i++) this.hiss(o, at + i * (0.09 + r * 0.05), 0.05, 0.9 - i * 0.15, 1500 - i * 130, 3);
+    else if (what === "drip") for (const d of r > 0.5 ? [0, 0.42] : [0]) T(900 + r * 300, d, 0.12, 0.16, 1900 + r * 400); else if (what === "clock") for (let i = 0; i < 4; i++) T(i % 2 ? 1500 : 1900, i * 0.5, 0.04, 0.1, 0, "square", 0.001);
+    else if (what === "bird") for (let i = 0, n = 3 + Math.floor(r * 4); i < n; i++) T(2600 + (i % 2) * 500 + r * 300, i * 0.13, 0.09, 0.07, 3300 + r * 500);
+  }
   start() { // only after a tap, as browsers require
     if (this.ctx) { if (this.ctx.state !== "running" && !document.hidden) this.ctx.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -11,7 +32,7 @@ export class Sound {
   }
   wire() {
     const c = this.ctx, comp = c.createDynamicsCompressor(); comp.connect(c.destination); this.mus = c.createGain(); this.sfx = c.createGain(); { const hp = c.createBiquadFilter(), lp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 70; lp.type = "lowpass"; lp.frequency.value = 7800; this.mus.connect(hp); hp.connect(lp); lp.connect(comp); }   // a touch of old gramophone
-    this.sfx.connect(comp);
+    this.sfx.connect(comp); this.far = c.createGain(); this.far.gain.value = 0.8; this.far.connect(this.sfx);
     const dl = c.createDelay(1), fb = c.createGain(), lp = c.createBiquadFilter(), wet = c.createGain(); dl.delayTime.value = 0.27; fb.gain.value = 0.36; lp.type = "lowpass"; lp.frequency.value = 2600; wet.gain.value = 0.3; dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(comp); this.echo = dl;
     const n = c.sampleRate; this.noise = c.createBuffer(1, n, n); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.crackle(); this.setVolume(this.vol);
@@ -33,7 +54,7 @@ export class Sound {
   tone(out, f, at, len, vol, type = "sine", att = 0.005, echo = 0) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(0.0004, at + len); o.connect(g); g.connect(out); if (echo) { const e = c.createGain(); e.gain.value = echo; g.connect(e); e.connect(this.echo); } o.start(at); o.stop(at + len + 0.02); return o; }
   hiss(out, at, len, vol, freq, q = 1, type = "bandpass") { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0004, at + len); s.connect(f); f.connect(g); g.connect(out); s.start(at, Math.random() * 0.5); s.stop(at + len + 0.02); return f; }
   pump() {
-    const c = this.ctx; if (this.hushed && c?.state === "running" && c.currentTime + 0.1 > (this.thump || 0)) { this.thump = Math.max(this.thump || 0, c.currentTime + 0.05); this.heart(this.thump); this.thump += 0.92; }
+    const c = this.ctx; if (c?.state === "running" && !this.hushed) this.air(); if (this.hushed && c?.state === "running" && c.currentTime + 0.1 > (this.thump || 0)) { this.thump = Math.max(this.thump || 0, c.currentTime + 0.05); this.heart(this.thump); this.thump += 0.92; }
     if (!this.playing || !c || c.state !== "running" || this.vol.music <= 0) { if (c) this.next = c.currentTime + 0.1; this.queue = []; return; }
     if (this.next < c.currentTime - 1) { this.next = c.currentTime + 0.05; this.queue = []; }
     this.fill(c.currentTime + 0.2);
@@ -58,6 +79,20 @@ export class Sound {
       case "muted": this.voice(f, at, len, 0.17 * v, "sawtooth", 1150, { att: 0.03, end: 1000, q: 2.4, vib: 0.011, bend: 0.975, kind: "bandpass" }); break;
       case "guitar": this.tone(m, f, at, 0.9, 0.13 * v, "triangle", 0.003); this.tone(m, f * 2.003, at, 0.3, 0.035 * v, "sawtooth", 0.002); break;
       case "ooh": this.voice(f, at, len, 0.05 * v, "triangle", 900, { att: 0.12, end: 760, detune: 6, vib: 0.006 }); break;
+      // 3.3: the other bands.
+      case "accord": for (const [o, v2, d] of [[1, 0.032, 8], [2, 0.012, 5]]) this.voice(f * o, at, len, v2 * v, "sawtooth", 2300, { att: 0.035, end: 1900, detune: d }); break;
+      case "violin": this.voice(f, at, len, 0.085 * v, "sawtooth", 2300, { att: 0.05, end: 2000, q: 0.9, vib: 0.013, bend: 0.98, kind: "bandpass" }); this.voice(f, at, len, 0.018 * v, "triangle", 3000, { att: 0.05 }); break;
+      case "pluck": this.tone(m, f, at, 0.55, 0.2 * v, "triangle", 0.002); this.tone(m, f * 2.003, at, 0.22, 0.05 * v, "sawtooth", 0.002); this.hiss(m, at, 0.012, 0.06 * v, 3200, 1); break;
+      case "strum": this.tone(m, f, at + (n % 5) * 0.006, 0.22, 0.07 * v, "triangle", 0.002); this.tone(m, f * 2.01, at + (n % 5) * 0.006, 0.09, 0.018 * v, "sawtooth", 0.001); break;
+      case "flute": this.voice(f, at, len, 0.14 * v, "sine", 4200, { att: 0.045, end: 3600, vib: 0.008 }); this.voice(f * 2, at, len, 0.025 * v, "sine", 5200, { att: 0.05 }); this.hiss(m, at, Math.min(0.12, len), 0.03 * v, f * 3, 2); break;
+      case "sax": this.voice(f / 2, at, len, 0.13 * v, "sawtooth", 1250, { att: 0.028, end: 900, q: 1.1, vib: 0.012, bend: 0.955, kind: "bandpass" }); this.voice(f / 2, at, len, 0.035 * v, "square", 1500, { att: 0.03, end: 1000, bend: 0.955 }); break;
+      case "organ": for (const [o, v2] of [[0.5, 0.05], [1, 0.07], [2, 0.045], [3, 0.018]]) this.voice(f * o, at, len, v2 * v, "sine", 5000, { att: 0.012, end: 5000, vib: 0.006 }); break;
+      case "organ2": for (const [o, v2] of [[1, 0.032], [2, 0.014]]) this.voice(f * o, at, Math.max(0.16, len), v2 * v, "sine", 4000, { att: 0.01, end: 4000 }); break;
+      case "celesta": this.tone(m, f * 2, at, 0.9, 0.13 * v, "sine", 0.002, 0.25); this.tone(m, f, at, 0.5, 0.09 * v, "triangle", 0.002); this.tone(m, f * 8, at, 0.08, 0.02 * v, "sine", 0.001); break;
+      case "musicbox": this.tone(m, f * 2, at, 1.3, 0.13 * v, "sine", 0.001, 0.35); this.tone(m, f * 5.43, at, 0.18, 0.035 * v, "sine", 0.001); this.hiss(m, at, 0.008, 0.05 * v, 6000, 1); break;
+      case "marimba": this.tone(m, f, at, 0.42, 0.28 * v, "sine", 0.002); this.tone(m, f * 3.93, at, 0.07, 0.08 * v, "sine", 0.001); break;
+      case "whistler": this.voice(f * 2, at, len, 0.075 * v, "sine", 6000, { att: 0.05, end: 6000, vib: 0.01, bend: 0.97 }); this.hiss(m, at, Math.min(0.1, len), 0.015 * v, f * 2, 6); break;
+      case "pizz": this.tone(m, f, at, 0.16, 0.1 * v, "triangle", 0.002); this.tone(m, f * 1.5, at, 0.06, 0.02 * v, "sawtooth", 0.001); break;
       case "bass": this.tone(m, f, at, Math.max(0.2, len), 0.42 * v, "triangle", 0.006); this.tone(m, f * 2, at, 0.09, 0.1 * v, "sine", 0.002); break;
       case "tuba": this.voice(f, at, len, 0.22 * v, "triangle", 700, { att: 0.02, end: 320 }); this.voice(f, at, len, 0.05 * v, "sawtooth", 420, { att: 0.02, end: 220 }); break;
       case "banjo": this.tone(m, f, at, 0.26, 0.11 * v, "sawtooth", 0.002); this.tone(m, f * 2.01, at, 0.09, 0.05 * v, "square", 0.001); break;
@@ -81,16 +116,20 @@ export class Sound {
     }
   }
   // Every hit is the next note of the place's own scale, so each shot writes a short tune.
-  note(i, kind) { if (!this.ctx || this.vol.sound <= 0) return; const P = TUNES[this.how.song], k = i % 15, f = midi((P.key > 65 ? P.key - 12 : P.key) + 12 + (this.how.up || 0) + (this.rage ? 1 : 0) + P.scale[k % 5] + 12 * Math.floor(k / 5)), at = this.ctx.currentTime; if (kind === "crate") { this.tone(this.sfx, f, at, 0.7, 0.26, "triangle", 0.003, 0.6); this.tone(this.sfx, f * 2.01, at, 0.35, 0.1, "sine", 0.002, 0.4); } else { this.tone(this.sfx, f * 2, at, 0.5, 0.16, "sine", 0.002, 0.7); this.tone(this.sfx, f * 5.4, at, 0.12, 0.04); } }
-  play(name, power = 1) {
-    if (!this.ctx || this.vol.sound <= 0) return; const at = this.ctx.currentTime, s = this.sfx, T = (f, d, l, v, ty) => this.tone(s, f, at + d, l, v, ty);
+  note(i, kind) { if (!this.ctx || this.vol.sound <= 0) return; const P = TUNES[this.how.song], k = i % 15, f = midi((P.key > 65 ? P.key - 12 : P.key) + 12 + (this.how.up || 0) + (this.rage ? 1 : 0) + P.scale[k % 5] + 12 * Math.floor(k / 5)), at = this.ctx.currentTime; if (kind === "crate") { const [ty, over, len, v] = this.chime; this.tone(this.sfx, f, at, len, v, ty, 0.003, 0.6); this.tone(this.sfx, f * over, at, len / 2, 0.1, "sine", 0.002, 0.4); } else { this.tone(this.sfx, f * 2, at, 0.5, 0.16, "sine", 0.002, 0.7); this.tone(this.sfx, f * 5.4, at, 0.12, 0.04); } }
+  // kind: what was put down. The same sound is never quite the same twice.
+  play(name, power = 1, kind = "") {
+    if (!this.ctx || this.vol.sound <= 0) return; const at = this.ctx.currentTime, s = this.sfx, wob = ["tap", "place", "turn", "coin", "swap", "fire", "thud", "shatter", "bonk", "boom"].includes(name) ? 1 + (Math.random() - 0.5) * 2 * near : 1, T = (f, d, l, v, ty) => this.tone(s, f * wob, at + d, l, v, ty);
+    if (name === "place" && kind) {   // each sort of glass has its own clink
+      const f = { mirror: 620, splitter: 740, prism: 880, cross: 560, red: 494, green: 587, blue: 698 }[kind] || 440 * 2 ** ([0, 2, 4, 7, 9][[...kind].reduce((n, c) => n + c.charCodeAt(0), 0) % 5] / 12); T(f, 0, 0.13, 0.19, "triangle"); T(f * 3, 0.01, 0.16, 0.08); if (kind === "prism") [5 / 4, 3 / 2, 2].forEach((m, i) => T(f * m, 0.04 + i * 0.035, 0.18, 0.07)); if (kind === "splitter" || kind === "cross") T(f * 1.5, 0.07, 0.14, 0.13, "triangle"); return;
+    }
     if (name === "tap") T(660, 0, 0.06, 0.1, "triangle"); else if (name === "place") { T(520, 0, 0.12, 0.2, "triangle"); T(1560, 0.01, 0.16, 0.08); } else if (name === "turn") { T(780, 0, 0.07, 0.14, "triangle"); T(980, 0.05, 0.08, 0.12, "triangle"); }
-    else if (name === "no") { T(180, 0, 0.14, 0.2, "square"); } else if (name === "swap") { this.hiss(s, at, 0.22, 0.16, 1800); } else if (name === "coin") { T(1318, 0, 0.1, 0.13, "square"); T(1760, 0.07, 0.24, 0.12, "square"); }
+    else if (name === "no") { T(180, 0, 0.14, 0.2, "square"); } else if (name === "swap") { this.hiss(s, at, 0.22, 0.16, 1800 * any([0.8, 1, 1.25])); } else if (name === "coin") { T(1318, 0, 0.1, 0.13, "square"); T(1760, 0.07, 0.24, 0.12, "square"); }
     else if (name === "fire") { const o = T(140, 0, 0.35, 0.3, "sawtooth"); o.frequency.exponentialRampToValueAtTime(900, at + 0.2); this.hiss(s, at, 0.3, 0.12, 2400); }
     else if (name === "boom") { const o = T(120, 0, 0.35, 0.22 * power); o.frequency.exponentialRampToValueAtTime(38, at + 0.25); this.hiss(s, at, 0.28, 0.12 * power, 900, 0.6); this.hiss(s, at + 0.12, 0.4, 0.03 * power, 5200, 0.7); }
-    else if (name === "whistle") for (const [d, l] of [[0, 0.22], [0.3, 0.6]]) for (const f of [587, 740, 880]) this.tone(s, f, at + d, l, 0.09, "square", 0.04, 0.4);
+    else if (name === "whistle") for (const [d, l] of any([[[0, 0.22], [0.3, 0.6]], [[0, 0.5], [0.58, 0.16], [0.8, 0.5]], [[0, 0.14], [0.2, 0.14], [0.42, 0.7]]])) for (const f of any([[587, 740, 880], [523, 659, 784, 932], [554, 698, 831]])) this.tone(s, f, at + d, l, 0.09, "square", 0.04, 0.4);
     else if (name === "chuff") for (let i = 0; i < 9; i++) this.hiss(s, at + i * (0.2 - i * 0.012), 0.11, 0.16, 700 + i * 60, 0.7);
-    else if (name === "win") [0, 4, 7, 12, 16].forEach((n, i) => this.tone(s, midi(62 + n), at + i * 0.09, 0.7, 0.16, "triangle", 0.004, 0.5)); else if (name === "lose") this.horn([[58, 0, 0.32], [57, 0.38, 0.32], [56, 0.76, 0.32], [55, 1.14, 1.1]], 0.4);   // the sad trombone
+    else if (name === "win") any([[0, 4, 7, 12, 16], [0, 7, 4, 12, 19], [-5, 0, 4, 7, 12], [4, 0, 7, 9, 12]]).forEach((n, i) => this.tone(s, midi(62 + n), at + i * 0.09, 0.7, 0.16, "triangle", 0.004, 0.5)); else if (name === "lose") this.horn([[58, 0, 0.32], [57, 0.38, 0.32], [56, 0.76, 0.32], [55, 1.14, 1.1]], 0.4);   // the sad trombone
     else if (name === "shatter") { this.hiss(s, at, 0.16, 0.2, 5200, 0.7); [2637, 3520, 3136, 4186, 2960].forEach((f, i) => T(f, 0.02 + i * 0.045, 0.14, 0.07 - i * 0.008)); }
     else if (name === "thud") { const o = T(170, 0, 0.13, 0.4 * power, "triangle"); o.frequency.exponentialRampToValueAtTime(62, at + 0.1); this.hiss(s, at, 0.05, 0.1 * power, 900, 0.8); }   // a crate lands on the paving
     else if (name === "bonk") { const o = T(520, 0, 0.16, 0.42, "triangle"); o.frequency.exponentialRampToValueAtTime(190, at + 0.13); T(1240, 0, 0.05, 0.12); }

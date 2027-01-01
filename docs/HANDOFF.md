@@ -8,8 +8,8 @@ Written December 27, 2026, and brought up to date for 3.2 on December 31, for th
 
 | What | State on December 31, 2026 |
 |---|---|
-| Website | 3.2.1 (rules 18): https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed test (Alpha), 12 testers opted in. 3.2.1 (version code 14): see the end of `docs/V3.2.md` for what was sent |
+| Website | 3.3.0 (rules 18): https://markfourman.github.io/bright-freight/ |
+| Google Play | Closed test (Alpha), 12 testers opted in. 3.3.0 (version code 15): see `docs/V3.3.md` |
 | Leaderboards | On, in Mark's Firebase project. 3.2 has new, empty boards. The Firebase rules did not change |
 | Tests | See the end of `docs/V3.2.md` |
 | Next version code | 15 |

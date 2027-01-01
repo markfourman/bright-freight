@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { TUNES, FORM, bars, chordsOf, pitch, playBar, pickTune, solo, soloAt, SETS, BANDS, thinAt } from "../src/music.js";
+import { readFileSync } from "node:fs"; import test from "node:test"; import assert from "node:assert/strict"; import { TUNES, FORM, bars, chordsOf, pitch, playBar, pickTune, solo, soloAt, SETS, BANDS, thinAt } from "../src/music.js";
 for (const [id, T] of Object.entries(TUNES)) test("sheet music: " + id, () => {
   let on = 0, fit = 0; for (const part of "abc") { const b = bars(T.tune[part]); assert.equal(b.length, 4); assert.equal(T.chords[part].split(" ").length, 4); b.forEach((line, n) => { assert.equal(line.length, T.eighths || 8, `${part}${n + 1}`); line.forEach((q, k) => { if (q === "." || q === "-") return; const m = pitch(q); assert.ok(m >= 60 && m <= 88, q); if (k % 4) return; on++; const c = chordsOf(T, part, n)[k < 4 ? 0 : 1], d = ((m - c.root) % 12 + 12) % 12; if (c.tones.includes(d) || d === 2 || d === 9) fit++; else assert.fail(`${id} ${part}${n + 1} beat ${k / 2 + 1}: ${q} clashes with the chord`); }); }); }
   assert.ok(on > 12 && fit === on);
@@ -24,4 +24,7 @@ test("solos stay in tune, start on the second round, and differ from run to run"
 test("four bands: each plays every tune with its own instruments, and the quiet bars keep the melody", () => {
   const who = (id, how) => new Set(Array.from({ length: 16 }, (_, n) => playBar(id, n, 0, how)).flat().map(e => e[1])); for (const id of ["dock1", "boss3", "shop2"]) { const all = BANDS.map((_, band) => [...who(id, { band })].sort().join()); assert.equal(new Set(all).size, 4, id); } for (const B of BANDS) for (const i of Object.keys(B)) assert.ok(["clarinet", "trumpet", "piano", "vibes", "keys"].includes(i));
   const got = new Set(); for (let r = 0; r < 40; r++) got.add(pickTune("yard1", "run" + r, 0).band); assert.equal(got.size, 4); let quiet = 0; for (let r = 0; r < 20; r++) { const how = pickTune("yard1", "run" + r, 0); for (let n = 0; n < 128; n++) if (thinAt(how.song, n, how)) { quiet++; const e = playBar(how.song, n, 0, how).map(q => q[1]); assert.ok(e.includes("bass") || e.includes("drum") || e.length > 2); assert.ok(!e.includes("snare") && !e.includes("hat")); } } assert.ok(quiet > 60);
+});
+test("the band has a player for every part it is given", () => {
+  const code = readFileSync(new URL("../src/sound.js", import.meta.url), "utf8"), used = new Set(); for (const id of Object.keys(TUNES)) for (let band = 0; band < BANDS.length; band++) for (let n = 0; n < 48; n++) for (const e of playBar(id, n, n % 4, { band, lead: band, form: 1, salt: 7 + band })) used.add(e[1]); for (const i of used) assert.ok(code.includes(`case "${i}":`), i);
 });
