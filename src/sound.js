@@ -46,7 +46,7 @@ export class Sound {
   sleep(off) { if (!this.ctx) return; off ? this.ctx.suspend() : this.ctx.resume().catch(() => { }); }
   // Picks the tune. rage: the boss is under half health, so the band speeds up and climbs a step.
   // salt: one number for the whole run, so every run has its own tunes. turn: counts up, so the shop's change during a run.
-  tune(id, rage = false, salt, turn) { this.id = id; this.how = pickTune(id, salt, turn); this.rage = rage; this.follow(); }
+  tune(id, rage = false, salt, turn) { this.id = id; this.how = pickTune(id, salt, turn); this.rage = rage; try { this.follow(); } catch { } }   // a sound that fails must never hold up the game
   // Each tune plays on a deck of its own, so that one can fade out while the next fades in. now: the tune that is heard. old: the one that is leaving.
   deck(how, id, at) { const c = this.ctx, g = c.createGain(), key = how.song + "/" + how.salt; g.gain.setValueAtTime(0, c.currentTime); g.connect(this.mus); return { id, how, key, g, rage: this.rage, next: at, bar: this.spots.get(key) || 0, queue: [] }; }
   // Brings in the tune that is wanted. It begins on the next bar line of the one before, where it was left the last time. Only one change at a time: what is asked for meanwhile comes after it.
@@ -55,10 +55,10 @@ export class Sound {
     if (this.old) { if (c.currentTime + 0.05 > this.old.end - this.old.len) return; const q = this.old; this.now.g.disconnect(); q.g.gain.cancelScheduledValues(c.currentTime); q.end = 0; this.now = q; this.old = null; this.fades.pop(); return this.follow(); }   // not begun yet: changed without a sound
     const still = c.state !== "running" || this.vol.music <= 0, len = this.id.startsWith("boss") ? FAST : FADE, at = d && !still ? this.line(d) : c.currentTime + 0.05, n = this.now = this.deck(this.how, this.id, at);
     if (d) { this.spots.set(d.key, d.bar); d.end = at + len; d.len = len; if (still) { d.g.disconnect(); n.g.gain.setValueAtTime(1, c.currentTime); } else { d.g.gain.setValueCurveAtTime(DOWN, at, len); n.g.gain.setValueCurveAtTime(UP, at, len); this.old = d; } this.fades.push({ from: d.how.song, to: n.how.song, at, len: still ? 0 : len, asked: c.currentTime }); if (this.fades.length > 40) this.fades.shift(); }
-    else n.g.gain.setValueCurveAtTime(UP, at, 0.4);
+    else { n.g.gain.setValueCurveAtTime(UP, at, 0.4); n.free = at + 0.42; }   // free: from when it may fade again
   }
   // The next bar line of a tune. In a slow one that can be three seconds away, and then the middle of the bar will do.
-  line(d) { const now = this.ctx.currentTime, half = 60 / (TUNES[d.how.song].bpm * (d.how.fast || 1) * (d.rage ? 1.07 : 1)) * (TUNES[d.how.song].eighths || 8) / 4; let at = Math.max(now + 0.03, d.next); while (at - now > 1.5 && at - half > now + 0.03) at -= half; return at; }
+  line(d) { const now = this.ctx.currentTime, half = 60 / (TUNES[d.how.song].bpm * (d.how.fast || 1) * (d.rage ? 1.07 : 1)) * (TUNES[d.how.song].eighths || 8) / 4; const soon = Math.max(now + 0.03, d.free || 0); let at = Math.max(soon, d.next); while (at - now > 1.5 && at - half > soon) at -= half; return at; }
   dip(sec) { clearTimeout(this.up); if (!this.ctx) return; this.dipped = true; this.setVolume({}, 0.12); this.up = setTimeout(() => { this.dipped = false; this.setVolume({}, 0.3); }, sec * 1000); }   // the band plays softly for a while, so a fanfare can be heard
   music(on) { if (this.playing === on) return; this.playing = on; if (on) return this.follow(); for (const d of [this.now, this.old]) if (d) { const at = this.ctx.currentTime; this.spots.set(d.key, d.bar); d.g.gain.cancelScheduledValues(at); d.g.gain.setTargetAtTime(0, at, 0.05); setTimeout(() => d.g.disconnect(), 600); } this.now = this.old = null; }
   tone(out, f, at, len, vol, type = "sine", att = 0.005, echo = 0) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + att); g.gain.exponentialRampToValueAtTime(0.0004, at + len); o.connect(g); g.connect(out); if (echo) { const e = c.createGain(); e.gain.value = echo; g.connect(e); e.connect(this.echo); } o.start(at); o.stop(at + len + 0.02); return o; }
