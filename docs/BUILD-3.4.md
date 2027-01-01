@@ -2,7 +2,7 @@
 
 Written January 1, 2027, from Mark's notes after playing 3.3. **Nothing here is built yet.** The live game is 3.3.0 (version code 15). Build 3.4.0 (version code 16) on branch `v3.4`. The rules stay at 18: this is sound, pictures and movement only, so no save, code or leaderboard may change.
 
-Read `docs/HANDOFF.md` and `CLAUDE.md` first. Mark is low on usage: work in this order, commit and push after each step, and if he says "continue", go on from the last commit. "Checked" means seen in the running game or in the code. "Mark heard" means only he has heard it, because Claude can't listen.
+Read `docs/HANDOFF.md` and `CLAUDE.md` first. Mark is low on usage: work in this order, commit and push after each step, and if he says "continue", go on from the last commit. "Checked" means seen in the running game or in the code.
 
 ## 1. Bugs, with their causes
 
@@ -42,7 +42,7 @@ Read `docs/HANDOFF.md` and `CLAUDE.md` first. Mark is low on usage: work in this
 | Iron Bison | heavy snort, then a metal stomp |
 | Stone Giant | slow grinding rumble |
 | Rail Creeper | quick clicks and a squeak |
-| The Watcher | two hollow, eerie hoots |
+| The Night Signal (`watcher`) | two hollow, eerie hoots |
 
 ## 3. Movement
 
