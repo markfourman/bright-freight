@@ -1,22 +1,22 @@
 # Handoff: start here
 
-Written December 27, 2026, and brought up to date for 3.2 on December 31, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
+Written December 27, 2026, and brought up to date for 3.3 on January 1, 2027, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
 
 **If you have the zip:** it is this project without its history, the full-size art and the store screenshots. Everything is on GitHub, which is public: https://github.com/markfourman/bright-freight, on `main` and on branch `claude/kind-brown-6069v6`. Work from GitHub if you can.
 
 ## Where things stand
 
-| What | State on December 31, 2026 |
+| What | State on January 1, 2027 |
 |---|---|
 | Website | 3.3.0 (rules 18): https://markfourman.github.io/bright-freight/ |
 | Google Play | Closed test (Alpha), 12 testers opted in. 3.3.0 (version code 15): see `docs/V3.3.md` |
 | Leaderboards | On, in Mark's Firebase project. 3.2 has new, empty boards. The Firebase rules did not change |
-| Tests | See the end of `docs/V3.2.md` |
-| Next version code | 15 |
+| Tests | 3.3: 399 unit tests, 63 browser checks and 18 full runs passed |
+| Next version code | 16 |
 
 ## What comes next
 
-1. Mark plays 3.2 and says what to change. Open questions for him: which special orders are dull or unfair, are the voices loud enough over the band, are the endless targets high enough?
+1. **Build 3.4: `docs/BUILD-3.4.md`.** Mark played 3.3 and this is his list, with causes already found. Nothing of it is built.
 2. Around January 10, 2027 (an estimate: 12 testers were opted in from December 27), the 14 days should be complete. Google then asks how testers were found, what they did and what they said, about 300 characters each. Write the answers from real feedback only. Until then never pause or replace the closed test, or remove a tester group.
 3. Pictures still cropped from older ones: Signal, Lantern, most permits and the action cards. Prompts: `art/PROMPTS-V2.md`.
 4. Spare pictures in `art/v3/spare/`: seven area backgrounds, a brass ticket, a whistle, a signal lantern.
