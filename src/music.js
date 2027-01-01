@@ -201,8 +201,8 @@ export const TUNES = {
 for (const [id, { minor, ...T }] of Object.entries(MORE)) TUNES[id] = { ...T, scale: minor ? MIN : MAJ };
 export const FORM = "ababccab";   // 32 bars, then round again with another player out front
 const FORMS = [FORM, "abccabab", "ccababab"];
-// The tunes that take turns. Area names have two ordinary orders to a run ("yard1", "yard2"), which never play the same tune.
-export const SETS = Object.fromEntries(["title", "shop", "boss9", "dock", "yard", "harbour", "forge", "pass", "quarry", "tunnel", "tower", "timber", "boss0", "boss1", "boss2", "boss3", "boss4", "boss5", "boss6", "boss7", "boss8"].map(k => [k, Object.keys(TUNES).filter(i => new RegExp(`^${k}[1-9bc]?$`).test(i))]));
+// The tunes that take turns from run to run. Area names come with a number ("yard1").
+export const SETS = Object.fromEntries(["title", "shop", "boss9", "dock", "yard", "harbour", "forge", "pass", "quarry", "tunnel", "tower", "timber"].map(k => [k, Object.keys(TUNES).filter(i => new RegExp(`^${k}[1-9b]?$`).test(i))]));
 const mixed = (...a) => { let h = 2166136261; for (const c of a.join("|")) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };
 // What the band plays: the tune and the way it is played. The same salt and turn always give the same answer, so a run that is carried on sounds the same.
 // The map before a run is turn -1. up: steps higher or lower. fast: the tempo. lead: who starts. form: the order of the parts. salt: the solos. Without a salt the tune is played as written.
@@ -210,17 +210,12 @@ export function pickTune(id, salt, turn = 0) {
   if (salt === undefined || salt === null) return { song: id };
   const two = /^([a-z]+)([12])$/.exec(id), base = two && SETS[two[1]] ? two[1] : id, set = SETS[base]; let song = id;
   if (set) { const off = mixed(salt, base) % set.length; song = set[(off + (two ? +two[2] - 1 : turn + set.length)) % set.length]; }
-  const n = mixed(salt, song, turn); return { song, up: n % 5 - 2, fast: 0.96 + (n >>> 4) % 9 / 100, lead: (n >>> 8) % 3, form: (n >>> 11) % 3, band: mixed(salt, "band", turn) % BANDS.length, salt: n };
+  const n = mixed(salt, song, turn); return { song, up: n % 5 - 2, fast: 0.96 + (n >>> 4) % 9 / 100, lead: (n >>> 8) % 3, form: (n >>> 11) % 3, salt: n };
 }
-// Who plays. The same sheet music sounds like another band: as written, a street cafe, a theatre with an organ, and a toy shop.
-export const BANDS = [{}, { clarinet: "accord", trumpet: "violin", piano: "pluck", vibes: "flute", keys: "strum" }, { clarinet: "flute", trumpet: "sax", piano: "organ", vibes: "celesta", keys: "organ2" }, { clarinet: "whistler", trumpet: "muted", piano: "marimba", vibes: "musicbox", keys: "pizz" }];
-const DRUMS = ["kick", "snare", "ride", "hat", "crash", "tom", "drum"];
-// Now and then the drums and the chords drop out for four bars, and the lead is left with the bass.
-export const thinAt = (id, n, how) => how.salt !== undefined && !id.startsWith("boss") && n >= 16 && n % 8 < 4 && (Math.floor(n / 8) + how.form) % 5 === 3;
 export const bars = s => s.split("|").map(b => b.trim().split(/\s+/));
 export const chordsOf = (T, part, bar) => { const c = T.chords[part].split(" ")[bar].split("/").map(chord); return [c[0], c[1] || c[0]]; };
 const near = (p, low) => low + ((p - low) % 12 + 12) % 12;   // the first note of that name at or above low
-export const swingOf = T => T.style === "beach" || T.style === "jungle" || ["clock", "march", "tango", "rumba", "waltz"].includes(T.style) ? 0.5 : T.style === "boogie" || T.style === "gypsy" ? 0.64 : T.bpm > 180 ? 0.57 : 0.63;
+export const swingOf = T => T.style === "beach" || T.style === "jungle" || ["clock", "tango", "rumba", "waltz"].includes(T.style) ? 0.5 : T.style === "boogie" || T.style === "gypsy" ? 0.64 : T.bpm > 180 ? 0.57 : 0.63;
 
 // From the second time round, the band leaves the written tune for eight bars and a player makes one up over the same chords.
 export const soloAt = (n, how) => how.salt !== undefined && n >= 32 && n % 32 < 8;
@@ -237,7 +232,7 @@ export function solo(T, part, seed) {
 export function playBar(id, n, hot = 0, how = {}) {
   const partAt = n => FORMS[how.salt === undefined ? 0 : (Math.floor(n / 32) + how.form) % 3][Math.floor(n / 4) % 8];
   const T = TUNES[id], part = partAt(n), round = Math.floor(n / 32), bar = n % 4, [c1, c2] = chordsOf(T, part, bar), ev = [], sw = swingOf(T);
-  const at = k => Math.floor(k / 2) + (k % 2 ? sw : 0), size = T.eighths || 8, cast = BANDS[how.band || 0], add = (k, i, note, len, v) => { if (k < size) ev.push([at(k), cast[i] || i, note, len, v]); };
+  const at = k => Math.floor(k / 2) + (k % 2 ? sw : 0), size = T.eighths || 8, add = (k, i, note, len, v) => { if (k < size) ev.push([at(k), i, note, len, v]); };
   const nextRoot = near(chordsOf(T, partAt(n + 1), (n + 1) % 4)[0].root, 36), of = k => k < 4 ? c1 : c2, low = c => near(c.root, 36), fifth = c => { const f = low(c) + c.tones[2]; return f > 45 ? f - 12 : f; };
   const comp = (k, len, v, inst = "keys") => { const c = of(k); for (const q of c.tones.slice(-3)) add(k, inst, near(c.root + q, 53), len, v); };
   const st = T.style, last = bar === 3, boss = id.startsWith("boss");
@@ -262,9 +257,8 @@ export function playBar(id, n, hot = 0, how = {}) {
   if (st === "express") { walk(); [1, 0.4, 0.55, 0.4, 0.9, 0.4, 0.6, 0.45].forEach((v, k) => add(k, "snare", 0, 0.1, v * 0.7)); for (const k of [0, 4]) add(k, "kick", 0, 0.2, 0.9); for (const k of [3, 7]) comp(k, 0.25, 0.8, "brass"); for (const k of [2, 6]) add(k, "hat", 0, 0.1, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.6); }
   // The tower: a clock that never misses, while the band runs in sevens on top of it.
   if (st === "clock") { for (let k = 0; k < 7; k++) add(k, k % 2 ? "tock" : "tick", 0, 0.05, k === 0 ? 1 : 0.7); [[0, low(c1)], [2, fifth(c1)], [4, low(c2)], [6, nextRoot - 1]].forEach(([k, m]) => add(k, "bass", m, 0.6, 1)); for (const k of bar % 2 ? [1, 4] : [4]) comp(k, 0.4, boss ? 0.8 : 0.6, boss ? "brass" : "keys"); if (!boss) { add(3, "brush", 0, 0.2, 0.6); add(6, "brush", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "bell", 60, 2, 0.45); } else { for (const k of [0, 2, 4]) add(k, "kick", 0, 0.2, 0.8); for (const k of [3, 6]) add(k, "snare", 0, 0.2, 0.5); if (last) for (const k of [4, 5, 6]) add(k, "snare", 0, 0.15, 0.7); } if (boss && n % 8 === 0) { add(0, "bell", 48, 3, 1); add(0, "crash", 0, 2, 0.5); } }
-  // 3.3: a march, a tango, a rumba, a boogie, a waltz in threes, and gypsy swing.
+  // The guests: a tango, a rumba, a boogie, a waltz in threes, and gypsy swing.
   const fight = (...k) => { if (!boss) return; for (const q of [0, 2, 4, 6]) add(q, "kick", 0, 0.2, 0.75); for (const q of k) add(q, "snare", 0, 0.2, 0.7); if (n % 8 === 0) add(0, "crash", 0, 2, 0.7); };
-  if (st === "march") { add(0, "tuba", low(c1), 0.7, 1); add(4, "tuba", c1 === c2 ? fifth(c1) : low(c2), 0.7, 0.9); comp(2, 0.3, 0.7); comp(6, 0.3, 0.7); [0.8, 0, 0.5, 0.35, 0.8, 0, 0.5, 0.5].forEach((v, k) => v && add(k, "snare", 0, 0.1, v * 0.6)); if (last) for (const k of [5, 6, 7]) add(k, "snare", 0, 0.1, 0.6); if (n % 8 === 0) add(0, "crash", 0, 1.5, 0.35); }
   if (st === "tango") { for (const [k, m, v] of [[0, low(c1), 1], [3, low(c1), 0.7], [4, c1 === c2 ? fifth(c1) : low(c2), 1], [6, fifth(c2), 0.85]]) add(k, "bass", m, 0.5, v); for (const k of [0, 2, 4, 6]) comp(k, 0.22, k ? 0.6 : 0.85); add(3, "brush", 0, 0.15, 0.7); if (last) for (const k of [6, 7]) add(k, "snare", 0, 0.1, 0.5); fight(3, 4, 6); }
   if (st === "rumba") { [[0, low(c1)], [3, fifth(c1)], [6, low(c2)]].forEach(([k, m]) => add(k, "bass", m, 0.8, 1)); for (const k of bar % 2 ? [2, 4] : [0, 3, 6]) add(k, "block", 79, 0.1, 0.7); for (const k of [1, 2, 5, 7]) comp(k, 0.3, 0.5); for (let k = 0; k < 8; k++) add(k, "hat", 0, 0.05, k % 4 === 2 ? 0.6 : 0.3); add(7, "tom", 43, 0.25, 0.45); fight(3, 6); }
   if (st === "boogie") { [0, 4, 7, 9, 10, 9, 7, 4].forEach((d, k) => add(k, "bass", low(of(k)) + (d === 4 ? of(k).tones[1] : d), 0.42, k % 2 ? 0.7 : 1)); for (const k of bar % 2 ? [1, 4, 6] : [3, 6]) comp(k, 0.25, 0.65); for (const k of [2, 6]) { add(k, "snare", 0, 0.15, 0.45); add(k, "clap", 0, 0.1, 0.35); } for (const k of [0, 2, 3, 4, 6, 7]) add(k, "ride", 0, 0.2, 0.55); }
@@ -282,5 +276,5 @@ export function playBar(id, n, hot = 0, how = {}) {
   // Second form: twice the drums.
   if (boss && hot >= 3) { for (let k = 1; k < (T.eighths || 8); k += 2) add(k, "kick", 0, 0.15, 0.55); for (const k of [1, 5]) add(k, "snare", 0, 0.12, 0.35); for (const k of [3, 6]) add(k, "tom", k === 3 ? 45 : 41, 0.25, 0.6); }
   if (hot >= 3 && !boss) for (const k of [0, 4]) comp(k, 0.4, 0.6, "brass");
-  return (thinAt(id, n, how) ? ev.filter(e => !DRUMS.includes(e[1]) && e[1] !== (cast.keys || "keys") && e[1] !== "tuba") : ev).sort((a, b) => a[0] - b[0]);
+  return ev.sort((a, b) => a[0] - b[0]);
 }

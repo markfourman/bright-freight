@@ -3,7 +3,7 @@ export default {
   _name: "Русский",
   play: "В путь!", continue: "Продолжить", daily: "Игра дня", challenge: "Код вызова", scores: "Рекорды", how: "Как играть", settings: "Настройки",
   privacy: "Политика", close: "Закрыть", cancel: "Отмена", yes: "Да", home: "Главное меню", support: "Написать в поддержку",
-  coverAlt: "Bright Freight: паровоз везёт светящиеся ящики мимо поля со световыми лучами",
+  coverAlt: "Bright Freight: красно-золотой тепловоз везёт светящиеся ящики мимо поля со световыми лучами",
   orderOf: "Заказ {a} из {b}", target: "Цель", score: "Счёт", shots: "Залпы", coins: "Монеты", permits: "Допуски",
   cargo: "Груз", chain: "Множитель", shotScore: "Этот залп",
   fire: "Пуск", swap: "Обмен", undo: "Отмена", menu: "Меню", hand: "Ваши стёкла", board: "Поле", skip: "Нажмите, чтобы ускорить",

@@ -3,7 +3,7 @@ export default {
   _name: "English",
   play: "Ride the line", continue: "Continue", daily: "Daily run", challenge: "Challenge code", scores: "Scores", how: "How to play", settings: "Settings",
   privacy: "Privacy", close: "Close", cancel: "Cancel", yes: "Yes", home: "Main menu", support: "Email support",
-  coverAlt: "Bright Freight: a steam train carries glowing crates past a board of light beams",
+  coverAlt: "Bright Freight: a red and gold freight train carries glowing crates past a board of light beams",
   orderOf: "Order {a} of {b}", target: "Target", score: "Score", shots: "Shots", coins: "Coins", permits: "Permits",
   cargo: "Cargo", chain: "Multiplier", shotScore: "This shot",
   fire: "Fire", swap: "Swap", undo: "Undo", menu: "Menu", hand: "Your glass", board: "Board", skip: "Tap to speed up",

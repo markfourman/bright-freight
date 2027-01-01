@@ -3,7 +3,7 @@ export default {
   _name: "Français",
   play: "En voiture!", continue: "Continuer", daily: "Partie du jour", challenge: "Code de défi", scores: "Scores", how: "Comment jouer", settings: "Réglages",
   privacy: "Confidentialité", close: "Fermer", cancel: "Annuler", yes: "Oui", home: "Menu principal", support: "Écrire au soutien",
-  coverAlt: "Bright Freight : un train à vapeur transporte des caisses lumineuses près d’un plateau de rayons",
+  coverAlt: "Bright Freight : un train de marchandises rouge et or transporte des caisses lumineuses près d’un plateau de rayons",
   orderOf: "Commande {a} sur {b}", target: "Objectif", score: "Score", shots: "Tirs", coins: "Pièces", permits: "Permis",
   cargo: "Fret", chain: "Multiplicateur", shotScore: "Ce tir",
   fire: "Tirer", swap: "Échanger", undo: "Annuler", menu: "Menu", hand: "Vos verres", board: "Plateau", skip: "Touchez pour accélérer",

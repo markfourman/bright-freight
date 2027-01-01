@@ -26,11 +26,10 @@ svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-l
 /* Home: the train fills the screen. Distance on top, painted buttons on both sides, the way to play under the train, and the player's collection along the bottom */
 #title{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 45%,#1d4a78,#10294a 60%,#0b1b33);display:grid;grid-template:auto auto minmax(0,1fr) auto auto/minmax(0,1fr);overflow:hidden auto;isolation:isolate}
 #nav{display:contents}#scene{grid-area:1/1/4/2;position:relative;overflow:hidden;container-type:size;margin-bottom:-2.6rem;z-index:-1}
-#art{position:absolute;left:50%;bottom:0;width:max(100cqw,62.3cqh);aspect-ratio:900/1445;margin-left:calc(max(100cqw,62.3cqh)/-2)}#cover{width:100%;height:100%;display:block}
+#art{position:absolute;left:50%;bottom:-7cqh;width:max(100cqw,66.7cqh);aspect-ratio:900/1445;margin-left:calc(max(100cqw,66.7cqh)/-2)}#cover{width:100%;height:100%;display:block}
 #scene::after{content:"";position:absolute;inset:auto 0 0;height:5rem;background:linear-gradient(transparent,#10294a 85%)}
-#art i{position:absolute;border-radius:50%;pointer-events:none}.lamp1{left:67.5%;top:66%;width:62%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(rgba(255,250,214,.95),rgba(255,226,130,.5) 16%,rgba(255,206,96,.18) 38%,transparent 68%);mix-blend-mode:screen;animation:lampglow 3.2s ease-in-out infinite alternate}@keyframes lampglow{from{opacity:.45;transform:scale(.9)}to{opacity:.95;transform:scale(1.06)}}
-.puff{left:56%;top:47%;width:9%;aspect-ratio:1;background:radial-gradient(circle at 34% 40%,#fffaf0 0 24%,transparent 46%),radial-gradient(circle at 66% 36%,#f1ede6 0 22%,transparent 44%),radial-gradient(circle at 50% 62%,#dcd8d6 0 26%,transparent 50%);border-radius:0;opacity:0;animation:puff 4.5s linear infinite}.puff.two{animation-delay:-1.5s}.puff.three{animation-delay:-3s}@keyframes puff{0%{transform:translate(0,40%) scale(.35);opacity:0}12%{opacity:.95}60%{opacity:.5}100%{transform:translate(-340%,-150%) scale(1.5);opacity:0}}
-.calm #art i,.quick #art i{animation:none}.calm .puff,.quick .puff{display:none}
+#art i{position:absolute;border-radius:50%;pointer-events:none}.lamp1{left:71.8%;top:57.4%;width:52%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(rgba(255,255,250,.95),rgba(255,246,214,.5) 14%,rgba(255,226,150,.16) 36%,transparent 66%);mix-blend-mode:screen;animation:lampglow 3.2s ease-in-out infinite alternate}@keyframes lampglow{from{opacity:.45;transform:scale(.9)}to{opacity:.95;transform:scale(1.06)}}
+.calm #art i,.quick #art i{animation:none}
 #bar1{grid-area:1/1;padding:calc(.45rem + var(--st)) calc(.6rem + var(--sr)) 0 calc(.6rem + var(--sl));display:flex;justify-content:center}
 .kmbar{display:flex;align-items:center;gap:.5rem;width:100%;max-width:25rem;min-height:2.75rem;padding:.15rem .3rem .15rem .8rem;border:3px solid var(--line);border-radius:1.4rem;background:linear-gradient(#2c4a63,#152a3e);color:#fff1d2;box-shadow:inset 0 .1rem 0 rgba(255,255,255,.28),inset 0 -.18rem 0 #0a1826,0 .18rem 0 var(--line)}.kmbar b{font-weight:900;font-size:1.12rem;white-space:nowrap;overflow:hidden;flex:none}.kmbar .bar{flex:1;height:.95rem;margin:0;background:#0a1624}.kmbar canvas{width:2.2rem;height:2.2rem;flex:none}
 #logo{grid-area:2/1;justify-self:center;width:min(64vw,27vh,24rem);height:auto;margin-top:.5rem;filter:drop-shadow(0 .35rem .3rem rgba(4,8,18,.55))}
@@ -269,15 +268,20 @@ dialog.map{width:min(100vw,68rem);height:100%;background:#141a2c}@media (min-wid
 @media (orientation:landscape) and (max-height:345px){.map #sb{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}#line .stop{max-width:47%;padding-inline:.25rem}#line .stop b{font-size:.86rem}}
 
 /* Version 1.1. Windows glide in and out instead of blinking on; only position and fading move, so phones can do it smoothly */
-dialog{opacity:0;transform:translateY(1.6rem);transition:opacity .2s ease-out,transform .26s cubic-bezier(.2,.8,.3,1),overlay .26s allow-discrete,display .26s allow-discrete}dialog[open]{opacity:1;transform:none}dialog:not([open]){pointer-events:none}
-dialog::backdrop{opacity:0;transition:opacity .26s ease-out,overlay .26s allow-discrete,display .26s allow-discrete}dialog[open]::backdrop{opacity:1}
-@starting-style{dialog[open]{opacity:0;transform:translateY(1.6rem)}dialog[open]::backdrop{opacity:0}}
+dialog{transform:translateY(100vh);transition:transform .3s cubic-bezier(.2,.8,.25,1),overlay .3s allow-discrete,display .3s allow-discrete}dialog[open]{transform:none}dialog:not([open]){pointer-events:none}/* a window is solid from its first frame to its last, and slides; only the dark behind it fades */
+dialog::backdrop{opacity:0;transition:opacity .28s ease-out,overlay .3s allow-discrete,display .3s allow-discrete}dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{transform:translateY(100vh)}dialog[open]::backdrop{opacity:0}}
+.flip dialog,.flip dialog::backdrop{transition:none!important}
+/* one screen for another: see change() in main.js */
+::view-transition{background:#0b1220;pointer-events:none}::view-transition-group(root){animation:none}::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal;animation:away .3s cubic-bezier(.35,.1,.2,1) both}::view-transition-new(root){animation-name:here}
+.back::view-transition-old(root){animation-name:awayb}.back::view-transition-new(root){animation-name:hereb}@keyframes away{to{transform:translateX(-100%)}}@keyframes here{from{transform:translateX(100%)}}@keyframes awayb{to{transform:translateX(100%)}}@keyframes hereb{from{transform:translateX(-100%)}}
+.dim::view-transition-old(root){animation:dimout .14s linear both}.dim::view-transition-new(root){animation:dimin .16s .14s linear both}@keyframes dimout{to{opacity:0}}@keyframes dimin{from{opacity:0}}
 .calm dialog,.quick dialog,.calm dialog::backdrop,.quick dialog::backdrop{transition:none!important}
 .quick *{animation-duration:.01s!important;animation-delay:0s!important}
 #hand.deal .card{animation:dealt .3s cubic-bezier(.2,.9,.3,1.15) both}#hand.deal .card:nth-child(2){animation-delay:.04s}#hand.deal .card:nth-child(3){animation-delay:.08s}#hand.deal .card:nth-child(4){animation-delay:.12s}#hand.deal .card:nth-child(5){animation-delay:.16s}@keyframes dealt{from{transform:translateY(55%);opacity:0}}
 /* A boss comes in on a card: it rises, the headlight passes over the picture once, and the name lands. No flicker, and the board stays in sight behind it */
 .meeting #foe,.meeting #tag{visibility:hidden}
-dialog.boss{transform:translateY(60%);transition:opacity .25s ease-out,transform .5s cubic-bezier(.16,.9,.3,1),overlay .3s allow-discrete,display .3s allow-discrete}dialog.boss[open]{transform:none}@starting-style{dialog.boss[open]{opacity:0;transform:translateY(60%)}}
+dialog.boss[open]{transition:transform .45s cubic-bezier(.16,.9,.3,1),overlay .3s allow-discrete,display .3s allow-discrete}
 dialog.boss::backdrop{transition-duration:.45s}
 .boss .vs{position:relative}.boss .vs canvas{animation:nearer .9s cubic-bezier(.2,.8,.3,1) both}@keyframes nearer{from{transform:scale(.86)}}
 .boss .vs h3{animation:lands .42s .3s cubic-bezier(.2,1.5,.5,1) both}@keyframes lands{from{transform:scale(1.3);opacity:0}}.boss .vs p{animation:rises .35s .5s ease-out both}.boss .item,.boss #sb>p{animation:rises .35s .6s ease-out both}@keyframes rises{from{transform:translateY(.8rem);opacity:0}}
