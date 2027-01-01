@@ -1,6 +1,6 @@
 # Handoff: start here
 
-Written December 27, 2026, and brought up to date for 3.3 on January 1, 2027, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
+Written December 27, 2026, and brought up to date for 3.4 on January 1, 2027, for the next Claude. It replaces the old chat, so you don't need that. Read this page, then `CLAUDE.md` (every rule that must hold, and what each file does). Open anything else only when the job needs it.
 
 **If you have the zip:** it is this project without its history, the full-size art and the store screenshots. Everything is on GitHub, which is public: https://github.com/markfourman/bright-freight, on `main` and on branch `claude/kind-brown-6069v6`. Work from GitHub if you can.
 
@@ -8,17 +8,17 @@ Written December 27, 2026, and brought up to date for 3.3 on January 1, 2027, fo
 
 | What | State on January 1, 2027 |
 |---|---|
-| Website | 3.3.0 (rules 18): https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed test (Alpha), 12 testers opted in. 3.3.0 (version code 15): see `docs/V3.3.md` |
+| Website | 3.4.0 (rules 18): https://markfourman.github.io/bright-freight/ |
+| Google Play | Closed test (Alpha), 12 testers opted in. 3.4.0 (version code 16): see `docs/V3.4.md` |
 | Leaderboards | On, in Mark's Firebase project. 3.2 has new, empty boards. The Firebase rules did not change |
 | Tests | 3.3: 399 unit tests, 63 browser checks and 18 full runs passed |
-| Next version code | 16 |
+| Next version code | 17 |
 
 ## What comes next
 
-1. **Build 3.4: `docs/BUILD-3.4.md`.** Mark played 3.3 and this is his list, with causes already found. Nothing of it is built.
+1. **Mark's notes on 3.4.** He has to judge by ear: the horn, the beasts' cries, the fades and the old soundtrack. `docs/V3.4.md` says what could not be tested.
 2. Around January 10, 2027 (an estimate: 12 testers were opted in from December 27), the 14 days should be complete. Google then asks how testers were found, what they did and what they said, about 300 characters each. Write the answers from real feedback only. Until then never pause or replace the closed test, or remove a tester group.
-3. Pictures still cropped from older ones: Signal, Lantern, most permits and the action cards. Prompts: `art/PROMPTS-V2.md`.
+3. Pictures still cropped from older ones: Signal, Lantern, most permits and the action cards. Prompts: `art/PROMPTS-V2.md`. The Reddit pictures (`store/reddit-*.jpg`, `tools/promo/`) still show the blue steam engine.
 4. Spare pictures in `art/v3/spare/`: seven area backgrounds, a brass ticket, a whistle, a signal lantern.
 
 Nobody has reported heat, battery or frame rate from a long session on a real phone. French and Russian have had no fluent reader: Mark decided not to.

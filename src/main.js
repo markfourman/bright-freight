@@ -79,8 +79,9 @@ let flip = null, within = false;
 const wanted = list => { const miss = () => list.some(q => q && !picture(q)); return !miss() ? null : new Promise(ok => { const t0 = performance.now(), look = () => !miss() || performance.now() - t0 > 250 ? ok() : setTimeout(look, 20); look(); }); };
 function change(fn, { back = false, need = [] } = {}) {
   if (within || quick() || document.hidden || !document.startViewTransition) return fn(); if (flip) { if (flip.open) flip.more.push(fn); else fn(); return; }
-  const me = flip = { open: true, more: [] }, root = document.documentElement, go = () => { me.open = false; within = true; B.classList.add("flip"); try { fn(); for (const f of me.more) f(); } finally { within = false; } settleTaps(); }, end = () => { if (flip !== me) return; flip = null; B.classList.remove("flip"); root.classList.remove("back", "dim"); };
-  const start = () => { root.classList.toggle("back", back); root.classList.toggle("dim", !!set.still); try { const v = document.startViewTransition(go); v.ready.catch(() => { }); v.finished.then(end, end); } catch { if (me.open) go(); end(); } }, late = wanted(need); if (late) late.then(start); else start();
+  const me = flip = { open: true, more: [] }, root = document.documentElement, go = () => { if (!me.open) return; me.open = false; within = true; B.classList.add("flip"); try { fn(); for (const f of me.more) f(); } finally { within = false; } settleTaps(); }, end = () => { if (flip !== me) return; flip = null; B.classList.remove("flip"); root.classList.remove("back", "dim"); };
+  const start = () => { root.classList.toggle("back", back); root.classList.toggle("dim", !!set.still); try { const v = document.startViewTransition(go); setTimeout(() => { if (me.open) { v.skipTransition(); go(); } }, 600);   // a phone that is too busy to draw the slide still gets its next screen
+      v.ready.catch(() => { }); v.finished.then(end, end); } catch { if (me.open) go(); end(); } }, late = wanted(need); if (late) late.then(start); else start();
 }
 for (const e of ["pointerdown", "click", "keydown"]) addEventListener(e, q => { if (flip?.open) { q.stopPropagation(); q.preventDefault(); } }, true);   // the old screen takes no more taps
 
