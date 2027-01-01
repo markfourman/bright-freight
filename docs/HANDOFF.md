@@ -11,7 +11,7 @@ Written December 27, 2026, and brought up to date for 3.4 on January 1, 2027, fo
 | Website | 3.4.0 (rules 18): https://markfourman.github.io/bright-freight/ |
 | Google Play | Closed test (Alpha), 12 testers opted in. 3.4.0 (version code 16): see `docs/V3.4.md` |
 | Leaderboards | On, in Mark's Firebase project. 3.2 has new, empty boards. The Firebase rules did not change |
-| Tests | 3.3: 399 unit tests, 63 browser checks and 18 full runs passed |
+| Tests | 3.4: 388 unit tests, 68 browser checks and 18 full runs passed |
 | Next version code | 17 |
 
 ## What comes next
