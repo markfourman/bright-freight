@@ -52,5 +52,5 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 6-train: A red and gold freight train leaves with its cargo on painted wagons, under fireworks.
 7-special-orders: The list of special orders, such as Blackout and No Mirrors, each with its rule, best result and medal.
 8-great-lamp: The Great Lamp, a round brass lamp with eight ornaments. Six of them are lit, and one is picked for the next run.
-play-banner: A red and gold diesel engine sends a beam of rainbow light past the game's name.
+play-banner: A red and gold diesel engine sends red, gold, green and blue light past the game's name.
 icon: The front of a red and gold diesel engine with bright headlights.

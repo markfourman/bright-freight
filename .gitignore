@@ -13,3 +13,4 @@ key.properties
 *.p12
 *.pfx
 *upload-password*
+art/brand/out/

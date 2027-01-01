@@ -16,7 +16,7 @@ import { mini, full, cardPics, hasArt } from "./cards.js"; import yardMap from "
 import { Voices, saveVoices } from "./voice.js"; import { kw } from "./words.js"; import { shotsOf, logHtml } from "./shotlog.js"; import { demo, hasDemo } from "./demo.js"; import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, storyPics, finalePics } from "./drama.js"; import { finale } from "./finale.js"; import { lampHtml, paintLamps, lampPics, lostLine, RING } from "./lamp.js"; import { climbSheet, climbLine, climbCard, climbPic, climbed } from "./climb.js"; import { won as atTop } from "./climb.js"; import medalFinal from "./art/medal-final.webp"; import medalLamp from "./art/v3/medal-lamp.webp"; import medalEndless from "./art/v3/medal-endless.webp"; const MEDAL_ART = { final: medalFinal, lamp: medalLamp, endless: medalEndless };
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
-const EMAIL = "markfourman@proton.me", VERSION = "3.4.0";
+const EMAIL = "markfourman@proton.me", VERSION = "3.4.1";
 // The email starts with a question and ends with what helps to find a fault. The player sees all of it before sending.
 const mailTo = () => `mailto:${EMAIL}?subject=${encodeURIComponent(`Bright Freight ${VERSION}`)}&body=${encodeURIComponent(`${t("feedbackAsk")}\n\n\n\n--\n${VERSION}, ${window.BFNative ? "Android" : "web"}, ${innerWidth}×${innerHeight}, ${lang()}`)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");

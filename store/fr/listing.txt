@@ -52,4 +52,4 @@ ALT TEXT FOR THE PICTURES (up to 140 characters each)
 6-train: Un train de marchandises rouge et or part avec son fret sur des wagons peints, sous les feux d'artifice.
 7-special-orders: La liste des commandes spéciales, comme Panne de courant et Sans miroirs, avec leur règle et leur médaille.
 8-great-lamp: La Grande Lampe, ronde et en laiton, avec huit ornements. Six sont allumés, et l'un est choisi pour la partie.
-play-banner: Une locomotive diesel rouge et or lance un rayon aux couleurs de l’arc-en-ciel près du nom du jeu.
+play-banner: Une locomotive diesel rouge et or lance une lumière rouge, dorée, verte et bleue près du nom du jeu.

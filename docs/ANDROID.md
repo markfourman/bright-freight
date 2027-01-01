@@ -13,7 +13,7 @@ Version 3.4.0 (version code 16) followed on January 1, 2027. Version 3.3.0 (vers
 | Question | Answer |
 |---|---|
 | App ID | `io.github.markfourman.brightfreight`. It can't be changed after the first upload |
-| Version | 1.0.0, version code 1. Latest: 3.4.0, version code 16. The next is version code 17 |
+| Version | 1.0.0, version code 1. Latest: 3.4.1, version code 17. The next is version code 18 |
 | Android versions | Built for Android 16 (API 36), which Google Play has required for new apps since August 31, 2026 (Google, n.d.-b). Works from Android 8 (API 26) |
 | Devices | Phones and tablets. A touch screen is required, which keeps TVs out |
 | Permissions | Internet and vibration only |

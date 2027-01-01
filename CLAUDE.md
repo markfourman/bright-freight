@@ -7,6 +7,7 @@
 ## Rules that must hold
 
 - **3.4 (rules 18), where it differs from the lines below:**
+  - Icons and banners stand on #4B5C6B, the same in all of Mark's apps, and the banner's light has only the game's four colours: `tools/brand.py`.
   - One engine in the whole game: the red and gold diesel (`art/v3.4/`, `tools/art34.py`, `src/train.js`). Never show the blue steam engine again as the player's train, never add a real railway's name, logo or exact colours, and no smoke from it.
   - Every change of screen goes through `change(fn, { back, need })` in `main.js`. What must happen after it belongs inside `fn`, or in `setOff`'s `then`: the code after the call runs first. `title`, `enter`, `setOff` and `after` already do it; `titleNow`, `enterNow` and `setOffNow` are for use inside another change.
   - A window (`dialog`) is never see-through: only its backdrop fades (tested).
@@ -140,7 +141,8 @@
 | `src/tutorial.js` | The tutorial's board and its 11 steps; the words are `tut1` to `tut11`. `due` says where its new crates land |
 | `src/view.js` | Draws the board, beam and send-off; picks the graphics quality |
 | `src/draw.js`, `src/scene.js`, `src/fx.js` | Pieces; backgrounds; fireworks |
-| `src/train.js`, `tools/art34.py`, `art/v3.4/` | The train: painted from the side, drawn from above, with a plain stand-in until a painting has loaded; and the script that makes all its pictures, icons and the banner |
+| `src/train.js`, `tools/art34.py`, `art/v3.4/` | The train: painted from the side, drawn from above, with a plain stand-in until a painting has loaded; and the script that makes all its pictures |
+| `tools/brand.py`, `art/brand/` | The icons, the Play Store banner and the link picture |
 | `src/cries.js` | The beasts' cries, made in code |
 | `src/drama.js` | The story's pictures and the boss's entrance |
 | `src/tunes33.js` | The eleven guest tunes |
