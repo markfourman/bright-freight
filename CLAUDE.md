@@ -7,6 +7,7 @@
 ## Rules that must hold
 
 - **3.5 (rules 18), where it differs from the lines below:**
+  - A class put on `body` must never be the name of a card or box with its own look: `arrive` on both made the home screen jump in 3.3 to 3.5.0 (3.5.1, tested).
   - Upright, one picture fills the whole start and home screen (`#art`, `--w` and `--h` in `style.css`); the lamp is placed in per cent of that picture, so a new picture needs a new place for `.lamp1`. Check the "start picture" test.
   - A menu keeps `will-change: transform`. `cover()` puts the menu's colour behind a menu that covers the whole screen, once it has finished opening, and `uncover()` takes it away before it closes. Never close `#sheet` without it.
   - A menu with pictures opens through `ready(need, open)`, and a picture that arrives late repaints only what uses it (`paintPics(root, only)`, `posts(src)`).

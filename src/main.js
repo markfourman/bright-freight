@@ -16,7 +16,7 @@ import { mini, full, cardPics, hasArt, artSrc } from "./cards.js"; import yardMa
 import { Voices, saveVoices } from "./voice.js"; import { kw } from "./words.js"; import { shotsOf, logHtml } from "./shotlog.js"; import { demo, hasDemo } from "./demo.js"; import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, storyPics, finalePics } from "./drama.js"; import { finale } from "./finale.js"; import { lampHtml, paintLamps, lampPics, lostLine, RING } from "./lamp.js"; import { climbSheet, climbLine, climbCard, climbPic, climbed } from "./climb.js"; import { won as atTop } from "./climb.js"; import medalFinal from "./art/medal-final.webp"; import medalLamp from "./art/v3/medal-lamp.webp"; import medalEndless from "./art/v3/medal-endless.webp"; const MEDAL_ART = { final: medalFinal, lamp: medalLamp, endless: medalEndless };
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
-const EMAIL = "markfourman@proton.me", VERSION = "3.5.0";
+const EMAIL = "markfourman@proton.me", VERSION = "3.5.1";
 // The email starts with a question and ends with what helps to find a fault. The player sees all of it before sending.
 const mailTo = () => `mailto:${EMAIL}?subject=${encodeURIComponent(`Bright Freight ${VERSION}`)}&body=${encodeURIComponent(`${t("feedbackAsk")}\n\n\n\n--\n${VERSION}, ${window.BFNative ? "Android" : "web"}, ${innerWidth}×${innerHeight}, ${lang()}`)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -118,7 +118,7 @@ function intro() {
 function introText() { const e = $("enter"), bar = e.querySelector(".load i")?.style.width || ""; e.innerHTML = `${set.learned ? "" : `<p class="tip">${t("firstTip")}</p>`}<b class="go2">${t("tapStart")}</b><span class="load" role="img" aria-label="${t("loading")}"><i style="width:${bar}"></i></span>`; }
 // Upright, the home screen keeps the picture exactly where it was. Sideways it moves to the left half, so the old view fades away over 0.3 seconds.
 function fadeCover() { if (innerHeight >= innerWidth || quick()) return; const r = $("art").getBoundingClientRect(), g = new Image(); g.className = "ghost"; g.alt = ""; g.src = $("cover").currentSrc; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; B.append(g); setTimeout(() => g.remove(), 320); }
-function arrive() { if (!B.classList.contains("intro")) return; snd.start(); fadeCover(); $("intro").hidden = true; B.classList.remove("intro"); if (!set.still) { B.classList.add("arrive"); setTimeout(() => B.classList.remove("arrive"), 500); } snd.play("horn"); buzz(15); snd.music(false); snd.music(true); snd.dip(0.9); nav(); settleTaps(); opened?.(); opened = null; }
+function arrive() { if (!B.classList.contains("intro")) return; snd.start(); fadeCover(); $("intro").hidden = true; B.classList.remove("intro"); if (!set.still) { B.classList.add("landing"); setTimeout(() => B.classList.remove("landing"), 500); } snd.play("horn"); buzz(15); snd.music(false); snd.music(true); snd.dip(0.9); nav(); settleTaps(); opened?.(); opened = null; }
 let opened = null;   // what waits for the first tap
 
 /* ---------- Bosses ---------- */
