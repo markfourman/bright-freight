@@ -6,16 +6,17 @@ Written December 27, 2026, and brought up to date for 3.5 on January 1, 2027, fo
 
 ## Where things stand
 
-| What | State on January 1, 2027 |
+| What | State on January 2, 2027 |
 |---|---|
-| Website | 3.5.0 (rules 18): https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed test (Alpha), 12 testers opted in. 3.5.0 (version code 18) and the new store icon were approved and published on January 1, 2027 |
-| Leaderboards | On, in Mark's Firebase project. 3.2 has new, empty boards. The Firebase rules did not change |
-| Tests | 3.5: 388 unit tests, 72 browser checks (one at a time) and 2 of the 18 full runs, at the Pixel 10 size, passed (3.4 passed all 18) |
-| Next version code | 19 |
+| Website | 3.6.0 (rules 19): https://markfourman.github.io/bright-freight/ |
+| Google Play | Closed test (Alpha), 12 testers opted in. 3.6.0 (version code 20) was sent for review on January 2, 2027 |
+| Leaderboards | On, in Mark's Firebase project. 3.6 has new, empty boards. The Firebase rules did not change |
+| Tests | 3.6: the unit tests, the browser checks (one at a time; one failed, was fixed and passed on its own) and all 18 full runs passed. No person has played the Mainspring |
+| Next version code | 21 |
 
 ## What comes next
 
+0. Mark should play the Mainspring (the preview app's "Test: Director, level 6" button goes straight there) and say how it feels. See `docs/V3.6.md`.
 1. **A new recording from Mark's Pixel 10** of opening Album and How to play, checked with his `flash.py` (in his Downloads folder): it must say "0 flashes". See `docs/V3.5.md`. His notes on 3.4 by ear (horn, cries, fades, soundtrack) are still open too.
 2. Around January 10, 2027 (an estimate: 12 testers were opted in from December 27), the 14 days should be complete. Google then asks how testers were found, what they did and what they said, about 300 characters each. Write the answers from real feedback only. Until then never pause or replace the closed test, or remove a tester group.
 3. Pictures still cropped from older ones: Signal, Lantern, most permits and the action cards. Prompts: `art/PROMPTS-V2.md`. The Reddit pictures (`store/reddit-*.jpg`, `tools/promo/`) still show the blue steam engine.
