@@ -231,7 +231,7 @@ export function tile(x, X, Y, S, k) {
   x.fillStyle = "rgba(23,16,14,.45)"; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { x.beginPath(); x.arc(X + a * 37 * u, Y + b * 37 * u, 2.6 * u, 0, TAU); x.fill(); }
 }
 /* ---------- Medals: a gold disc on a ribbon, purple for the special orders. got: false for one still to win ---------- */
-const FACE = { ship: "ftl", boss: "regular", line: "rails", beast: "beast", zoo: "griffin", dawn: "dawn", steam: "steam", late: "jit", bright: "bright", blind: "blind", chain: "times40", once: "first", rainbow: "spectrum", light: "thin", paper: "paper", daily: "daily", million: "million", final: "dawn" };
+const FACE = { ship: "ftl", boss: "regular", line: "rails", beast: "beast", zoo: "griffin", dawn: "dawn", steam: "steam", late: "jit", bright: "bright", blind: "blind", chain: "times40", once: "first", rainbow: "spectrum", light: "thin", paper: "paper", daily: "daily", million: "million", final: "dawn", mainspring: "mainspring" };
 export function medal(x, id, X, Y, S, got = true) {
   const u = S / 100; x.save(); x.translate(X, Y); x.lineJoin = "round"; const own = id.startsWith("s_"); for (const [k, c] of [[-1, got ? own ? "#7a4bb0" : "#c9372c" : "#5d5560"], [1, got ? own ? "#4d2a7a" : "#8f1f22" : "#4a434e"]]) { x.beginPath(); for (const [a, b] of [[4, 8], [30, 2], [36, 47], [23, 38], [13, 49]]) x.lineTo(k * a * u, b * u); x.closePath(); x.lineWidth = 7 * u; x.strokeStyle = INK; x.stroke(); x.fillStyle = c; x.fill(); }
   x.beginPath(); for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, q = (i % 2 ? 35 : 39) * u; x.lineTo(Math.cos(a) * q, Math.sin(a) * q - 8 * u); } x.closePath(); x.lineWidth = 8 * u; x.strokeStyle = INK; x.stroke(); const g = x.createLinearGradient(-30 * u, -44 * u, 30 * u, 30 * u); (got ? ["#fff0a8", "#f2b32e", "#a9640f"] : ["#a9a2ac", "#7b7480", "#544d5a"]).forEach((c, i) => g.addColorStop(i / 2, c)); x.fillStyle = g; x.fill();
@@ -325,6 +325,7 @@ export function badge(x, id, X, Y, S, bad = false) {
     case "ymir": flake(x, 0, 0, 27 * u); break;
     case "brick": x.lineWidth = 5 * u; for (const [a, b, w] of [[-30, -25, 34], [8, -25, 22], [-30, -7, 18], [-8, -7, 38], [-30, 11, 34], [8, 11, 22]]) B(a, b, w, 14, 1); break;
     case "director": A(0, 0, 28); T("½", 36); break;
+    case "mainspring": x.fillStyle = "#ffd35c"; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 29 * u, -TAU / 4, 0); x.closePath(); x.fill(); x.lineWidth = 6 * u; A(0, 0, 30); x.lineWidth = 7 * u; L([0, 0], [17, -17], null, [9, -19], [19, -19], [19, -9]); A(0, 0, 5, 0, TAU, 1); break;
     // lamp powers
     case "ram": B(8, -28, 20, 16, 1); B(8, 12, 20, 16, 1); L([-30, 0], [26, 0], null, [12, -13], [27, 0], [12, 13]); break;
     case "key": A(-15, 0, 13); L([-2, 0], [29, 0], [29, 13], null, [16, 0], [16, 11]); break;

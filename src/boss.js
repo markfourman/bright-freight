@@ -4,6 +4,7 @@
 // zoom: pictures that show the whole body move in closer in small frames.
 // face: left, top, right and bottom of the head with its hat. All of it always shows, even in the thin strip on small phones.
 import { pic } from "./pics.js"; import { badge } from "./draw.js";
+import mainspring from "./art/bosses/mainspring.webp"; import mainspringMad from "./art/bosses/mainspring-angry.webp";
 import swipesMad from "./art/bosses/swipes-angry.webp"; import swipesKind from "./art/bosses/swipes-friend.webp"; import midnightMad from "./art/bosses/midnight-angry.webp"; import midnightKind from "./art/bosses/midnight-friend.webp";
 import pallet from "./art/bosses/pallet.webp"; import midnight from "./art/bosses/midnight.webp"; import ray from "./art/bosses/ray.webp"; import swipes from "./art/bosses/swipes.webp"; import pinch from "./art/bosses/pinch.webp"; import spike from "./art/bosses/spike.webp";
 import spikeMad from "./art/bosses/spike-angry.webp"; import spikeKind from "./art/bosses/spike-friend.webp"; import palletMad from "./art/bosses/pallet-angry.webp"; import pinchMad from "./art/bosses/pinch-angry.webp"; import palletKind from "./art/bosses/pallet-friend.webp"; import pinchKind from "./art/bosses/pinch-friend.webp";
@@ -22,6 +23,8 @@ const CAST = {
   director: { src: director, face: [0.42, 0.12, 0.56, 0.5], at: [0.488, 0.36], zoom: 1.4, eyes: [[0.488, 0.36]], glow: "255,236,170", dust: "255,226,150", mad: { src: directorMad, face: [0.4, 0.11, 0.57, 0.54], at: [0.487, 0.4], zoom: 1.35, eyes: [[0.487, 0.39]] }, kind: { src: directorKind, face: [0.41, 0.1, 0.6, 0.53], at: [0.497, 0.38], zoom: 1.15 } },
   brick: { src: brick, face: [0.36, 0.07, 0.69, 0.68], at: [0.49, 0.42], zoom: 1.1, eyes: [[0.438, 0.458], [0.519, 0.449]], glow: "255,240,200", dust: "240,190,150", mad: { src: brickMad, at: [0.49, 0.42], zoom: 1.1, eyes: [[0.43, 0.447], [0.518, 0.445]] }, kind: { src: brickKind, at: [0.49, 0.42], zoom: 1.1 } },
   oak: { src: oak, face: [0.39, 0.1, 0.61, 0.46], at: [0.5, 0.32], zoom: 1.25, eyes: [[0.479, 0.325], [0.519, 0.325]], glow: "255,214,80", dust: "226,200,140", mad: { src: oakMad, face: [0.39, 0.14, 0.62, 0.58], at: [0.5, 0.39], zoom: 1.2, eyes: [[0.482, 0.372], [0.522, 0.372]] }, kind: { src: oakKind, face: [0.39, 0.15, 0.62, 0.44], at: [0.505, 0.3], zoom: 1.2 } },
+  // The Director's second form, a clockwork stag. Beaten, it winds down grey, so it has no friendly picture.
+  mainspring: { src: mainspring, face: [0.36, 0.14, 0.62, 0.5], at: [0.465, 0.4], zoom: 1.2, eyes: [[0.444, 0.383], [0.486, 0.383]], glow: "255,200,80", dust: "255,214,140", mad: { src: mainspringMad, at: [0.465, 0.4], zoom: 1.2, eyes: [[0.444, 0.381], [0.486, 0.381]] } },
   // The beasts have one picture each. In their second form it burns red, and beaten ones spin away.
   griffin: { src: griffin, face: [0.45, 0.12, 0.6, 0.4], at: [0.53, 0.3], zoom: 1.2, eyes: [[0.542, 0.267]], glow: "255,190,60", dust: "200,190,220" },
   stormbird: { src: stormbird, face: [0.45, 0.17, 0.6, 0.44], at: [0.53, 0.31], zoom: 1.2, eyes: [[0.542, 0.25]], glow: "130,220,255", dust: "150,220,255" },

@@ -852,10 +852,14 @@ function fire(s) {
 }
 
 // The glass under the Mainspring's hand is swept off to the bottom of the pile. Half a Cross-dock takes the other half with it. Glass made with Mystery load is lost.
+export function sweptBy(cells, squares) {   // the squares whose glass goes: what is under the hand, and the other half of any Cross-dock there
+  const mates = matesOf(cells), gone = new Set();
+  for (const i of squares || []) if (cells[i]?.glass) { gone.add(i); if (mates.has(i)) gone.add(mates.get(i)); }
+  return [...gone].sort((a, b) => a - b);
+}
 function sweep(s, plan) {
-  const { cells } = s.board, mates = matesOf(cells), gone = new Set();
-  for (const i of plan?.sweep || []) if (cells[i]?.glass) { gone.add(i); if (mates.has(i)) gone.add(mates.get(i)); }
-  for (const i of [...gone].sort((a, b) => a - b)) { if (!cells[i].plain) s.pile.push(nameOf(cells[i])); cells[i] = null; }
+  const { cells } = s.board;
+  for (const i of sweptBy(cells, plan?.sweep)) { if (!cells[i].plain) s.pile.push(nameOf(cells[i])); cells[i] = null; }
 }
 // The Director is down and the Mainspring breaks out of his clock: the same order goes on, with its own health and fresh shots.
 // The glass stays, the tower clock has stopped, and the pile is made again from the deck, without what is on the board or in the hand.

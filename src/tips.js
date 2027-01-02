@@ -1,7 +1,7 @@
 // After a lost run: one tip that fits what happened. Works from the saved moves, changes nothing.
 import * as R from "./rules.js"; import { bestStep } from "./bot.js";
 export function tipFor(run, last = "") {
-  const all = []; let s = run.base || R.newRun(run.seed, run.start), shops = 0, scraps = 0, start = s, final = null; const order = q => q.order + "/" + q.bonus + "/" + (q.step ?? "");
+  const all = []; let s = run.base || R.newRun(run.seed, run.start), shops = 0, scraps = 0, start = s, final = null; const order = q => q.order + "/" + q.bonus + "/" + (q.step ?? "") + "/" + (q.form ?? "");
   let least = 9, chain = 0, match = 0, idle = 0;
   for (const m of run.moves) {
     if (s.phase === "play" && order(s) !== order(start)) { start = s; least = 9; chain = 0; match = 0; idle = 0; }
