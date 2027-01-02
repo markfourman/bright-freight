@@ -8,15 +8,15 @@ import { keepNow, store, record, goodSettings, goodRun, carryOver, pastEngines, 
 import { t, num, setLang, guessLang, lang, LANGS } from "./text.js";
 import { Online, farther, dayNumber, dayText } from "./online.js";
 import { nameOk } from "./names.js";
-import { paintBoss, hasFriend, befriends, warm, bossPics } from "./boss.js"; import { warmPlace, placePics, placeSrc } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
+import { paintBoss, hasFriend, befriends, warm, bossPics, bossFace } from "./boss.js"; import { warmPlace, placePics, placeSrc } from "./scene.js"; import { pic as picture, onPic, savePics } from "./pics.js";
 import { world, saveWorld, mapHtml, placesHtml, tellHtml, drawMap, mapPic, travel, lookAt, edges } from "./world.js"; import { medalsFor } from "./medals.js";
 import shopPic from "./art/scenes/shop.webp"; import lostPic from "./art/scenes/lost.webp"; import stationPic from "./art/scenes/station.webp";
 import icoWatch from "./art/icons/watch.webp"; import icoPrism from "./art/icons/prism.webp"; import icoLantern from "./art/icons/lantern.webp"; import icoTools from "./art/icons/tools.webp";
-import { mini, full, cardPics, hasArt } from "./cards.js"; import yardMap from "./art/scenes/yardmap.webp"; import steel from "./art/scenes/steel.webp"; import planks from "./art/scenes/planks.webp"; import digits from "./art/digits.webp"; import digitsHot from "./art/digits-hot.webp"; import digitsJewel from "./art/v3/digits-jewels.webp"; import { heatOf, slowOf } from "./feel.js";
+import { mini, full, cardPics, hasArt, artSrc } from "./cards.js"; import yardMap from "./art/scenes/yardmap.webp"; import steel from "./art/scenes/steel.webp"; import planks from "./art/scenes/planks.webp"; import digits from "./art/digits.webp"; import digitsHot from "./art/digits-hot.webp"; import digitsJewel from "./art/v3/digits-jewels.webp"; import { heatOf, slowOf } from "./feel.js";
 import { Voices, saveVoices } from "./voice.js"; import { kw } from "./words.js"; import { shotsOf, logHtml } from "./shotlog.js"; import { demo, hasDemo } from "./demo.js"; import { tipFor } from "./tips.js"; import { STEPS, PRACTICE, startState } from "./tutorial.js"; import { OPENING, ENDING, storyPics, finalePics } from "./drama.js"; import { finale } from "./finale.js"; import { lampHtml, paintLamps, lampPics, lostLine, RING } from "./lamp.js"; import { climbSheet, climbLine, climbCard, climbPic, climbed } from "./climb.js"; import { won as atTop } from "./climb.js"; import medalFinal from "./art/medal-final.webp"; import medalLamp from "./art/v3/medal-lamp.webp"; import medalEndless from "./art/v3/medal-endless.webp"; const MEDAL_ART = { final: medalFinal, lamp: medalLamp, endless: medalEndless };
 
 const $ = id => document.getElementById(id), B = document.body, dlg = $("sheet");
-const EMAIL = "markfourman@proton.me", VERSION = "3.4.1";
+const EMAIL = "markfourman@proton.me", VERSION = "3.5.0";
 // The email starts with a question and ends with what helps to find a fault. The player sees all of it before sending.
 const mailTo = () => `mailto:${EMAIL}?subject=${encodeURIComponent(`Bright Freight ${VERSION}`)}&body=${encodeURIComponent(`${t("feedbackAsk")}\n\n\n\n--\n${VERSION}, ${window.BFNative ? "Android" : "web"}, ${innerWidth}×${innerHeight}, ${lang()}`)}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -45,16 +45,17 @@ const starLine = g => { if (!R.shiny(g)) return ""; const n = counts(g) && [[R.g
 const desc = id => R.shiny(id) ? `${kw(t(R.base(id) + "_d"))} ${starLine(id)}` : kw(t(id + "_d"));
 // The few words on a small card. The numbers are the real ones.
 const brief = g => counts(g) ? t(R.base(g) + "_s").replace(/\d+/, R.gainOf(mine(), g)) : t(R.base(g) + "_s"), briefHtml = g => `${R.shiny(g) && counts(g) ? "★\u00a0" : ""}${kw(brief(g))}${R.shiny(g) && !counts(g) ? ` <span class="star">${t("starMore", polishOf()).replace(/^(★ \+\d+)(.*)$/, "$1<span class=\"w\">$2</span>")}</span>` : ""}`;
-function paintPics(root) {
-  paintLamps(root);
+function paintPics(root, only) {   // only: pictures that have just arrived. The rest is left as it is.
+  if (!only) paintLamps(root);
   for (const c of root.querySelectorAll("canvas[data-pic]")) {
-    const x = c.getContext("2d"), { pic: kind, id, plain } = c.dataset, gain = R.GLASS[R.base(id)] && !plain ? R.gainOf(mine(), id) : null; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); if (kind === "full") { full(x, id, 4, 2, 292, { name: c.dataset.brief !== undefined && id !== "any" ? brief(id) : t(id), big: c.dataset.big !== undefined, signs: set.signs, gain }); continue; }
+    const { pic: kind, id, plain } = c.dataset; if (only && !only.has(kind === "medal" ? MEDAL_ART[id] : /^(full|glass|action|art)$/.test(kind) ? artSrc(id) : "")) continue;
+    const x = c.getContext("2d"), gain = R.GLASS[R.base(id)] && !plain ? R.gainOf(mine(), id) : null; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); if (kind === "full") { full(x, id, 4, 2, 292, { name: c.dataset.brief !== undefined && id !== "any" ? brief(id) : t(id), big: c.dataset.big !== undefined, signs: set.signs, gain }); continue; }
     if (kind === "demo") { demo(x, id, c.width, c.height, set.signs, R.isAction(id) ? 0 : R.shiny(id) ? polishOf() - R.POLISH : 0); continue; } x.scale(1.5, 1.5);
     if (kind === "tile") D.glass(x, id, 64, 62, 140, { signs: set.signs, gain, plain: !!plain }); else if (kind === "glass" || kind === "action" || kind === "art") mini(x, id, 64, 64, 128, { signs: set.signs, gain });
     else if (kind === "mark") D[id](x, 64, 64, 118); else if (kind === "medal" && MEDAL_ART[id] && picture(MEDAL_ART[id])) { const im = picture(MEDAL_ART[id]), h = 126, w = h * im.width / im.height; x.save(); x.drawImage(im, 64 - w / 2, 1, w, h); if (c.dataset.off) { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(84,77,90,.86)"; x.fillRect(0, 0, 128, 128); } x.restore(); } else if (kind === "medal") D.medal(x, id, 64, 64, 124, !c.dataset.off); else D.badge(x, id, 64, 64, 132, kind === "bad");
   }
 }
-let artT = 0; const repaintArt = () => { if (!artT) artT = setTimeout(() => { artT = 0; paintPics(document); }, 60); };   // a card's picture has just arrived
+let artT = 0; const artIn = new Set(), repaintArt = src => { artIn.add(src); if (!artT) artT = setTimeout(() => { artT = 0; paintPics(document, artIn); artIn.clear(); }, 60); };   // a card's picture has just arrived
 const wideHand = () => innerWidth >= 1000 && innerHeight >= 760;   // room for whole cards in the hand
 const strong = () => num(R.steamOf(run.s) / 10), ruleOf = p => desc(p) + (p === "boiler" && run?.s.permits.includes(p) ? ` <b>${t("timesNow", strong())}</b>` : "");   // the Runaway boiler says how hot it is by now
 const permit = p => run?.s.plan?.mute?.includes(p) ? `<span class="webbed">${pic("permit", p)}${pic("mark", "web")}</span>` : p === "boiler" ? `<span class="heated" data-x="×${strong()}">${pic("permit", p)}</span>` : pic("permit", p);   // under the Rail Creeper's web it does nothing
@@ -115,7 +116,9 @@ function intro() {
   for (const src of need) { const q = new Image(); q.onload = q.onerror = step; q.src = src; } (document.fonts?.ready || Promise.resolve()).then(step); e.focus({ preventScroll: true });
 }
 function introText() { const e = $("enter"), bar = e.querySelector(".load i")?.style.width || ""; e.innerHTML = `${set.learned ? "" : `<p class="tip">${t("firstTip")}</p>`}<b class="go2">${t("tapStart")}</b><span class="load" role="img" aria-label="${t("loading")}"><i style="width:${bar}"></i></span>`; }
-function arrive() { if (!B.classList.contains("intro")) return; snd.start(); $("intro").hidden = true; B.classList.remove("intro"); if (!set.still) { B.classList.add("arrive"); setTimeout(() => B.classList.remove("arrive"), 500); } snd.play("horn"); buzz(15); snd.music(false); snd.music(true); snd.dip(0.9); nav(); settleTaps(); opened?.(); opened = null; }
+// Upright, the home screen keeps the picture exactly where it was. Sideways it moves to the left half, so the old view fades away over 0.3 seconds.
+function fadeCover() { if (innerHeight >= innerWidth || quick()) return; const r = $("art").getBoundingClientRect(), g = new Image(); g.className = "ghost"; g.alt = ""; g.src = $("cover").currentSrc; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; B.append(g); setTimeout(() => g.remove(), 320); }
+function arrive() { if (!B.classList.contains("intro")) return; snd.start(); fadeCover(); $("intro").hidden = true; B.classList.remove("intro"); if (!set.still) { B.classList.add("arrive"); setTimeout(() => B.classList.remove("arrive"), 500); } snd.play("horn"); buzz(15); snd.music(false); snd.music(true); snd.dip(0.9); nav(); settleTaps(); opened?.(); opened = null; }
 let opened = null;   // what waits for the first tap
 
 /* ---------- Bosses ---------- */
@@ -144,7 +147,7 @@ function foeSync() {
     } e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; const g = $("tag"); g.hidden = !!slot && h < 130; view.dirty = true; g.dataset.id = id; g.textContent = t(id); g.title = t(id + "_d"); g.setAttribute("aria-label", t(id) + ". " + t(id + "_d")); g.style.cssText = w > h * 1.9 ? `left:auto;right:${innerWidth - x - w + 6}px;top:${y + h - 5}px;max-width:${w / 2}px;transform:translateY(-100%)` : `left:${x + w / 2}px;top:${y + h}px;max-width:${w - 8}px`; const k = Math.min(2, devicePixelRatio || 1); if (e.width !== Math.round(w * k) || e.height !== Math.round(h * k)) { e.width = Math.round(w * k); e.height = Math.round(h * k); } }
   foeDraw(); const on = id || cards().length; if (on && !foe.timer) { foe.now = performance.now(); foe.last = 0; foe.timer = requestAnimationFrame(foeTick); } if (!on && foe.timer) { cancelAnimationFrame(foe.timer); foe.timer = 0; }
 }
-onPic(src => { if ([yardMap, steel, planks, digits, digitsHot, digitsJewel].includes(src)) dress(); if (cardPics.includes(src) || Object.values(MEDAL_ART).includes(src)) repaintArt(); if (lampPics.includes(src)) paintLamps(document); if (src === climbPic) dress(); foeDraw(); mug(); posts(); const spot = $("hud").querySelector(".spot"); if (spot && src === placeSrc(spot.dataset.area)) spot.style.backgroundImage = `url("${src}")`; for (const v of document.querySelectorAll(".view[data-area]")) if (src === placeSrc(v.dataset.area)) v.style.backgroundImage = `url("${src}")`; if (src === mapPic && ui.map) drawMap(ui.map); if (src === shopPic || src === lostPic) dress(); });
+onPic(src => { if ([yardMap, steel, planks, digits, digitsHot, digitsJewel].includes(src)) dress(); if (cardPics.includes(src) || Object.values(MEDAL_ART).includes(src)) repaintArt(src); if (lampPics.includes(src)) paintLamps(document); if (src === climbPic) dress(); foeDraw(); mug(); posts(src); const spot = $("hud").querySelector(".spot"); if (spot && src === placeSrc(spot.dataset.area)) spot.style.backgroundImage = `url("${src}")`; for (const v of document.querySelectorAll(".view[data-area]")) if (src === placeSrc(v.dataset.area)) v.style.backgroundImage = `url("${src}")`; if (src === mapPic && ui.map) drawMap(ui.map); if (src === shopPic || src === lostPic) dress(); });
 const dress = () => { for (const [src, name] of [[shopPic, "--shop"], [lostPic, "--lost"], [steel, "--steel"], [planks, "--planks"], [yardMap, "--yard"], [digits, "--digits"], ...(document.readyState === "complete" ? [[digitsHot, "--hot"], [digitsJewel, "--jewel"]] : []), ...(world().level ? [[climbPic, "--climb"]] : [])]) if (picture(src)) B.style.setProperty(name, `url("${src}")`); const had = B.classList.contains("stocked"); if (B.classList.toggle("stocked", !!picture(shopPic)) !== had && dlg.open) fit(dlg); };   // pictures used by the style sheet
 // Bosses move at the screen's own speed. If frames come late for a while they step down to 30, then 20 a second, and try again when things are calm.
 function foeTick(now) {
@@ -275,8 +278,8 @@ const mug = () => { const c = $("hud").querySelector("[data-mug]"); if (c) paint
 function refresh() { // the light parts: selection, buttons, path of the beam
   const s = run.s, off = ui.busy || s.phase !== "play", Q = step(); lesson();
   document.querySelectorAll("#hand .card").forEach((c, i) => { c.classList.toggle("sel", i === ui.sel); c.setAttribute("aria-pressed", i === ui.sel); c.classList.toggle("glow", !off && ((ui.lesson?.step === 1 && ui.lesson.card === i) || (Q?.want === "pick" && Q.card === i))); });
-  const q = k => $("acts").querySelector(k); q(".undo").disabled = off || !!Q; q(".undo").classList.toggle("none", !off && !R.canUndo(s)); q(".swap").disabled = off || !!Q || !canSwap(s); q(".fire").disabled = off || (!!Q && Q.want !== "fire"); q(".fire").classList.toggle("glow", !off && (ui.lesson?.step === 4 || Q?.want === "fire"));
-  sides(off); const sim = off ? null : R.simulate(s); odds(); if (off) return point(); view.show(shown(s), s.area, sim); view.free = freeFor(s); view.hint = ui.lesson?.cell !== undefined ? { i: ui.lesson.cell, ok: ui.lesson.ok } : Q?.cell !== undefined ? { i: Q.cell, ok: false } : null; info(); point();
+  const q = k => $("acts").querySelector(k); q(".undo").disabled = off || !!Q; q(".undo").classList.toggle("none", !off && !R.canUndo(s)); q(".swap").disabled = off || !!Q || !canSwap(s); q(".fire").disabled = off || (!!Q && Q.want !== "fire"); B.classList.toggle("waits", !off && Q?.want === "next"); q(".fire").classList.toggle("glow", !off && (ui.lesson?.step === 4 || Q?.want === "fire"));
+  sides(off); const sim = off ? null : R.simulate(s); odds(); if (off) return point(); view.show(shown(s), s.area, sim); nameSquares(); view.free = freeFor(s); view.hint = ui.lesson?.cell !== undefined ? { i: ui.lesson.cell, ok: ui.lesson.ok } : Q?.cell !== undefined ? { i: Q.cell, ok: false } : null; info(); point();
   if (tut && ui.kbd && !dlg.open && tut.focused !== tut.i) { tut.focused = tut.i; focusHand(); }
 }
 // The squares the picked card can go on, lit up: [square, whether old glass stands there]. Not in the tutorial, which points at one square.
@@ -347,7 +350,7 @@ const step = () => tut && !tut.practice ? STEPS[tut.i] : null;
 const allow = (want, what) => { const q = step(); if (!q || (q.want === want && (what === undefined || what === (q.card ?? q.cell)))) return true; snd.play("no"); const e = $("point"); e.classList.remove("nudge"); void e.offsetWidth; e.classList.add("nudge"); return false; };
 const advance = () => { if (step()) tut.i++; };
 function practice() { tut.practice = true; ui.plan = null; const base = { ...R.newRun(PRACTICE), goal: 90 }; run = { mode: "tut", seed: PRACTICE, moves: [], base, s: base, done: false }; enter(); }   // its own target: three plain shots make 60, and must not be enough
-function leaveTutorial() { if (tut) { run = tut.kept; tut = null; } delete B.dataset.tut; $("point").hidden = true; }
+function leaveTutorial() { if (tut) { run = tut.kept; tut = null; } B.classList.remove("waits"); delete B.dataset.tut; $("point").hidden = true; }
 function endTutorial(ride) {
   const then = tut.then; $("skip").hidden = true; tallyOff(); set.learned = true; saveSet(); view.reset(); ui.busy = false; clearTimeout(ui.after); ui.after = null; leaveTutorial(); if (!then) return title(); titleNow(); if (then !== "free") return startWith(then);
   if (typeof ride !== "string") return startFree(); takeRide(ride); if (started()) ask(t("replaceRun"), t("start"), () => begin(ownRun())); else begin(ownRun());
@@ -357,6 +360,8 @@ function tutorialAfter() {
   const free = tut.then === "free";
   sheet(t("tutDone"), `<p>${t("tutDone1")}</p>${free ? `<h3>${t("pickRide")}</h3>${rides(true)}` : `<button class="btn go" data-do="go">${t(tut.then ? "tutStart" : "home")}</button>`}<button class="btn" data-do="practice">${t("tutPractice")}</button>`, { ride: endTutorial, do: k => k === "practice" ? practice() : endTutorial() }, { locked: true });
 }
+// While the tutorial waits for Next, Fire is grey. A tap on it gives Next a nudge, to show where to go.
+$("acts").addEventListener("click", () => { if (!B.classList.contains("waits")) return; const b = $("info").querySelector("[data-a=next]"); if (!b) return; snd.start(); snd.play("no"); b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge"); clearTimeout(ui.nudged); ui.nudged = setTimeout(() => b.classList.remove("nudge"), 700); });
 // The arrow that shows what to tap or look at.
 function point() {
   const e = $("point"), q = step(), L = ui.lesson, S = view.S; e.hidden = true; if (!tut || ui.busy || dlg.open || run.s.phase !== "play") return;
@@ -459,6 +464,10 @@ const areaDanger = s => { const b = s?.board; return !!b && !s.bonus && (!!(b.po
 const areaBox = () => mine() && areaDanger(run.s) ? `<div class="item areabox"><span class="view mini" data-area="${run.s.area}" ${picture(placeSrc(run.s.area)) ? `style="background-image:url('${placeSrc(run.s.area)}')"` : ""}></span><div style="grid-column:2/4"><b>${t("inArea")}</b><span>${t(run.s.area + "_d")}</span></div></div>` : "";
 // Takes an old piece off the board.
 function liftOff() { const i = ui.lift; if (ui.busy || !Number.isInteger(i)) return; const c = run.s.board.cells[i], j = R.matesOf(run.s.board.cells).get(i); if (!act(["l", i])) return snd.play("no"); clearSel(); ui.tip = `<b>${t(R.nameOf(c))}.</b> ${t(j === undefined ? "lifted" : "liftPair")}`; snd.play("swap"); buzz(14); paint(); if (ui.kbd) toBoard(); }
+// The board is a picture, which a screen reader can't look into. An unseen button over each square says what is on it and does what a tap does.
+// Fingers and the mouse pass through them to the board (style.css), and arrow keys have their own cursor, so they are no stops on the way round.
+const squares = Array.from({ length: R.SIZE * R.SIZE }, (_, i) => { const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1; b.addEventListener("click", e => { e.stopPropagation(); tapCell(i); if (!ui.busy && run) say(cellName(i)); }); $("board").append(b); return b; });
+const nameSquares = () => squares.forEach((b, i) => { const n = cellName(i); if (b.getAttribute("aria-label") !== n) b.setAttribute("aria-label", n); });
 function cellName(i, short) {
   const s = run.s, p = s.plan || {}, bd = s.board, c = bd.cells[i], hid = R.isDark(s) && !s.seen.includes(i), row = Math.floor(i / R.SIZE), crate = c?.crate, at = short ? "" : t("cell", row + 1, i % R.SIZE + 1) + ". ";
   const spot = c?.wall ? "" : bd.rock === i ? t("cellFall") : bd.hot?.includes(i) ? t("cellHot") : bd.points?.includes(i) ? t("cellPoint") : R.flooded(s) && i >= R.SIZE * (R.SIZE - 1) ? t("cellTide") : "";
@@ -748,10 +757,24 @@ let on = {}, locked = false, guard = 0;
 // So taps rest for a moment after a window opens or closes. Each early tap keeps them resting a little longer, up to HUSH in all. Keys are not held back.
 const HUSH = 1200; let calmed = 0, calmBy = 0, hurry = -9e9; const settleTaps = () => { if (quick()) return; const rest = performance.now() - hurry < 1500 ? 650 : 350, from = () => { const n = performance.now(); calmed = n + rest; calmBy = n + HUSH; }; from(); requestAnimationFrame(from); };   // counted from when the new screen shows
 const early = e => { const n = e.timeStamp; if (!e.detail || n >= calmed) return false; calmed = Math.min(calmBy, n + 300); return true; };
+// Behind a menu that covers the whole screen there is only the menu's own colour: if a phone drops part of the menu for a moment, nothing else shows through.
+// It comes once the menu has finished opening and goes before it closes. A small window keeps the dark you can see through.
+let coverRun = 0;
+function uncover() { coverRun++; B.classList.remove("covered"); }
+function cover() {
+  const me = ++coverRun; if (!dlg.open) return uncover();
+  Promise.allSettled(dlg.getAnimations().map(a => a.finished)).then(() => requestAnimationFrame(() => { if (me !== coverRun || !dlg.open) return; const r = dlg.getBoundingClientRect(), full = r.width >= innerWidth * 0.95 && r.height >= innerHeight * 0.85;
+    if (full) { const head = dlg.querySelector("header"); for (const [k, v] of [["--behind", getComputedStyle(dlg).backgroundColor], ["--band", getComputedStyle(head).backgroundColor], ["--cut", head.getBoundingClientRect().bottom + "px"]]) B.style.setProperty(k, v); }   // the strip above the menu takes its heading's colour, so the clock and battery stay readable
+    B.classList.toggle("covered", full); }));
+}
+new ResizeObserver(() => { if (dlg.open) cover(); }).observe(dlg);   // a menu can grow after it has opened, as Scores does when the boards arrive
+// The pictures a menu shows are loaded before it opens, so none pops in afterwards. A quarter of a second at most, then it opens anyway.
+let asked = 0;
+function ready(need, open) { const me = ++asked, late = !dlg.open && wanted(need), at = B.dataset.screen; if (!late) return open(); late.then(() => { if (me === asked && !dlg.open && B.dataset.screen === at) open(); }); }
 function sheet(head, html, handlers = {}, o = {}) {
-  if (!dlg.open) toastOff(); if (!dlg.open || dlg.className !== (o.cls || "") || $("sh").textContent !== head) settleTaps();
+  asked++; if (!dlg.open) toastOff(); if (!dlg.open || dlg.className !== (o.cls || "") || $("sh").textContent !== head) settleTaps();
   if (o.cls !== "map") ui.map = null; $("sh").textContent = head; $("sb").innerHTML = html; $("sf").innerHTML = o.foot || ""; $("sm").innerHTML = o.side || ""; dlg.className = o.cls || ""; on = handlers; locked = !!o.locked; $("sx").hidden = locked; $("sx").innerHTML = svg("x"); $("sx").setAttribute("aria-label", t("close"));
-  $("point").hidden = true; if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit(dlg); snug();
+  $("point").hidden = true; if (!dlg.open) dlg.showModal(); $("sb").scrollTop = o.keep || 0; paintPics($("sb")); fit(dlg); snug(); cover();
   if (dlg.querySelector("canvas[data-foe]")) requestAnimationFrame(() => setTimeout(foeSync));   // the window opens first, then the boss walks in
   const first = o.again ? null : $("sb").querySelector("button:not(:disabled),input,a"); if (ui.kbd && first) first.focus({ preventScroll: true }); else if (!ui.kbd) { document.activeElement?.blur?.(); }
 }
@@ -759,13 +782,13 @@ function sheet(head, html, handlers = {}, o = {}) {
 const titleOf = q => { const h = q.querySelector("h3"); return h ? Math.ceil(h.offsetHeight - parseFloat(getComputedStyle(h).paddingTop) + 6) : 0; };   // a picture never gets lower than its name, however many lines that takes
 function snug() { const e = $("sb"), l = [...dlg.querySelectorAll(".lair")]; if (!l.length) return; for (const q of l) q.style.height = ""; const over = e.scrollHeight - e.clientHeight, side = l.length > 1 && l[0].offsetTop === l[1].offsetTop; if (over > 0) for (const q of l) q.style.height = Math.max(innerHeight < 360 ? 28 : innerHeight < 600 ? 34 : 38, titleOf(q), q.offsetHeight - Math.ceil(over / (side ? 1 : l.length))) + "px";
   for (const c of dlg.querySelectorAll(".lair canvas[data-foe]")) if (c.clientHeight) { c.width = 840; c.height = Math.round(840 * c.clientHeight / c.clientWidth); } }   // painted at the shape it is shown in, so no head is cut off
-function closeSheet() { if (dlg.open) { settleTaps(); toastOff(); dlg.close(); ui.map = null; } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
+function closeSheet() { asked++; if (dlg.open) { uncover(); settleTaps(); toastOff(); dlg.close(); ui.map = null; } on = {}; locked = false; if (B.dataset.screen === "title") nav(); else if (tut) point(); }
 function ask(text, yes, fn) { sheet(yes, `<p>${text}</p><div class="row"><button class="btn" data-do="no">${t("cancel")}</button><button class="btn go" data-do="yes">${yes}</button></div>`, { do: k => { closeSheet(); if (k === "yes") fn(); } }); }
 dlg.addEventListener("pointerover", e => { const c = e.pointerType === "mouse" && dlg.classList.contains("shop") && e.target.closest(".good"); if (c) ui.lookAt(c.dataset.of); });   // a mouse shows what a card does without a click
 const leaveStory = () => dlg.classList.contains("story") && (on.do("skip"), true);
 dlg.addEventListener("cancel", e => { e.preventDefault(); if (!leaveStory() && !locked) closeSheet(); });
 // A phone's Back button can close a window without asking. One that has to be answered comes straight back.
-dlg.addEventListener("close", () => { if (dlg.open) return; if (locked) { dlg.showModal(); foeSync(); } else if (Object.keys(on).length) closeSheet(); });
+dlg.addEventListener("close", () => { if (dlg.open) return; uncover(); if (locked) { dlg.showModal(); cover(); foeSync(); } else if (Object.keys(on).length) closeSheet(); });
 dlg.addEventListener("click", e => {
   if (performance.now() < guard || early(e)) return;   // the tap that opened this sheet must not also press something on it
   if (e.target === dlg && !locked) return closeSheet(); const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.id === "sx") { snd.play("tap"); return closeSheet(); }
@@ -775,7 +798,8 @@ function about(id, k) { if (k === "bad") return sheet(t(id + "_n"), `<div class=
   sheet(t(id), `<div class="item">${pic(k, id)}<div style="grid-column:2/4"><b>${t("permit")}</b><span>${ruleOf(id)}</span></div></div>`); }
 function menu() { if (tut) return sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="mute">${muteText()}</button><button class="btn" data-do="skip">${t("tutSkip")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: (k, b) => { if (k === "mute") { mute(); b.textContent = muteText(); } if (k === "x") closeSheet(); if (k === "home") title(); if (k === "skip") endTutorial(); } });
   sheet(t("menu"), `<button class="btn go" data-do="x">${t("resume")}</button><button class="btn" data-a="how">${t("how")}</button><button class="btn" data-a="settings">${t("settings")}</button><button class="btn" data-do="mute">${muteText()}</button><button class="btn" data-do="end">${t("abandon")}</button><button class="btn" data-do="home">${t("home")}</button>`, { do: (k, b) => { if (k === "mute") { mute(); b.textContent = muteText(); } if (k === "x") closeSheet(); if (k === "home") title(); if (k === "end") ask(t("abandonAsk"), t("abandon"), () => { view.reset(); ui.busy = false; $("skip").hidden = true; ended(); }); } }); }
-function how() {
+function how() { ready([...R.GLASS_IDS, ...R.ACTION_IDS].map(artSrc), howNow); }
+function howNow() {
   sheet(t("how"), `<button class="btn go" data-do="lesson">${t("replayLesson")}</button><button class="btn" data-do="story">${t("seeStory")}</button><div class="how">${[1, 2, 12, 3, 4, 5, 8, 7, 6, 9, 10, 11].map(i => `<div><canvas width="280" height="176" data-how="${i}"></canvas><p>${t("how" + i)}</p></div>`).join("")}</div><p class="note">${t("howKeys")}</p><h3>${t("glass")}</h3><p>${t("glassNote")}</p>${[...R.GLASS_IDS, ...R.ACTION_IDS].map(g => `<div class="item">${pic("glass", g)}<div style="grid-column:2/4"><b>${t(g)}</b><span>${desc(g)}</span></div></div>`).join("")}`, { do: k => { if (k === "story") return opening(how); closeSheet(); tutorial(null); } });
   for (const c of $("sb").querySelectorAll("canvas[data-how]")) drawHow(c.getContext("2d"), +c.dataset.how);
 }
@@ -796,11 +820,13 @@ function codeSheet() { sheet(t("challenge"), `<p>${t("codeHelp")}</p><label for=
 /* ---------- The album: everyone on the line, and the medals ---------- */
 const beatIt = id => world().beat[id] || 0;
 // Cards turn to colour when their owner has been beaten. Those not met yet stay face down.
-function album(keep = 0) {
+function album(keep = 0) { const w = world(), met = [...R.BOSSES, ...R.BEASTS].filter(k => w.beat[k] || w.seen.includes(k)); ready([...met.flatMap(k => bossFace(k, w.beat[k])), ...Object.values(MEDAL_ART), ...(w.beat.director ? [stationPic] : [])], () => albumNow(keep)); }
+function albumNow(keep) {
   const w = world(), n = k => w.beat[k] || 0, met = k => n(k) || w.seen.includes(k), all = [...R.BOSSES, ...R.BEASTS], row = l => `<div class="cards">${l.map(k => `<button class="postcard ${n(k) ? "" : met(k) ? "grey" : "back"}" data-who="${k}" aria-label="${met(k) ? t(k + "_n") : t("notMet")}. ${n(k) ? t("times", num(n(k))) : met(k) ? t("metOnly") : ""}">${met(k) ? `<canvas width="280" height="190" data-post="${k}"></canvas><b>${t(k + "_n")}</b>` : `<i>?</i><b>${t("notMet")}</b>`}</button>`).join("")}</div>`, count = l => ` <small>${l.filter(n).length}/${l.length}</small>`;
   sheet(t("album"), `${n("director") ? `<div class="view station" style="background-image:url('${stationPic}')"></div>` : ""}<p>${t("albumNote")}</p><h3>${t("people")}${count(R.BOSSES)}</h3>${row(R.BOSSES)}<h3>${t("beasts")}${count(R.BEASTS)}</h3>${row(R.BEASTS)}<h3>${t("medals")} <small>${w.medals.length}/${MEDALS.length}</small></h3><div class="medals">${MEDALS.map(k => { const got = w.medals.includes(k); return `<div class="medal ${got ? "" : "off"}">${pic("medal", k, got ? "" : 'data-off="1"')}<div><b>${t("md_" + k)}<span class="sr">. ${t(got ? "medalYes" : "medalNo")}</span></b><span>${t(`md_${k}_d`)}</span></div></div>`; }).join("")}</div>`, { who: k => { const at = $("sb").scrollTop; snd.play(met(k) ? "tap" : "no"); if (met(k)) who(k, at); else toast(t("notMet")); } }, { cls: "album", keep }); posts();
 }
-const posts = () => { for (const c of dlg.querySelectorAll("canvas[data-post]")) { const k = c.dataset.post; paintBoss(c, k, 0.9, look({ mood: beatIt(k) && hasFriend(k) ? "friend" : "idle", since: 9, still: true })); } };
+// src: a picture that has just arrived. Only the portraits that use it are painted again.
+const posts = src => { for (const c of dlg.querySelectorAll("canvas[data-post]")) { const k = c.dataset.post; if (src && !bossFace(k, beatIt(k)).includes(src)) continue; paintBoss(c, k, 0.9, look({ mood: beatIt(k) && hasFriend(k) ? "friend" : "idle", since: 9, still: true })); } };
 function who(k, at) { const n = beatIt(k); sheet(t(k + "_n"), `<div class="vs">${face(k, `data-rays="1" ${n && hasFriend(k) ? 'data-mood="friend"' : ""}`)}<p>${quote(t(k + (n && R.BOSSES.includes(k) ? "_w" : "_t")))}</p></div>${ruleBox(k)}<p><b>${n ? t("times", num(n)) : t("metOnly")}</b></p><button class="btn go" data-do="back">${t("album")}</button>`, { do: () => { snd.play("tap"); album(at); } }, { cls: "who" }); }
 // Everything on the Long Line that kilometres open, and what is open already.
 function trackSheet() { const w = world(); sheet(t("trip"), `${trip(w.km)}<div class="track">${R.TRACK.map(([at, k, id]) => { const own = w.km >= at; return `<div class="item ${own ? "own" : "shut"}">${newPic(k, id)}<div><b>${newName(k, id)}</b><span>${k === "engine" ? t(`eng_${id}_d`) : desc(id)}</span></div><em>${own ? "✓" : t("km", num(at))}</em></div>`; }).join("")}</div>`); }
@@ -914,7 +940,7 @@ function toBoard() { $("board").focus(); showCursor(); }
 function showCursor() { if (ui.sel >= 0) steer(ui.cur); else view.mark({ i: ui.cur, ok: true }); say(cellName(ui.cur)); }
 $("board").addEventListener("blur", () => { if (ui.kbd && run && !ui.busy) { view.mark(null); if (B.dataset.screen === "game") view.show(shown(run.s), run.s.area, R.simulate(run.s)); } });
 function moveFocus(d) { // goes to the nearest button in that direction
-  const root = dlg.open ? dlg : B.dataset.screen === "title" ? $("title") : $("game"), all = [...root.querySelectorAll("button,a,input,#board")].filter(e => !e.disabled && e.offsetParent !== null), cur = document.activeElement; if (!all.includes(cur)) return (all.find(e => e.closest(".big3")) || all[0])?.focus();
+  const root = dlg.open ? dlg : B.dataset.screen === "title" ? $("title") : $("game"), all = [...root.querySelectorAll("button,a,input,#board")].filter(e => !e.disabled && e.offsetParent !== null && e.parentElement.id !== "board"), cur = document.activeElement; if (!all.includes(cur)) return (all.find(e => e.closest(".big3")) || all[0])?.focus();
   const a = cur.getBoundingClientRect(), cx = a.left + a.width / 2, cy = a.top + a.height / 2, dx = R.DX[d], dy = R.DY[d]; let best = null, bs = 1e9;
   // Up and down in a window: first what is in its scrolling part, then scrolling, then the buttons above and below it.
   const sb = dlg.open && dy && $("sb"), more = sb && (dy > 0 ? sb.scrollTop + sb.clientHeight < sb.scrollHeight - 2 : sb.scrollTop > 2), near = more && sb.contains(cur) ? all.filter(e => sb.contains(e)) : all;

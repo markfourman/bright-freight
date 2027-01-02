@@ -37,6 +37,8 @@ export const hasFriend = id => !!CAST[id].kind && !!pic(CAST[id].kind.src);   //
 export const befriends = id => !!CAST[id].kind;   // true even while that picture is still on its way
 export const warm = id => { const b = CAST[id]; for (const v of [b, b.mad, b.kind]) if (v) pic(v.src); };   // loads a boss before its fight
 export const bossPics = Object.values(CAST).flatMap(b => [b, b.mad, b.kind]).filter(Boolean).map(v => v.src);
+// The pictures a portrait is painted from: the calm one, and the friendly one once he has been beaten.
+export const bossFace = (id, friend) => [CAST[id].src, ...(friend && CAST[id].kind ? [CAST[id].kind.src] : [])];
 // since: seconds a boss has been friendly. The grey scene floods with colour, out from his face.
 export function paintBoss(c, id, t, o = {}) {
   const b = CAST[id]; if (o.mood !== "friend" || !hasFriend(id)) return scene(c, b, t, { ...o, id, mood: o.mood === "friend" ? "idle" : o.mood });   // the friendly picture is late: the calm one stands in

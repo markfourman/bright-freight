@@ -542,6 +542,81 @@ const checks = {
       await p.tap("[data-a=continue]"); const n = await S(p); assert.deepEqual({ ...n, v: 17, turn: s.turn }, s, "the unfinished run"); if (await p.locator("[data-do=fight]").count()) await p.tap("[data-do=fight]"); await p.tap(".fire"); await rush(p); assert.equal((await S(p)).shot, 1); assert.deepEqual(p.errs, []); await p.context().close(); }
     return "lamp parts, distance, medals, climb, scores and an unfinished run";
   },
+  async "3.5: the start picture fills every screen, in every language, with and without the tip"() {
+    // No edge, gap or second picture: the one picture reaches past all four sides, nothing else is painted behind it, the engine is in sight upright, and the lamp sits on its headlight.
+    const sizes = [[320, 568], [360, 800], [390, 844], [412, 924], [430, 932], [600, 960], [844, 390], [1280, 800]]; let n = 0;
+    const look = () => { const box = e => document.querySelector(e).getBoundingClientRect(), img = document.querySelector("#cover"), i = box("#cover"), a = box("#art"), l = box(".lamp1"), s = box("#scene"), tall = innerHeight >= innerWidth;
+      return { W: innerWidth, H: innerHeight, i: [i.left, i.top, i.right, i.bottom], s: [s.left, s.top, s.right, s.bottom], fit: getComputedStyle(img).objectFit, behind: getComputedStyle(document.querySelector("#title")).backgroundImage, shape: img.naturalWidth / img.naturalHeight, loaded: img.complete,
+        engine: tall && [a.left + a.width * 0.12, a.top + a.height * 0.385, a.left + a.width * 0.97, a.top + a.height * 0.69], lamp: [(l.left + l.width / 2 - a.left) / a.width, (l.top + l.height / 2 - a.top) / a.height], tall, art: [a.left, a.top, a.width, a.height].map(Math.round) }; };
+    for (const lang of ["en", "fr", "ru"]) for (const learned of [false, true]) { const p = await open([412, 924], { lang, quality: "low", learned, music: 0 }, { scenes: true, intro: true });
+      for (const [w, h] of sizes) { await p.setViewportSize({ width: w, height: h }); await p.reload(); await p.waitForSelector("#enter.ready", { timeout: 8000 }); if (w === 412) await p.evaluate(() => BFsafe("52,0,24,0")); await p.waitForTimeout(150);
+        const q = await p.evaluate(look), tag = `${w}x${h} ${lang} ${learned ? "" : "with the tip"}`;
+        for (const [k, r] of [["picture", q.i], ["its frame", q.s]]) assert.ok(r[0] <= 0.5 && r[1] <= 0.5 && r[2] >= q.W - 0.5 && r[3] >= q.H - 0.5, `${tag}: ${k} stops short, ${r.map(Math.round)}`);
+        assert.equal(q.fit, "cover", tag); assert.equal(q.behind, "none", tag + ": a second picture behind"); assert.ok(q.loaded && Math.abs(q.shape - (q.tall ? 1080 / 2428 : 900 / 1445)) < 0.01, tag + ": the wrong picture");
+        if (q.tall) assert.ok(q.engine[0] >= -1 && q.engine[1] >= -1 && q.engine[2] <= q.W + 1 && q.engine[3] <= q.H + 1, `${tag}: engine cut off, ${q.engine.map(Math.round)}`);
+        const at = q.tall ? [0.748, 0.471] : [0.718, 0.574]; assert.ok(Math.abs(q.lamp[0] - at[0]) < 0.012 && Math.abs(q.lamp[1] - at[1]) < 0.012, `${tag}: the lamp is at ${q.lamp}`);
+        assert.deepEqual(await p.evaluate(audit), [], tag);
+        await p.tap("#enter"); await p.waitForTimeout(550); const after = await p.evaluate(look);
+        if (q.tall) assert.deepEqual(after.art, q.art, tag + ": the picture jumped at the tap"); assert.equal(await p.locator(".ghost").count(), 0, tag + ": the old view stayed on"); n++; }
+      assert.deepEqual(p.errs, []); await p.context().close(); }
+    // Sideways the home screen is laid out differently, so the start view fades away.
+    const p = await open([844, 390], { quality: "low", learned: true, music: 0 }, { scenes: true, intro: true }); await p.waitForSelector("#enter.ready", { timeout: 8000 }); await p.tap("#enter");
+    assert.deepEqual(await p.evaluate(() => { const g = document.querySelector(".ghost"); return g && [getComputedStyle(g).animationDuration, getComputedStyle(g).pointerEvents]; }), ["0.3s", "none"]); await p.context().close(); return n + " start screens";
+  },
+  async "3.5: behind a full menu there is only its own colour, and it goes before the menu closes"() {
+    // A computer can't show the flash a phone made. This checks the fix's parts: the menu keeps its own layer, and once it is open nothing but its colour is behind it.
+    const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ["boards/v" + R.RULES_VERSION + "/best/p" + i, { n: "Player " + i, s: 1000 - i, o: 9 }]));
+    const before = p => p.route(/googleapis\.com|fake\.example/, async r => { const u = new URL(r.request().url()); if (u.host.startsWith("identity")) return r.fulfill({ json: { localId: "me1", idToken: "T", refreshToken: "R", expiresIn: "3600" } }); const pre = u.pathname.slice(1).replace(".json", "") + "/", o = {}; for (const k in many) if (k.startsWith(pre)) o[k.slice(pre.length)] = many[k]; return r.fulfill({ json: o }); });
+    const s2 = await serve({ "/online.json": JSON.stringify({ databaseURL: "https://fake.example", apiKey: "K" }) }), p = await open([412, 924], { learned: true, quality: "low" }, { scenes: true, before, url: s2.url, ctx: { serviceWorkers: "block" } });
+    await p.evaluate(() => localStorage.setItem("bf.world", JSON.stringify({ beat: { pallet: 2, director: 1 }, seen: ["spike"], medals: ["final"], km: 400 }))); await p.reload(); await p.waitForTimeout(500); await p.evaluate(() => BFsafe("52,0,24,0"));
+    // Every moment the plain colour comes on: had the menu finished sliding?
+    await p.evaluate(() => { window.early = []; new MutationObserver(() => { const d = document.querySelector("#sheet"); if (document.body.classList.contains("covered") && d.getAnimations().some(a => a.playState === "running" && a.transitionProperty === "transform")) early.push(d.className); }).observe(document.body, { attributes: true, attributeFilter: ["class"] }); });
+    const state = () => p.evaluate(() => { const d = document.querySelector("#sheet"); return { open: d.open, covered: document.body.classList.contains("covered"), back: getComputedStyle(d, "::backdrop").backgroundImage, own: getComputedStyle(d).backgroundColor, layer: getComputedStyle(d).willChange, title: getComputedStyle(document.querySelector("#title")).visibility }; });
+    const shut = () => p.evaluate(() => new Promise(ok => { const d = document.querySelector("#sheet"); document.querySelector("#sx").addEventListener("click", () => setTimeout(() => ok([d.open, document.body.classList.contains("covered"), getComputedStyle(document.querySelector("#title")).visibility, getComputedStyle(d, "::backdrop").backgroundImage])), { once: true }); setTimeout(() => ok("no tap"), 3000); }));
+    for (const a of ["album", "how", "settings", "map", "scores"]) for (let i = 0; i < 10; i++) {
+      await p.tap(`[data-a=${a}]`); await p.waitForFunction(() => document.querySelector("#sheet").open && document.body.classList.contains("covered"), null, { timeout: 5000 }).catch(() => { }); await p.waitForTimeout(i ? 150 : 450);
+      const q = await state(); assert.ok(q.open && q.covered, `${a} ${i}: ${JSON.stringify(q)}`); assert.ok(q.back.includes(q.own), `${a}: behind it is not its colour, ${q.back}`); assert.match(q.layer, /transform/); assert.equal(q.title, "hidden", a);
+      const done = shut(); await p.waitForTimeout(40); await p.tap("#sx"); const c = await done; assert.deepEqual(c, [false, false, "visible", "none"], `${a} closing: ${c}`); await p.waitForTimeout(450); }
+    assert.deepEqual(await p.evaluate(() => early), [], "the colour came before the menu had finished opening");
+    // A small window keeps the dark you can see through, also when it is opened from a full menu.
+    await p.tap("[data-a=daily]"); await p.waitForTimeout(700); let q = await state(); assert.ok(q.open && !q.covered && q.title === "visible" && q.back === "none", "Daily run " + JSON.stringify(q)); await p.tap("#sx"); await p.waitForTimeout(500);
+    await p.tap("[data-a=album]"); await p.waitForTimeout(700); await p.tap("[data-who=pallet]"); await p.waitForTimeout(700); assert.equal((await state()).covered, false, "a boss's card"); await p.tap("[data-do=back]"); await p.waitForTimeout(500); assert.equal((await state()).covered, true, "back in the album");
+    // The phone's Back closes it too.
+    await p.evaluate(() => BFback()); assert.deepEqual([(await state()).open, (await state()).covered], [false, false]); await p.waitForTimeout(500); await p.tap("[data-a=settings]"); await p.waitForTimeout(600); await p.keyboard.press("Escape"); await p.waitForTimeout(100); assert.equal((await state()).covered, false, "Escape");
+    assert.deepEqual(p.errs, []); await p.context().close(); s2.close();
+    // The portraits are ready before the Album opens. When they are very slow it opens all the same, within a moment.
+    const slow = await open([412, 924], { learned: true, quality: "low" }, { scenes: true, ctx: { serviceWorkers: "block" }, before: p => p.route(/pics\/pallet/, async r => { await new Promise(k => setTimeout(k, 1500)); await r.continue().catch(() => { }); }) });
+    await slow.evaluate(() => localStorage.setItem("bf.world", JSON.stringify({ beat: { pallet: 2 }, seen: [], medals: [] }))); await slow.reload(); await slow.waitForTimeout(500);
+    const t0 = Date.now(); await slow.tap("[data-a=album]"); await slow.waitForSelector("dialog.album[open]"); assert.ok(Date.now() - t0 < 900, "waited " + (Date.now() - t0)); const ink = () => slow.evaluate(() => { const c = document.querySelector('[data-post="pallet"]'), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; return new Set(Array.from({ length: 300 }, (_, i) => d[i * 4 * 176] >> 4)).size; });
+    const before1 = await ink(); await slow.waitForTimeout(1800); assert.ok(await ink() > before1, "the late portrait arrives"); assert.deepEqual(slow.errs, []); await slow.context().close(); return "five menus, ten times each";
+  },
+  async "3.5: while the tutorial waits for Next, a tap on the grey Fire nudges Next, and no box covers what must be tapped"() {
+    let n = 0; for (const [size, lang] of [[[320, 568], "en"], [[412, 924], "en"], [[320, 568], "fr"], [[320, 568], "ru"]]) { const p = await open(size, { lang, quality: "low" }, { scenes: true, before: p => p.addInitScript(() => localStorage.setItem("bf.told", '{"open":1}')) }); await p.tap("[data-a=new]"); await p.waitForTimeout(900);
+      for (const [want, at] of [["fire"], ["next"], ["pick", 0], ["place", 16], ["turn", 16], ["fire"], ["next"], ["turn", 16], ["pick", 0], ["place", 14], ["fire"]]) { await idle(p); await p.waitForFunction(() => !document.body.classList.contains("flip")); await p.waitForTimeout(450); const tag = `${size} ${lang} step ${await p.evaluate(() => BF.tut.i + 1)}`;
+        const sel = { fire: ".fire", next: "[data-a=next]", pick: `.card[data-i="${at}"]` }[want] || null;
+        const out = await p.evaluate(([sel, at]) => { const e = sel && document.querySelector(sel); let r; if (e) r = e.getBoundingClientRect(); else { const [x, y] = BF.view.cell(at), s = BF.view.S; r = { left: x - s / 2, top: y - s / 2, width: s, height: s }; }
+          const bad = []; for (const fx of [0.15, 0.5, 0.85]) for (const fy of [0.15, 0.5, 0.85]) { const q = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (!(e ? q === e || e.contains(q) : q?.id === "board")) bad.push(q?.tagName + "." + (q?.id || q?.className)); } return bad; }, [sel, at]);
+        assert.deepEqual(out, [], tag + ": covered"); assert.equal(await p.evaluate(() => document.body.classList.contains("waits")), want === "next", tag);
+        if (want === "next") { const i = await p.evaluate(() => BF.tut.i), f = await p.locator(".fire").boundingBox(); assert.match(await p.evaluate(() => getComputedStyle(document.querySelector("[data-a=next]")).animationName), /glow/, tag + ": Next glows"); await p.touchscreen.tap(f.x + f.width / 2, f.y + f.height / 2); await p.waitForTimeout(100);
+          assert.deepEqual(await p.evaluate(() => [document.querySelector(".fire").disabled, getComputedStyle(document.querySelector("[data-a=next]")).animationName, BF.tut.i]), [true, "shove", i], tag); await p.waitForTimeout(800); assert.match(await p.evaluate(() => getComputedStyle(document.querySelector("[data-a=next]")).animationName), /glow/); await p.tap("[data-a=next]"); n++; }
+        else if (want === "pick") await p.tap(sel); else if (want === "fire") await p.tap(".fire"); else await tapCell(p, at); }
+      await p.waitForSelector("dialog[open]", { timeout: 20000 }); assert.equal(await p.evaluate(() => document.body.classList.contains("waits")), false); assert.deepEqual(p.errs, []); await p.context().close(); }
+    return n + " waits for Next";
+  },
+  async "3.5: a button on every square for screen readers, named for what is on it"() {
+    const p = await open([390, 844]); await p.tap("[data-a=new]"); await p.waitForTimeout(300);
+    const names = () => p.evaluate(() => [...document.querySelectorAll("#board>button")].map(b => b.getAttribute("aria-label"))), want = () => p.evaluate(() => Array.from({ length: 36 }, (_, i) => BF.cellName(i))), same = async tag => assert.deepEqual(await names(), await want(), tag);
+    assert.equal((await names()).length, 36); await same("at the start");
+    const fit = await p.evaluate(() => [...document.querySelectorAll("#board>button")].map((b, i) => { const r = b.getBoundingClientRect(), [x, y] = BF.view.cell(i), q = document.elementFromPoint(x, y); return Math.abs(r.left + r.width / 2 - x) < 1.5 && Math.abs(r.top + r.height / 2 - y) < 1.5 && Math.abs(r.width - BF.view.S) < 1.5 && q.id === "board" && b.tabIndex === -1; })); assert.deepEqual(fit.filter(q => !q), [], "each on its square, and fingers go through");
+    // A screen reader's double tap is a plain click on the button, with no finger anywhere.
+    const press = i => p.evaluate(i => document.querySelectorAll("#board>button")[i].click(), i);
+    const i = await p.evaluate(() => { BF.run.s.hand = ["mirror", ...BF.run.s.hand.slice(1)]; return BF.run.s.board.cells.findIndex((c, i) => !c && BF.R.canPlace(BF.run.s, i, "mirror")); });
+    await p.tap('.card[data-i="0"]'); await press(i); await p.waitForTimeout(200); assert.equal(await p.evaluate(i => BF.run.s.board.cells[i]?.glass, i), "mirror", "a piece goes down"); await same("after a move");
+    const was = await p.evaluate(i => BF.run.s.board.cells[i].rot, i); await press(i); await p.waitForTimeout(200); assert.notEqual(await p.evaluate(i => BF.run.s.board.cells[i].rot, i), was, "and turns"); assert.equal(await p.locator("#say").textContent(), (await names())[i], "and is read out");
+    await p.tap(".fire"); await rush(p); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => BF.run.s.shot), 1); await same("after a shot");
+    await p.tap("[data-a=menu]"); await p.tap("dialog [data-a=settings]"); await p.waitForTimeout(500); await p.tap('[data-set=lang][data-v=\'"fr"\']'); await p.waitForTimeout(300); await same("in French");
+    assert.deepEqual(p.errs, []); await p.context().close(); return "36 squares";
+  },
   async "3.4: no window is see-through while it opens or closes"() {
     for (const size of [[390, 844], [844, 390], [1280, 800]]) { const p = await open(size, { learned: true, quality: "low" }, { scenes: true });
       const film = sel => p.evaluate(sel => new Promise(ok => { const d = document.querySelector("#sheet"), out = [], t0 = performance.now(), go = () => { const c = getComputedStyle(d); if (c.display !== "none") out.push([+c.opacity, Math.round(d.getBoundingClientRect().top)]); performance.now() - t0 < 700 ? requestAnimationFrame(go) : ok(out); }; document.querySelector(sel).click(); requestAnimationFrame(go); }), sel);
