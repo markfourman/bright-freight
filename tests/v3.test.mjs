@@ -90,5 +90,5 @@ test("special orders: boards differ even where an order is used twice, and nothi
 });
 test("3.2: engine badges and special bests survive damage, and only a known old win is filled in", () => {
   const w = goodWorld({ eng: { echo: 6, old: 0, nonsense: 3, paint: 9, convoy: "x" }, spec: { dark: { n: 99, s: -1, w: 2 }, rush: null, bend: { n: 3, s: 500, w: 0 }, what: {} }, medals: ["s_dark", "s_no"] }, {}); eq(w.eng, { echo: 6, old: 0 }); eq(w.spec, { dark: { n: 0, s: 0, w: 2 }, bend: { n: 3, s: 500, w: 0 } }); eq(w.medals, ["s_dark"]); for (const bad of [null, 7, "x", []]) { eq(goodWorld({ eng: bad, spec: bad }, {}).eng, {}); }
-  eq(pastEngines({ start: "jre6", orders: 15 }), { echo: 6 }); eq(pastEngines({ start: "jre6", orders: 14 }), {}); eq(pastEngines({ start: "jrex", orders: 15 }), {}); eq(pastEngines(null), {}); eq(pastEngines({ start: 5 }), {}); eq(MEDALS.length, 30);
+  eq(pastEngines({ start: "jre6", orders: 15 }), { echo: 6 }); eq(pastEngines({ start: "jre6", orders: 14 }), {}); eq(pastEngines({ start: "jrex", orders: 15 }), {}); eq(pastEngines(null), {}); eq(pastEngines({ start: 5 }), {}); eq(MEDALS.length, 31);
 });

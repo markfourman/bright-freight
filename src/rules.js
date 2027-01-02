@@ -1,7 +1,7 @@
 // Bright Freight rules. Pure logic: no screen, no sound, no clock, no Math.random.
 // Everything is worked out from the seed and the list of moves, so any run can be replayed.
 
-export const RULES_VERSION = 18;
+export const RULES_VERSION = 19;
 export const SIZE = 6;
 export const ORDERS = 15;                // five areas of three
 export const HAND = 5;
@@ -169,6 +169,14 @@ export const TRADE_COST = 4;           // the trade-in: any one piece for a poli
 export const PRICE_UP = [0, 0, 1, 1, 2];   // the further from home, the dearer the shop. Not on a Relaxed ride
 export const RARE_IN = 0.3;            // how often a shop past the first area shows an exclusive permit
 export const HEADER_IN = 0.2;          // and how often a Double-header stands among its glass
+// The Mainspring (3.6): the Director's second form, on Timetable level 6 only. He asks for KEEPER_END there, and it asks for SPRING.
+// SPRING_CARRY: the most of it that the Director's last shot can take in advance. SPRING_PAY: what a crate under its hand pays.
+export const SECOND = "mainspring";
+export const SPRING = 50000, SPRING_CARRY = 0.25, SPRING_PAY = 2, KEEPER_END = 12500;
+// The board's quarters of 3 by 3, clockwise from the top right.
+export const inQuarter = (q, i) => { const right = i % SIZE >= SIZE / 2, low = Math.floor(i / SIZE) >= SIZE / 2; return [!low && right, low && right, low && !right, !low && !right][q % 4]; };
+// Whether the Director has a second form in this run. solo: a run from 3.5 that was already fighting him, which ends as it began.
+export const hasSecond = s => s.level >= LEVELS && !s.easy && !s.endless && !s.special && !s.goal && !s.solo;
 export const HOLD = 0.5;               // a boss's first shot: the most of his health it can take
 export const SAFETY_STEP = 10;
 export const RAM_CHAIN = 5;            // Ram Beam: the wall it breaks
@@ -478,15 +486,15 @@ function spin(s) {
 function meetBoss(s) {
   const A = AREAS[s.area], lap = lapOf(s.order), r = rng(`${s.seed}/guest/${s.area}${lap ? "/" + lap : ""}`), who = A.guests.filter(b => !s.beaten.includes(b)); s.boss = s.open && who.length && r() < 0.4 ? pick(r, who) : A.boss;
 }
-export const bossOf = s => (s.bonus ? "ray" : s.way?.who || (isBoss(s.order) ? s.boss : null)), isBeast = id => BEASTS.includes(id);
+export const bossOf = s => (s.form === 2 ? SECOND : s.bonus ? "ray" : s.way?.who || (isBoss(s.order) ? s.boss : null)), isBeast = id => BEASTS.includes(id);
 const tens = n => Math.round(n / 10) * 10;
 // The endless ride: past the Director each target is a little further above the last one, so that every ride ends some day. TOP is as high as they can go.
 // FAR_MORE: every endless target is this much above the ordinary ride's (3.2: Mark found 3.0's "a bit too easy").
 export const FAR_UP = 1.1, FAR_STEP = 0.015, FAR_MORE = 1.15;
 // mild: a ride that was begun in 3.0 keeps the targets it had.
 const farther = (n, mild) => { let v = TARGETS[LAST] * (mild ? 1 : FAR_MORE); for (let k = 1; k <= n && v < TOP; k++) v *= FAR_UP + (mild ? 0.01 : FAR_STEP) * k; return Math.min(v, TOP - 9); };
-export const targetAt = (s, order) => s.special ? spOf(s).tg[Math.min(spOf(s).tg.length - 1, s.step + (order > s.order ? 1 : 0))] : s.endless && order > LAST ? Math.floor(farther(order - LAST, s.mild) / 10) * 10 : tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1) * (s.endless && !s.mild ? FAR_MORE : 1));   // tg: a run from an older version keeps its own
-export const targetOf = s => s.goal || (s.bonus ? targetAt(s, s.order - 1) : Math.min(TOP, tens(targetAt(s, s.order) * (s.way?.k || 1))));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
+export const targetAt = (s, order) => order === LAST && hasSecond(s) ? KEEPER_END : s.special ? spOf(s).tg[Math.min(spOf(s).tg.length - 1, s.step + (order > s.order ? 1 : 0))] : s.endless && order > LAST ? Math.floor(farther(order - LAST, s.mild) / 10) * 10 : tens((s.tg || (s.easy ? EASY : TARGETS))[Math.max(0, order)] * (s.level ? LEVEL_UP : 1) * (s.level >= 6 ? LEVEL_END : 1) * (s.endless && !s.mild ? FAR_MORE : 1));   // tg: a run from an older version keeps its own
+export const targetOf = s => s.form === 2 ? SPRING : s.goal || (s.bonus ? targetAt(s, s.order - 1) : Math.min(TOP, tens(targetAt(s, s.order) * (s.way?.k || 1))));   // goal: only the tutorial sets its own. Ray asks for what the last boss did. way: a beast or a bet
 export const swapsOf = s => spOf(s).swaps !== undefined ? spOf(s).swaps : SWAPS - (s.level >= 2 ? 1 : 0) + (perk(s.open, "spare") ? 1 : 0) + (s.more || 0), placeMax = s => (spOf(s).place || PLACE_MAX) + (s.powers.includes("arm") ? 1 : 0) + (s.permits.includes("crew") && !s.plan?.mute?.includes("crew") ? 1 : 0) + (s.plus || 0);
 
 function startOrder(s) {
@@ -523,8 +531,9 @@ function loosen(s) {
 // saws: squares whose glass is cut down after this shot. wet: rows under water. guard: crates that pay nothing. bolt: crates that pay triple, while the rest pay half.
 // burnt: pieces gone from the hand for this order. skin: shots under this do nothing. mute: permits that don't work. hue: the headlight's colour.
 // dim: how many squares the light lasts. dock: where the train goes after this shot. half: multiplier halved. as: the boss it copies.
+// hands: the quarters the Mainspring points at. sweep: their squares, which pay double and lose their glass after the shot.
 export const payOf = (plan, i) => { const k = plan.heads.indexOf(i % SIZE); return k < 0 ? 1 : k === plan.lit ? 2 : 0.5; };
-const rate = (s, i) => (s.plan?.heads ? payOf(s.plan, i) : 1) * (s.plan?.wet?.includes(Math.floor(i / SIZE)) ? 0.5 : 1) * (s.plan?.guard?.includes(i) ? 0 : 1) * (s.plan?.bolt ? (s.plan.bolt.includes(i) ? BOLT : 0.5) : 1) * (flooded(s) && i >= SIZE * (SIZE - 1) ? 0.5 : 1);   // Cerberus's columns, the beasts' marks, and the tide
+const rate = (s, i) => (s.plan?.heads ? payOf(s.plan, i) : 1) * (s.plan?.wet?.includes(Math.floor(i / SIZE)) ? 0.5 : 1) * (s.plan?.guard?.includes(i) ? 0 : 1) * (s.plan?.bolt ? (s.plan.bolt.includes(i) ? BOLT : 0.5) : 1) * (s.plan?.sweep?.includes(i) ? SPRING_PAY : 1) * (flooded(s) && i >= SIZE * (SIZE - 1) ? 0.5 : 1);   // Cerberus's columns, the beasts' marks, and the tide
 export const worthOf = (s, i) => Math.ceil(s.board.cells[i].v * rate(s, i));   // what a crate pays now, in plain light
 // Glass goes on an empty square, or on top of glass from an earlier shot (cell.old), which breaks. Never on jammed glass, nor on the same piece (g), where it would be wasted.
 export const covers = (c, g) => !!c?.glass && !!c.old && !c.jam && (c.glass !== base(g) || (shiny(g) && !c.up));
@@ -582,6 +591,11 @@ const MOVES = {
   director(s, p, mad, r, was) { if (s.shot % 2 === 0) p.half = 1; const as = borrowed(s); if (mad && as) { p.as = as; MOVES[p.as](s, p, false, r, was); } },
   // The train rolls along its side after this shot, past any walls.
   ray(s, p, mad) { rollOn(s, p, mad); },
+  // The Mainspring's hand points at a quarter, chosen on the first shot, and goes one quarter round after each. Under half health there are two, opposite each other.
+  mainspring(s, p, mad, r) {
+    s.hour ??= Math.floor(r() * 4); const a = (s.hour + s.shot) % 4; p.hands = mad ? [a, (a + 2) % 4] : [a];
+    p.sweep = Array.from(s.board.cells.keys()).filter(i => p.hands.some(q => inQuarter(q, i)));
+  },
   // His saw runs along a row after the shot and cuts down the glass there; from half health along a column as well.
   oak(s, p, mad, r, was) {
     p.row = pick(r, ROWS.filter(y => y !== was?.row)); if (mad) p.col = pick(r, ROWS.filter(x => x !== was?.col));
@@ -808,8 +822,10 @@ function fire(s) {
     const r = s.reward = { base: s.bonus ? BONUS : REWARD[s.order % 3], shots: left * SHOT_BONUS, left }; if (has("savings")) r.saved = SAVED; if (has("boiler")) s.steam++;
     if (!s.bonus && s.way) { const { prize, coins } = s.way; if (prize && s.permits.length < PERMIT_MAX) { earn(s, prize); r.prize = prize; } else r.way = coins || WILD_COINS; }
     s.phase = "won"; if (bossOf(s)) s.beaten.push(bossOf(s));
-    if (!s.bonus && isBoss(s.order)) {
+    if (s.form === 2) s.phase = "champion";   // the Director's part was given when he fell
+    else if (!s.bonus && isBoss(s.order)) {
       const p = AREAS[s.area].power; if (p && s.powers.includes(p)) r.twice = TWICE; else if (p) { s.powers.push(p); r.part = p; }   // a new part works from the next order on
+      if (s.order === LAST && hasSecond(s)) return second(s, out, lit);
       if (s.order === LAST && !s.endless && !s.special) s.phase = "champion";
     }
     if (s.special && s.step === ordersIn(s) - 1) s.phase = "champion"; if (spOf(s).poor) { Object.assign(r, { base: 0, shots: 0 }); delete r.way; delete r.twice; }
@@ -825,6 +841,7 @@ function fire(s) {
   // The area's danger: hot squares melt glass, points and the Clock Tower turn it and jam it for one shot.
   for (const i of s.board.hot || []) if (cells[i]?.glass) cells[i] = null;
   for (const i of plan?.saws || []) if (cells[i]?.glass) cells[i] = null;
+  sweep(s, plan);
   if (s.board.rock !== undefined && !cells[s.board.rock]?.crate) cells[s.board.rock] = { wall: 1, rock: 1 };
   for (const i of s.board.turn ? cells.keys() : s.board.points || []) if (canTurn(s, i)) { cells[i].rot = (cells[i].rot + 1) % GLASS[cells[i].glass].rot; cells[i].jam = 1; }
   if (plan?.dock) s.board.dock = plan.dock;
@@ -834,6 +851,30 @@ function fire(s) {
   return s;
 }
 
+// The glass under the Mainspring's hand is swept off to the bottom of the pile. Half a Cross-dock takes the other half with it. Glass made with Mystery load is lost.
+function sweep(s, plan) {
+  const { cells } = s.board, mates = matesOf(cells), gone = new Set();
+  for (const i of plan?.sweep || []) if (cells[i]?.glass) { gone.add(i); if (mates.has(i)) gone.add(mates.get(i)); }
+  for (const i of [...gone].sort((a, b) => a - b)) { if (!cells[i].plain) s.pile.push(nameOf(cells[i])); cells[i] = null; }
+}
+// The Director is down and the Mainspring breaks out of his clock: the same order goes on, with its own health and fresh shots.
+// The glass stays, the tower clock has stopped, and the pile is made again from the deck, without what is on the board or in the hand.
+// What the Director's last shot did beyond his health is already taken from the new one, up to SPRING_CARRY of it.
+function second(s, out, lit) {
+  const { cells } = s.board, over = s.score - targetOf(s);
+  s.form = 2; s.phase = "play"; s.score = Math.min(over, Math.round(SPRING * SPRING_CARRY)); s.carried = s.score;
+  s.shot = 0; s.extra = 0; s.swaps = swapsOf(s); s.spent = []; s.turn = [];
+  for (const { i, c, v } of out) { cells[i] = null; s.cargo.push(c + v); }
+  for (const c of cells) if (c) { delete c.jam; if (c.glass) c.old = 1; }
+  delete s.board.turn; s.hand.push(...s.held); s.held = [];
+  couple(s);
+  // What is in use comes out of the deck once. A piece polished during the order may be listed in the deck as a plain one.
+  const rest = s.deck.slice(), used = [...cells.filter(c => c?.glass && !c.plain).map(nameOf), ...s.hand.filter(g => g !== "any")], take = g => { const k = rest.indexOf(g); if (k >= 0) rest.splice(k, 1); return k >= 0; };
+  used.filter(g => !take(g)).forEach(g => take(shiny(g) ? base(g) : g + "+"));
+  const r = rng(`${s.seed}/deck/${tagOf(s)}/spring`), wild = s.pile.includes("any");
+  s.pile = shuffle(r, rest); if (wild && s.pile.length) s.pile[Math.floor(r() * s.pile.length)] = "any";
+  refill(s); makePlan(s, () => arrive(s, out, lit)); return s;
+}
 // Undo is worked out by replaying the turn from its start, so it can never leave anything behind.
 export function replay(seed, moves, start) {
   let s = newRun(seed, start); if (!s) return null;
