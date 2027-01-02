@@ -7,7 +7,7 @@ def preview = project.hasProperty("preview")
 def game = tasks.register("copyGame", Sync) {
     from("../..") { include "index.html", "privacy.html", "LICENSE-FONT.txt", "icon-192.png", "manifest.webmanifest", "pics/**", "voice/**" }
     inputs.property("preview", preview)
-    if (preview) filesMatching("index.html") { filter { it.replace("https://markfourman.github.io/bright-freight/online.json", "none.json") } }
+    if (preview) filesMatching("index.html") { filter { it.replace("https://markfourman.github.io/bright-freight/online.json", "none.json").replace('<meta name="bf-test" content="0">', '<meta name="bf-test" content="1">') } }
     into layout.buildDirectory.dir("game")
 }
 

@@ -1,4 +1,4 @@
-// The eight beasts cry out without words: on arrival, when they turn angry, and when they are beaten. All made in code, like the other effects.
+// The eight beasts and the Mainspring cry out without words: on arrival, when they turn angry, and when they are beaten. All made in code, like the other effects.
 // f: pitches, as [second, hertz] pairs. e: loudness, as [second, 0 to 1] pairs. cut: a filter that moves the same way. An angry cry is higher, rougher and a little longer; a beaten one is lower and sinks away.
 const TONES = {
   // an eagle's screech that falls into a growl
@@ -21,8 +21,8 @@ const TONES = {
   watcher: [1.2, [[0, 466, 0.42], [0.52, 392, 0.66]].flatMap(([t, f, l]) => [{ w: "sine", f: [[t, f * 0.9], [t + 0.09, f], [t + l, f * 0.93]], e: [[t, 0], [t + 0.07, 0.9], [t + l * 0.6, 0.7], [t + l, 0]], shake: [5, 0.012] }, { w: "sine", f: [[t, f * 1.35], [t + 0.09, f * 1.507], [t + l, f * 1.4]], e: [[t, 0], [t + 0.1, 0.26], [t + l, 0]] }]), [[0, 0.42], [0.52, 0.66]].map(([t, l]) => ({ e: [[t, 0], [t + 0.05, 0.2], [t + l, 0]], cut: [[t, 900], [t + l, 760]], q: 3 }))],
 };
 export const CRIES = Object.keys(TONES);
-// How loud each one is made, so that all eight sound equally strong (measured).
-const LEVEL = { mainspring: 0.7, griffin: 1.1, stormbird: 1, undertow: 0.62, wyrm: 0.95, bison: 0.55, golem: 0.9, creeper: 1, watcher: 0.45 };
+// How loud each one is made, so that all sound equally strong (measured).
+const LEVEL = { mainspring: 0.5, griffin: 1.1, stormbird: 1, undertow: 0.62, wyrm: 0.95, bison: 0.55, golem: 0.9, creeper: 1, watcher: 0.45 };
 // Plays one into out, beginning at the given time, and returns how long it lasts. moment: arrival, hit or freed, as for the bosses' voices. noise: one second of noise.
 export function cry(c, out, noise, id, moment, at) {
   const [len, tones, airs] = TONES[id], hit = moment === "hit", sad = moment === "freed", P = hit ? 1.16 : sad ? 0.86 : 1, L = Math.min((id === "mainspring" ? 1.5 : 1.2) / len, hit ? 1.08 : sad ? 1.15 : 1), T = t => at + t * L, sink = t => sad ? 1 - 0.42 * (t / len) : 1, vol = LEVEL[id] * (hit ? 1.15 : sad ? 0.85 : 1);

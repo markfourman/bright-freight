@@ -1,0 +1,4 @@
+// Only for the app Mark tries things in (./gradlew -Ppreview): a run that stands right before Director Clockwork on Timetable level 6, with a strong deck and useful permits, so the Mainspring can be met without a whole ride. The website and the real app never offer it.
+import * as R from "./rules.js";
+export const TEST_DECK = ["mirror", "mirror", "mirror+", "mirror+", "splitter", "splitter+", "express+", "express+", "express+", "express+", "weigh+", "weigh+", "flare+", "flare+", "convoy+", "double+", "prism", "red+", "signal+", "safety+"], TEST_PERMITS = ["thin", "overtime", "boiler"];
+export const atDirector = seed => R.act({ ...R.newRun(seed, R.startText({ level: R.LEVELS })), order: R.LAST - 1, phase: "shop", shop: { items: [] }, area: "tower", route: ["warehouse", "yard", "forge", "quarry", "tower"], beaten: ["pallet", "spike", "ymir", "cerberus"], boss: "director", deck: TEST_DECK.slice(), permits: TEST_PERMITS.slice(), coins: 9, steam: 10 }, ["n"]);
