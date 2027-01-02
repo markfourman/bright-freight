@@ -1,6 +1,6 @@
 # Play Store page
 
-For **version 3.4**. `docs/PLAY-STORE.md` says where each thing goes, and `docs/V3.4.md` has the release notes.
+For **version 3.5** (the screenshots are still from 3.4). `docs/PLAY-STORE.md` says where each thing goes, and `docs/V3.5.md` has the release notes.
 
 | What | Where |
 |---|---|

@@ -9,7 +9,7 @@ Written December 27, 2026, and brought up to date for 3.5 on January 1, 2027, fo
 | What | State on January 1, 2027 |
 |---|---|
 | Website | 3.5.0 (rules 18): https://markfourman.github.io/bright-freight/ |
-| Google Play | Closed test (Alpha), 12 testers opted in. 3.5.0 (version code 18): see `docs/V3.5.md` |
+| Google Play | Closed test (Alpha), 12 testers opted in. 3.5.0 (version code 18) and the new store icon were sent for review on January 1, 2027 |
 | Leaderboards | On, in Mark's Firebase project. 3.2 has new, empty boards. The Firebase rules did not change |
 | Tests | 3.5: 388 unit tests, 72 browser checks (one at a time) and 2 of the 18 full runs, at the Pixel 10 size, passed (3.4 passed all 18) |
 | Next version code | 19 |
