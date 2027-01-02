@@ -476,6 +476,8 @@ dialog.peak{width:min(100vw,68rem);height:100%;background:#0b1420}@media (min-wi
 @media (orientation:landscape) and (max-height:430px){.places.places{grid-template-columns:repeat(3,minmax(0,1fr))}.places.places button{grid-template-columns:minmax(0,1fr);height:2.3rem;padding:0 .3rem .1rem;justify-items:center;text-align:center}.places.places b{white-space:normal;font-size:.9rem;line-height:1;overflow:visible}.places.places svg{display:none}#beside#beside #tell .gives p{line-height:1.05}}
 @media (orientation:landscape) and (max-height:379px){#tell#tell .gives b{display:inline}.places.places button{height:2.3rem}.places.places b{font-size:.84rem}}
 @media (orientation:landscape) and (max-height:345px){.places.places button{height:2.12rem;padding-inline:.15rem}.places.places b{font-size:.78rem}#ledge#ledge{padding:.25rem .3rem}.peak #step.plate{font-size:.84rem;line-height:1.05;padding:.2rem .5rem .3rem}.peak #step>b{font-size:1rem}.peak.peak>header{min-height:2.1rem}.peak.peak #sf .btn{min-height:2.45rem}}
+@media (orientation:landscape) and (max-height:400px){.peak #ledge .lead{display:none}.peak #ledge #step.plate{font-size:.9rem;line-height:1.1;min-height:0}}
+@media (orientation:landscape) and (max-height:370px){.peak #ledge #step.plate{font-size:.8rem;line-height:1.04;padding:.15rem .45rem .25rem;gap:.08rem}}
 /* ---------- Version 3.0 ---------- */
 /* Key words: always bold, always the same colour for the same thing. On light cards first, then on dark ones. */
 .k{font-weight:900}.k.mu,i.mu{color:#a5400c}.k.ca,i.ca{color:#0d6468}.k.co{color:#7d5600}.k.no,i.no{color:#b3261b}:is(.did,.sum) i{font-style:normal;font-weight:900}

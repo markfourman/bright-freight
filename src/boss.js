@@ -24,7 +24,7 @@ const CAST = {
   brick: { src: brick, face: [0.36, 0.07, 0.69, 0.68], at: [0.49, 0.42], zoom: 1.1, eyes: [[0.438, 0.458], [0.519, 0.449]], glow: "255,240,200", dust: "240,190,150", mad: { src: brickMad, at: [0.49, 0.42], zoom: 1.1, eyes: [[0.43, 0.447], [0.518, 0.445]] }, kind: { src: brickKind, at: [0.49, 0.42], zoom: 1.1 } },
   oak: { src: oak, face: [0.39, 0.1, 0.61, 0.46], at: [0.5, 0.32], zoom: 1.25, eyes: [[0.479, 0.325], [0.519, 0.325]], glow: "255,214,80", dust: "226,200,140", mad: { src: oakMad, face: [0.39, 0.14, 0.62, 0.58], at: [0.5, 0.39], zoom: 1.2, eyes: [[0.482, 0.372], [0.522, 0.372]] }, kind: { src: oakKind, face: [0.39, 0.15, 0.62, 0.44], at: [0.505, 0.3], zoom: 1.2 } },
   // The Director's second form, a clockwork stag. Beaten, it winds down grey, so it has no friendly picture.
-  mainspring: { src: mainspring, face: [0.36, 0.14, 0.62, 0.5], at: [0.465, 0.4], zoom: 1.2, eyes: [[0.444, 0.383], [0.486, 0.383]], glow: "255,200,80", dust: "255,214,140", mad: { src: mainspringMad, at: [0.465, 0.4], zoom: 1.2, eyes: [[0.444, 0.381], [0.486, 0.381]] } },
+  mainspring: { src: mainspring, face: [0.38, 0.22, 0.56, 0.6], at: [0.465, 0.4], zoom: 1.2, eyes: [[0.444, 0.383], [0.486, 0.383]], glow: "255,200,80", dust: "255,214,140", mad: { src: mainspringMad, at: [0.465, 0.4], zoom: 1.2, eyes: [[0.444, 0.381], [0.486, 0.381]] } },
   // The beasts have one picture each. In their second form it burns red, and beaten ones spin away.
   griffin: { src: griffin, face: [0.45, 0.12, 0.6, 0.4], at: [0.53, 0.3], zoom: 1.2, eyes: [[0.542, 0.267]], glow: "255,190,60", dust: "200,190,220" },
   stormbird: { src: stormbird, face: [0.45, 0.17, 0.6, 0.44], at: [0.53, 0.31], zoom: 1.2, eyes: [[0.542, 0.25]], glow: "130,220,255", dust: "150,220,255" },
